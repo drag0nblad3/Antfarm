@@ -1,4 +1,5 @@
 import {Colony} from './colony.mjs';
+import {threat} from './recognition.mjs';
 import {applyScenario,SCENARIOS} from './scenarios.mjs';
 export const SHARED_FIELDS=['soil','moisture','waste','toilet','pathogen','mound'];
 export const SHARED_LISTS=['food','predators','disturbances'];
@@ -26,13 +27,15 @@ export class World {
  get granaries(){return this.colonies.flatMap(c=>c.granaries)}
  get gardens(){return this.colonies.flatMap(c=>c.gardens)}
  ownerOf(a){return this.owners.get(a)}
- reindex(){this.cells=new Map();this.owners=new Map();for(const c of this.colonies)for(const a of c.ants)this.addAgent(a,c)}
- addAgent(a,c){this.owners.set(a,c);let bucket=this.cells.get(a.p);if(!bucket)this.cells.set(a.p,bucket=new Set());bucket.add(a)}
- removeAgent(a){this.cells.get(a.p)?.delete(a);this.owners.delete(a)}
- moveAgent(a,from,to){this.cells.get(from)?.delete(a);let bucket=this.cells.get(to);if(!bucket)this.cells.set(to,bucket=new Set());bucket.add(a)}
- rivals(c,p){const out=[];for(const i of [p,...c.neighbors(p)])for(const b of this.cells.get(i)??[])if(this.ownerOf(b)!==c&&b.injury<1)out.push(b);return out}
- rivalWeight(a,p,c){let count=0;for(const i of [p,...c.neighbors(p)])for(const b of this.cells.get(i)??[])if(this.ownerOf(b)!==c&&b.injury<1)count++;if(!count)return 1;return a.size>1.35?1/(1+count*.12):1/(1+count*.65)}
- encounter(a,c){if(a.queen||a.injury>=1)return;const rivals=this.rivals(c,a.p);if(!rivals.length)return;c.stats.rivalEncounters++;c.alarm[a.p]=Math.min(10,c.alarm[a.p]+.08);const b=rivals[Math.floor(c.rand()*rivals.length)],other=this.ownerOf(b);const localRisk=(a.size>1.35?.065:.022)*(a.returning?.5:1);if(c.rand()<localRisk){b.injury+=.055*a.size; a.injury+=.018*b.size;c.stats.rivalAttacks++;other.alarm[b.p]=Math.min(10,other.alarm[b.p]+.3);if(c.stats.rivalAttacks%20===1)c.note('rival contact',a.p)}}
+ reindex(){this.cells=new Map();this.owners=new Map();this.counts=this.colonies.map(c=>new Uint8Array(c.n));for(const c of this.colonies)for(const a of c.ants)this.addAgent(a,c)}
+ colonyIndex(c){return this.colonies[0]===c?0:1}
+ foreignNearby(c,p){const counts=this.counts[1-this.colonyIndex(c)];if(counts[p])return true;for(const i of c.neighbors(p))if(counts[i])return true;return false}
+ addAgent(a,c){this.counts[this.colonyIndex(c)][a.p]++;this.owners.set(a,c);let bucket=this.cells.get(a.p);if(!bucket)this.cells.set(a.p,bucket=new Set());bucket.add(a)}
+ removeAgent(a){const c=this.ownerOf(a);if(c)this.counts[this.colonyIndex(c)][a.p]--;this.cells.get(a.p)?.delete(a);this.owners.delete(a)}
+ moveAgent(a,from,to){const counts=this.counts[this.colonyIndex(this.ownerOf(a))];counts[from]--;counts[to]++;this.cells.get(from)?.delete(a);let bucket=this.cells.get(to);if(!bucket)this.cells.set(to,bucket=new Set());bucket.add(a)}
+ rivals(c,p){const out=[];if(!this.foreignNearby(c,p))return out;for(const i of [p,...c.neighbors(p)])for(const b of this.cells.get(i)??[])if(this.ownerOf(b)!==c&&b.injury<1)out.push(b);return out}
+ rivalWeight(a,p,c){if(!this.foreignNearby(c,p))return 1;let count=0;for(const i of [p,...c.neighbors(p)])for(const b of this.cells.get(i)??[])if(this.ownerOf(b)!==c&&b.injury<1)count+=threat(a,b);if(!count)return 1;return a.size>1.35?1/(1+count*.12/c.profile.settings.aggression):1/(1+count*.65/c.profile.settings.aggression)}
+ encounter(a,c){if(a.queen||a.injury>=1||!this.foreignNearby(c,a.p))return;const rivals=this.rivals(c,a.p);if(!rivals.length)return;c.stats.rivalEncounters++;const b=rivals[Math.floor(c.rand()*rivals.length)],other=this.ownerOf(b),risk=threat(a,b);if(risk<=0)return;c.alarm[a.p]=Math.min(10,c.alarm[a.p]+.08*risk);const localRisk=(a.size>1.35?.065:.022)*(a.returning?.5:1)*risk*c.profile.settings.aggression;if(c.rand()<localRisk){b.injury+=.055*a.size; a.injury+=.018*b.size;c.stats.rivalAttacks++;other.alarm[b.p]=Math.min(10,other.alarm[b.p]+.3);if(c.stats.rivalAttacks%20===1)c.note('rival contact',a.p)}}
  add(type,x,z,y=0,amount=20){const ok=this.colonies[0].add(type,x,z,y,amount);if(type==='rain')for(const c of this.colonies)c.rain=this.colonies[0].rain;return ok}
  setTemperature(temp){if(Number.isFinite(temp))for(const c of this.colonies)c.temperature=c.clamp(temp,0,60)}
  step(){const [a,b]=this.colonies;applyScenario(a,a.tick);a.rain*=.999;b.rain=a.rain;b.temperature=a.temperature;for(const c of this.colonies)c.tick++;a.environmentStep(true);b.environmentStep(false);
@@ -42,5 +45,5 @@ export class World {
  for(const k of SHARED_LISTS)b[k]=a[k];
  }
  metrics(){return {tick:this.tick,scenario:this.scenario,colonies:this.colonies.map(c=>({species:c.profile.id,...c.metrics()})),food:this.colonies[0].food.reduce((s,f)=>s+f.amount,0)}}
- invariant(){const [a,b]=this.colonies;if(a.tick!==b.tick||a.temperature!==b.temperature||a.rain!==b.rain)return 'world clock/climate';for(const k of SHARED_FIELDS.concat(SHARED_LISTS,['occ']))if(a[k]!==b[k])return 'unshared '+k;const occ=new Uint16Array(a.n);const ids=new Set();for(const c of this.colonies){const ok=c.invariant(true);if(ok!==true)return ok;for(const x of c.ants.concat(c.brood)){if(ids.has(x.id))return 'duplicate world id';ids.add(x.id)}for(const ant of c.ants){occ[ant.p]++;if(this.ownerOf(ant)!==c||!this.cells.get(ant.p)?.has(ant))return 'world spatial index'}}for(let p=0;p<a.n;p++)if(occ[p]!==a.occ[p]||occ[p]>3)return 'shared occupancy';return true}
+ invariant(){const [a,b]=this.colonies;if(a.tick!==b.tick||a.temperature!==b.temperature||a.rain!==b.rain)return 'world clock/climate';for(const k of SHARED_FIELDS.concat(SHARED_LISTS,['occ']))if(a[k]!==b[k])return 'unshared '+k;const occ=new Uint16Array(a.n);const ids=new Set();for(const c of this.colonies){const ok=c.invariant(true);if(ok!==true)return ok;for(const x of c.ants.concat(c.brood)){if(ids.has(x.id))return 'duplicate world id';ids.add(x.id)}for(const ant of c.ants){occ[ant.p]++;if(this.ownerOf(ant)!==c||!this.cells.get(ant.p)?.has(ant))return 'world spatial index'}}for(let p=0;p<a.n;p++)if(occ[p]!==a.occ[p]||occ[p]>3||this.counts[0][p]+this.counts[1][p]!==occ[p])return 'shared occupancy';return true}
 }
