@@ -1,0 +1,5 @@
+# Validation and performance
+
+The optional validation workflow runs on pull requests or by manual dispatch. The browser job uses actual Chromium at 360×780, 780×360 and 1280×800, exercising interventions, layers, save/load and horizontal overflow. Screenshots are review artifacts, not Android device captures. Android's unsigned compile requires no release secrets and is not a signed distribution build. The experiment job runs six intervention scenarios with two identical seeds each; the synthetic performance diagnostic compares exact serialized states against the previous merged revision (0beaae6be40c983c67db486d4174f3c51f0df75b) at four artificial population loads and two seeds. Timing is headless CPU time only; no fixed speedup claim or hard performance gate yet.
+
+Shared immutable neighbor topology and reused transient field buffers avoid repetitive allocation while preserving neighbor traversal order. They do not enter serialized state. The benchmark fails if any paired final state diverges. Synthetic 280-adult colonies are test fixtures, not natural demographic outcomes.

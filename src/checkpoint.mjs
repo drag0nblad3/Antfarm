@@ -1,13 +1,13 @@
 import {Colony} from './colony.mjs';
-const typed={soil:Uint8Array,moisture:Float32Array,trail:Float32Array,alarm:Float32Array,digScent:Float32Array,waste:Float32Array,toilet:Float32Array,pathogen:Float32Array,mound:Uint32Array,occ:Uint8Array};
+const typed={soil:Uint8Array,moisture:Float32Array,trail:Float32Array,proteinTrail:Float32Array,alarm:Float32Array,digScent:Float32Array,waste:Float32Array,toilet:Float32Array,pathogen:Float32Array,mound:Uint32Array,occ:Uint8Array};
 const scalars=['seed','rng','tick','nextId','cap','bioMinutes','rain','temperature'];
 const lists=['ants','brood','food','predators','events','disturbances'];
 function encode(a){const bytes=new Uint8Array(a.buffer,a.byteOffset,a.byteLength);let s='';for(let i=0;i<bytes.length;i+=8192)s+=String.fromCharCode(...bytes.subarray(i,i+8192));return btoa(s)}
 function decode(s,Type,length){if(typeof s!=='string'||s.length!==4*Math.ceil(length*Type.BYTES_PER_ELEMENT/3))throw Error('Invalid field size');const v=atob(s);if(v.length!==length*Type.BYTES_PER_ELEMENT)throw Error('Invalid byte length');const a=new Uint8Array(v.length);for(let i=0;i<v.length;i++)a[i]=v.charCodeAt(i);const out=new Type(a.buffer);if(Type===Float32Array&&out.some(v=>!Number.isFinite(v)||v<0))throw Error('Invalid numeric field');return out}
-export function serializeColony(c){const result={schema:1,stats:c.stats,fields:{}};for(const k of scalars.concat(lists))result[k]=c[k];for(const [k,T] of Object.entries(typed))result.fields[k]=encode(c[k]);return JSON.stringify(result)}
+export function serializeColony(c){const result={schema:2,stats:c.stats,fields:{}};for(const k of scalars.concat(lists))result[k]=c[k];for(const [k,T] of Object.entries(typed))result.fields[k]=encode(c[k]);return JSON.stringify(result)}
 export function restoreColony(text){
  if(typeof text!=='string'||text.length>5_000_000)throw Error('Checkpoint is too large');
- const v=JSON.parse(text);if(v?.schema!==1||!Number.isInteger(v.seed)||v.seed<0||v.seed>4294967295||!Number.isInteger(v.cap)||v.cap<17||v.cap>300||!Number.isFinite(v.bioMinutes)||v.bioMinutes<=0||v.bioMinutes>1440)throw Error('Incompatible checkpoint');
+ const v=JSON.parse(text);if(v?.schema!==2||!Number.isInteger(v.seed)||v.seed<0||v.seed>4294967295||!Number.isInteger(v.cap)||v.cap<17||v.cap>300||!Number.isFinite(v.bioMinutes)||v.bioMinutes<=0||v.bioMinutes>1440)throw Error('Incompatible checkpoint');
  const c=new Colony(v.seed,{cap:v.cap,bioMinutes:v.bioMinutes});
  for(const k of scalars){if(!Number.isFinite(v[k]))throw Error('Invalid scalar '+k);c[k]=v[k]}
  if(!Number.isInteger(c.rng)||c.rng<=0||c.rng>4294967295||!Number.isSafeInteger(c.tick)||c.tick<0||!Number.isSafeInteger(c.nextId)||c.nextId<0||c.rain<0||c.rain>1||c.temperature<0||c.temperature>60)throw Error('Invalid world state');
@@ -15,7 +15,7 @@ export function restoreColony(text){
  for(const k of lists){if(!Array.isArray(v[k])||v[k].length>(k==='ants'||k==='brood'?300:10000))throw Error('Invalid list '+k);c[k]=v[k]}
  const isPos=p=>Number.isInteger(p)&&p>=0&&p<c.n;
  const finite=(a,keys)=>keys.every(k=>typeof a[k]==='number'&&Number.isFinite(a[k]));
- if(c.ants.some(a=>!a||!isPos(a.p)||!isPos(a.prev)||!finite(a,['id','age','energy','crop','protein','contamination','infection','injury','trailStrength','decision','trip','memoryIndex'])||!Array.isArray(a.thresholds)||a.thresholds.length!==5||a.thresholds.some(t=>!Number.isFinite(t)||t<=0)||!['queen','idle','forage','nurse','dig','clean','rest'].includes(a.task)||!Array.isArray(a.route)||a.route.length>220||a.route.some(p=>!isPos(p))||!Array.isArray(a.memory)||a.memory.length>221||a.memory.some(p=>!isPos(p))))throw Error('Invalid ant record');
+ if(c.ants.some(a=>!a||!isPos(a.p)||!isPos(a.prev)||!finite(a,['id','age','energy','crop','protein','contamination','infection','injury','trailStrength','decision','trip','memoryIndex'])||!Array.isArray(a.thresholds)||a.thresholds.length!==5||a.thresholds.some(t=>!Number.isFinite(t)||t<=0)||!['sugar','protein'].includes(a.foodGoal)||!['sugar','protein'].includes(a.memoryFood)||!['queen','idle','forage','nurse','dig','clean','rest'].includes(a.task)||!Array.isArray(a.route)||a.route.length>220||a.route.some(p=>!isPos(p))||!Array.isArray(a.memory)||a.memory.length>221||a.memory.some(p=>!isPos(p))))throw Error('Invalid ant record');
  if(c.brood.some(b=>!b||!isPos(b.p)||!finite(b,['id','nutrition','progress'])||!['egg','larva','pupa'].includes(b.stage)))throw Error('Invalid brood');
  if(c.food.some(f=>!f||!isPos(f.p)||!c.isSurface(f.p)||!finite(f,['amount','aphids'])||f.amount<0||!['sugar','protein','aphids'].includes(f.type)))throw Error('Invalid food');
  if(c.predators.some(p=>!p||!isPos(p.p)||!c.isSurface(p.p)||!finite(p,['age','health'])))throw Error('Invalid predator');

@@ -1,0 +1,34 @@
+import assert from 'node:assert/strict';
+import {mkdir} from 'node:fs/promises';
+import {chromium} from 'playwright';
+const browser=await chromium.launch({headless:true});
+await mkdir('validation-artifacts',{recursive:true});
+const results=[];
+try{
+ for(const [width,height] of [[360,780],[780,360],[1280,800]]){
+  const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:1});
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.goto('http://127.0.0.1:8000',{waitUntil:'networkidle'});
+  await page.waitForFunction(()=>document.querySelector('#perf')?.textContent.includes('seed'));
+  await page.locator('#step').click();
+  await page.locator('#tool').selectOption('sugar');
+  await page.locator('#surface').click({position:{x:8,y:8}});
+  assert.match(await page.locator('#feedback').textContent(),/Intervention applied/);
+  await page.locator('#overlay').selectOption('pathogen');
+  await page.locator('#slice').fill('6');
+  await page.locator('#save').click();
+  assert.match(await page.locator('#feedback').textContent(),/checkpoint saved/);
+  await page.locator('#step').click();
+  await page.locator('#load').click();
+  assert.match(await page.locator('#feedback').textContent(),/Loaded checkpoint/);
+  assert.equal(await page.locator('#pause').textContent(),'Resume');
+  const layout=await page.evaluate(()=>({viewport:innerWidth,documentWidth:document.documentElement.scrollWidth,surface:document.querySelector('#surface').getBoundingClientRect().width,nest:document.querySelector('#nest').getBoundingClientRect().width}));
+  assert.ok(layout.documentWidth<=width+1,JSON.stringify(layout));
+  assert.ok(layout.surface>100&&layout.nest>100);
+  await page.screenshot({path:'validation-artifacts/browser-'+width+'x'+height+'.png',fullPage:true});
+  assert.deepEqual(errors,[]);
+  results.push({width,height,layout,errors});
+  await page.close();
+ }
+ console.log(JSON.stringify(results,null,2));
+}finally{await browser.close()}

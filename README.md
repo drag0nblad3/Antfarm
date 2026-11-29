@@ -8,7 +8,7 @@ Node.js 20+ for tests; any modern browser for the app. From this checkout:
 
     python -m http.server 8000
 
-Open http://localhost:8000. No build step or runtime dependencies. Mobile browser layout is responsive; native Android export is not implemented. The initial version has two linked views of actual lattice coordinates, an observer/placement tool, local chemical and moisture overlays, deterministic seed reset, pause, stepping, accelerated time, individual inspector, population history and event log.
+Open http://localhost:8000. No build step or runtime dependencies. Mobile browser layout is responsive; a native Android WebView wrapper is included. The initial version has two linked views of actual lattice coordinates, an observer/placement tool, local chemical and moisture overlays, deterministic seed reset, pause, stepping, accelerated time, individual inspector, population history and event log.
 
     node --test
 
@@ -30,7 +30,7 @@ The adapter's outer step advances 100 colony ticks; 25 steps is the experimental
 
 ## Experiments and checkpoints
 
-Use Save colony / Load colony to persist a checkpoint locally in the browser or Android WebView. Loading pauses the simulation. Checkpoint schema 1 includes the PRNG, fields, agent memories and ongoing disturbances. It is one local slot, not cloud synchronization.
+Use Save colony / Load colony to persist a checkpoint locally in the browser or Android WebView. Loading pauses the simulation. Checkpoint schema 2 includes the PRNG, fields, agent memories and ongoing disturbances. It is one local slot, not cloud synchronization.
 
     node experiments/run.mjs 4 2500
     node experiments/run.mjs 20 7200 baseline,food_shift,pathogen
