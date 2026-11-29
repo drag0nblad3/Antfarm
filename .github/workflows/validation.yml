@@ -63,6 +63,13 @@ jobs:
           ref: 1c3dcc479e04f337ac48d205debe4fb5c035e904
           path: .optimized
           persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 0a01ee6ab7dd3e827791bf8d2e800d7812b70498
+          path: .recognition-baseline
+          persist-credentials: false
+      - name: Shared-world presence index parity
+        run: node scripts/recognition-benchmark.mjs | tee validation-artifacts/recognition-performance.json
       - name: Exact state parity and performance diagnostic
         run: node scripts/benchmark.mjs | tee validation-artifacts/performance.json
       - uses: actions/upload-artifact@v4
