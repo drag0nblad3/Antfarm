@@ -1,0 +1,42 @@
+name: Architectural immunity experiments
+on:
+  pull_request:
+    paths:
+      - 'src/physiology.mjs'
+      - 'src/colony.mjs'
+      - 'experiments/architectural-immunity.mjs'
+      - 'experiments/nest-topology.mjs'
+      - '.github/workflows/architectural-immunity.yml'
+  workflow_dispatch:
+    inputs:
+      days:
+        default: '100'
+        required: true
+      seeds:
+        default: '4'
+        required: true
+permissions:
+  contents: read
+jobs:
+  immunity:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        species: [lasius, atta, harvester]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Matched pathogen and hygiene controls
+        env:
+          DAYS: ${{ inputs.days || '100' }}
+          SEEDS: ${{ inputs.seeds || '4' }}
+        run: node experiments/architectural-immunity.mjs "${{ matrix.species }}" "$DAYS" "$SEEDS"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: architectural-immunity-${{ matrix.species }}
+          path: validation-artifacts/
