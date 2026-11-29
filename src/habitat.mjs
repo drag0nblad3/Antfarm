@@ -22,6 +22,9 @@ export function seedHabitat(c){
  if(common||t.fungus){near('leaves',5,6,60);far('leaves',12,10,60)}
  if(common){c.temperature=24;return}
  if(t.replete){far('sugar',7,5,30,true)}
+ if(t.tandem){near('sugar',3,5,12,true);far('insects',4,8,12)}
+ if(t.majorChance){near('insects',7,4,32);far('protein',5,10,12)}
+ if(t.aggression>1){far('insects',7,5,35);near('protein',8,8,16)}
  // Local founding nest moisture gradient, not permanent environmental assistance.
  for(let p=0;p<c.n;p++)if(!c.soil[p]&&!c.isSurface(p)&&c.dist(p,c.queenCell)<=5)
   c.moisture[p]=Math.min(.9,Math.max(.1,t.humidity+(c.moisture[p]-t.humidity)*.25));
