@@ -61,3 +61,10 @@ Three founding trials (seeds 1,42,91) on the previous model lost all adults befo
 
 ## Founding trial, nutrient revision
 Seed 42, 18,000 steps (50 nominal days), 34 adults, 100 brood, living queen, 26 births, 3 adult deaths, 41 brood losses. All invariants passed. Protein patch was exhausted by day 30; finite prey resources and brood feeding are the next bottleneck. This is one seed, not a mature-colony result. No claim of calibration.
+
+## Shared habitat
+
+Two shifted founding nests occupy a single 64×15×38 grid. Occupancy is shared, and independent colony signals are stored separately. Food, predators, moisture, soil, waste, toilets, and environmental pathogens are shared. Nestmate trophallaxis and brood care remain colony-local; nearby foreign ants create alarm and probabilistic injury depending on size and return state. No centralized territorial assignments. This is a simplified recognition rule (identity, not learned cuticular hydrocarbon signatures), and pairwise combat probabilities are not calibrated. Cross-colony update priority alternates each tick; environment regeneration and predators update only once. A new seasonal scenario changes ambient temperature by a sinusoidal annual term (nominal 365 days). It does not yet simulate diapause or full reproductive cycles. Shared-world saves use one copy of common fields and separate colony records. Existing schema 3 single-colony saves are accepted with new statistics initialized to zero.
+
+### Local seed caches and nursery dispersion
+Seed carriers deposit seeds in locally suitable dry cells, with positive reinforcement from existing deposits. Other workers process seeds when they encounter a cache and need nutrients; caches spoil in wet conditions. No preassigned granary chamber. Brood transport can also respond to crowding and avoids locally crowded cells. A transient brood-cell index replaces repeated scans of all brood for local sensing; it is rebuilt each agent phase and updated when brood is carried or an egg is laid. These remain approximate rules; they do not guarantee chamber-level functional organization.

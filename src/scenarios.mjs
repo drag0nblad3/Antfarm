@@ -1,6 +1,7 @@
 // Scenario scheduling is deterministic, runs inside Colony.step, and is persisted by ID and tick.
 const event=(tick,type,x,z,y,amount)=>({tick,type,x,z,y,amount});
 export const SCENARIOS=Object.freeze({
+ seasonal:{name:'Changing seasons',description:'A yearly temperature cycle affects development and energy expenditure.',events:[]},
  baseline:{name:'Founding garden',description:'An initial nest, finite food and renewable surface life.',events:[]},
  food_shift:{name:'Changing food landscape',description:'Two comparable sources disappear and a distant rich source appears.',events:[event(0,'removeFood',13,4,0,1),event(0,'sugar',9,7,0,50),event(0,'sugar',55,7,0,50),event(1200,'removeFood',9,7,0,1),event(1200,'removeFood',55,7,0,1),event(1200,'sugar',48,13,0,100)]},
  rain:{name:'Storm and flooding',description:'Rain begins, followed by a local chamber flood.',events:[event(600,'rain',0,0,0,20),event(900,'water',27,7,8,20)]},
@@ -11,4 +12,4 @@ export const SCENARIOS=Object.freeze({
  scarcity:{name:'Resource scarcity',description:'Few resources and reduced renewable surface patches.',events:[event(0,'scarcity',0,0,0,1)]},
  abundant:{name:'Abundant ecosystem',description:'More renewable resources, without guaranteed survival.',events:[event(0,'insects',28,10,0,45),event(0,'insects',43,5,0,45),event(0,'sugar',34,3,0,100),event(0,'seeds',27,2,0,80),event(0,'leaves',39,4,0,80),event(0,'aphids',34,12,0,24)]}
 });
-export function applyScenario(c,tick){const s=SCENARIOS[c.scenario];if(!s)throw Error('Unknown scenario');for(const e of s.events){if(e.tick!==tick)continue;if(e.type==='temperature')c.temperature=e.amount;else if(e.type==='dry'){for(let i=0;i<c.w*c.d;i++)c.moisture[i]*=.15}else if(e.type==='scarcity'){for(const f of c.food){f.amount*=.2;if(f.capacity)f.capacity*=.25;if(f.aphids)f.aphids*=.25}}else c.add(e.type,e.x,e.z,e.y,e.amount);c.note('scenario: '+e.type,c.id(e.x,e.z,e.y))}}
+export function applyScenario(c,tick){const s=SCENARIOS[c.scenario];if(!s)throw Error('Unknown scenario');for(const e of s.events){if(e.tick!==tick)continue;if(e.type==='temperature')c.temperature=e.amount;else if(e.type==='dry'){for(let i=0;i<c.w*c.d;i++)c.moisture[i]*=.15}else if(e.type==='scarcity'){for(const f of c.food){f.amount*=.2;if(f.capacity)f.capacity*=.25;if(f.aphids)f.aphids*=.25}}else {const x=e.y>0?e.x+c.nestX-32:e.x;c.add(e.type,x,e.z,e.y,e.amount)}c.note('scenario: '+e.type,c.id(e.y>0?e.x+c.nestX-32:e.x,e.z,e.y))}}

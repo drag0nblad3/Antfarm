@@ -1,0 +1,46 @@
+import {Colony} from './colony.mjs';
+import {applyScenario,SCENARIOS} from './scenarios.mjs';
+export const SHARED_FIELDS=['soil','moisture','waste','toilet','pathogen','mound'];
+export const SHARED_LISTS=['food','predators','disturbances'];
+export const COLONY_COLORS=['#8fd1e8','#edab75'];
+// One habitat, separate colony-local memories and signals. Two colonies for now.
+export class World {
+ constructor(seed=42,options={}){
+  const profiles=options.colonies??[{species:'lasius'},{species:'harvester'}];
+  if(!Array.isArray(profiles)||profiles.length!==2)throw Error('Two colonies required');
+  this.colonies=profiles.map((p,i)=>new Colony((seed+i*0x9e3779b9)>>>0,{...p,scenario:options.scenario??'baseline',cap:p.cap??options.cap??280,bioMinutes:options.bioMinutes??4,nestX:i?48:16,idBase:i*1000000}));
+  const [a,b]=this.colonies;
+  // The same seeded soil is used outside the excavated founding nests.
+  for(let p=0;p<a.n;p++)if(b.soil[p]===0)a.soil[p]=0;
+  for(const f of b.food)if(!a.food.some(g=>g.p===f.p&&g.type===f.type))a.food.push(f);
+  // Climate is a world setting, not a property of the most tropical colony.
+  a.temperature=options.temperature??24;
+  this.attach();
+ }
+ static restore(colonies){const w=Object.create(World.prototype);w.colonies=colonies;if(!Array.isArray(colonies)||colonies.length!==2)throw Error('Invalid world colonies');const [a,b]=colonies;if(a.tick!==b.tick||a.bioMinutes!==b.bioMinutes||a.scenario!==b.scenario||a.nestX!==16||b.nestX!==48||a.idBase!==0||b.idBase!==1000000)throw Error('Invalid world identity');w.attach();const ok=w.invariant();if(ok!==true)throw Error(ok);return w}
+ attach(){const [a,b]=this.colonies;for(const k of SHARED_FIELDS.concat(SHARED_LISTS))b[k]=a[k];const occ=new Uint8Array(a.n);for(const c of this.colonies){c.occ=occ;c.rain=a.rain;c.temperature=a.temperature;Object.defineProperty(c,'world',{value:this,configurable:true,writable:true,enumerable:false});for(const ant of c.ants)occ[ant.p]++}this.reindex()}
+ get tick(){return this.colonies[0].tick}
+ get scenario(){return this.colonies[0].scenario}
+ get ants(){return this.colonies.flatMap(c=>c.ants)}
+ get brood(){return this.colonies.flatMap(c=>c.brood)}
+ get granaries(){return this.colonies.flatMap(c=>c.granaries)}
+ get gardens(){return this.colonies.flatMap(c=>c.gardens)}
+ ownerOf(a){return this.owners.get(a)}
+ reindex(){this.cells=new Map();this.owners=new Map();for(const c of this.colonies)for(const a of c.ants)this.addAgent(a,c)}
+ addAgent(a,c){this.owners.set(a,c);let bucket=this.cells.get(a.p);if(!bucket)this.cells.set(a.p,bucket=new Set());bucket.add(a)}
+ removeAgent(a){this.cells.get(a.p)?.delete(a);this.owners.delete(a)}
+ moveAgent(a,from,to){this.cells.get(from)?.delete(a);let bucket=this.cells.get(to);if(!bucket)this.cells.set(to,bucket=new Set());bucket.add(a)}
+ rivals(c,p){const out=[];for(const i of [p,...c.neighbors(p)])for(const b of this.cells.get(i)??[])if(this.ownerOf(b)!==c&&b.injury<1)out.push(b);return out}
+ rivalWeight(a,p,c){let count=0;for(const i of [p,...c.neighbors(p)])for(const b of this.cells.get(i)??[])if(this.ownerOf(b)!==c&&b.injury<1)count++;if(!count)return 1;return a.size>1.35?1/(1+count*.12):1/(1+count*.65)}
+ encounter(a,c){if(a.queen||a.injury>=1)return;const rivals=this.rivals(c,a.p);if(!rivals.length)return;c.stats.rivalEncounters++;c.alarm[a.p]=Math.min(10,c.alarm[a.p]+.08);const b=rivals[Math.floor(c.rand()*rivals.length)],other=this.ownerOf(b);const localRisk=(a.size>1.35?.065:.022)*(a.returning?.5:1);if(c.rand()<localRisk){b.injury+=.055*a.size; a.injury+=.018*b.size;c.stats.rivalAttacks++;other.alarm[b.p]=Math.min(10,other.alarm[b.p]+.3);if(c.stats.rivalAttacks%20===1)c.note('rival contact',a.p)}}
+ add(type,x,z,y=0,amount=20){const ok=this.colonies[0].add(type,x,z,y,amount);if(type==='rain')for(const c of this.colonies)c.rain=this.colonies[0].rain;return ok}
+ setTemperature(temp){if(Number.isFinite(temp))for(const c of this.colonies)c.temperature=c.clamp(temp,0,60)}
+ step(){const [a,b]=this.colonies;applyScenario(a,a.tick);a.rain*=.999;b.rain=a.rain;b.temperature=a.temperature;for(const c of this.colonies)c.tick++;a.environmentStep(true);b.environmentStep(false);
+ // Alternate update priority; both colonies see current resource and position state.
+ const order=a.tick%2?[a,b]:[b,a];for(const c of order)c.agentStep();a.predatorStep(this.ants);
+ // A disturbance update can replace the list; synchronize references at the tick boundary.
+ for(const k of SHARED_LISTS)b[k]=a[k];
+ }
+ metrics(){return {tick:this.tick,scenario:this.scenario,colonies:this.colonies.map(c=>({species:c.profile.id,...c.metrics()})),food:this.colonies[0].food.reduce((s,f)=>s+f.amount,0)}}
+ invariant(){const [a,b]=this.colonies;if(a.tick!==b.tick||a.temperature!==b.temperature||a.rain!==b.rain)return 'world clock/climate';for(const k of SHARED_FIELDS.concat(SHARED_LISTS,['occ']))if(a[k]!==b[k])return 'unshared '+k;const occ=new Uint16Array(a.n);const ids=new Set();for(const c of this.colonies){const ok=c.invariant(true);if(ok!==true)return ok;for(const x of c.ants.concat(c.brood)){if(ids.has(x.id))return 'duplicate world id';ids.add(x.id)}for(const ant of c.ants){occ[ant.p]++;if(this.ownerOf(ant)!==c||!this.cells.get(ant.p)?.has(ant))return 'world spatial index'}}for(let p=0;p<a.n;p++)if(occ[p]!==a.occ[p]||occ[p]>3)return 'shared occupancy';return true}
+}
