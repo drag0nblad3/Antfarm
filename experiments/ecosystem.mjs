@@ -36,7 +36,7 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  for(const scenario of ['abundant','scarcity'])for(const seed of [42,91]){
   const row=runEcosystem({seed,scenario,days,checkpoint:true});const {checkpoint,...summary}=row;rows.push(summary);
   console.log(JSON.stringify({scenario,seed,peaks:row.peaks,final:row.final.colonies.map(({species,adults,brood,queen,rivalEncounters,rivalAttacks,seedStored,seedProcessed})=>({species,adults,brood,queen,rivalEncounters,rivalAttacks,seedStored,seedProcessed})),ticksPerSecond:row.ticksPerSecond,lastWindowTicksPerSecond:row.samples.at(-1)?.ticksPerSecond}));
-  if(row.final.colonies.some(c=>c.queen&&c.adults>11))writeFileSync('validation-artifacts/ecosystem-'+scenario+'-'+seed+'.json',checkpoint);
+  if(row.final.colonies.some(c=>c.queen&&c.adults>c.foundingWorkers+1))writeFileSync('validation-artifacts/ecosystem-'+scenario+'-'+seed+'.json',checkpoint);
  }
  writeFileSync('validation-artifacts/ecosystem-trials.json',JSON.stringify(rows,null,2));
  const perf=[];for(const target of [280,500,900,1400,1800]){const row=stressPopulation(target,true);perf.push(row);console.log(JSON.stringify(row))}
