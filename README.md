@@ -48,3 +48,5 @@ New colony → World mode → Two independent colonies: select a first profile a
 Ecosystem growth and scaling: `node experiments/ecosystem.mjs 50` runs paired garden-ant and harvester colonies with identical seeds across abundant and scarce scenarios, then synthetic adult/brood stress tests up to 1,800 adults combined. Outputs detailed timing and checkpoints under validation-artifacts/. The corresponding GitHub workflow can also run longer experiments manually. These are not phone performance measurements.
 
 Additional experimental species: rock ant, honeypot ant and fire ant. Chemical recognition uses individual learned templates and local contact, with tandem recruitment for rock ants. Single-colony schemas 3–5 and shared-world checkpoints are supported; older records initialize newly introduced recognition fields deterministically.
+
+New founding settings: 999 total individuals per colony by default, 6/8/10 first workers, no aid/finite queen reserves/local experimental cache. `node experiments/founding.mjs 50 4` compares all nine combinations with matched seeds. Full queen-only founding is not yet modeled; current starts begin after nanitics emerge.

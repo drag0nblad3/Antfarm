@@ -9,7 +9,7 @@ export class World {
  constructor(seed=42,options={}){
   const profiles=options.colonies??[{species:'lasius'},{species:'harvester'}];
   if(!Array.isArray(profiles)||profiles.length!==2)throw Error('Two colonies required');
-  this.colonies=profiles.map((p,i)=>new Colony((seed+i*0x9e3779b9)>>>0,{...p,scenario:options.scenario??'baseline',cap:p.cap??options.cap??280,bioMinutes:options.bioMinutes??4,nestX:i?48:16,idBase:i*1000000}));
+  this.colonies=profiles.map((p,i)=>new Colony((seed+i*0x9e3779b9)>>>0,{...p,scenario:options.scenario??'baseline',cap:p.cap??options.cap??999,bioMinutes:options.bioMinutes??4,foundingWorkers:p.foundingWorkers??options.foundingWorkers,foundingAid:p.foundingAid??options.foundingAid,nestX:i?48:16,idBase:i*1000000}));
   const [a,b]=this.colonies;
   // The same seeded soil is used outside the excavated founding nests.
   for(let p=0;p<a.n;p++)if(b.soil[p]===0)a.soil[p]=0;

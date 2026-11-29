@@ -1,0 +1,35 @@
+name: Founding size and resource experiments
+on:
+  pull_request:
+    paths:
+      - 'experiments/founding.mjs'
+      - '.github/workflows/founding.yml'
+  workflow_dispatch:
+    inputs:
+      days:
+        default: '50'
+        required: true
+      seeds:
+        default: '4'
+        required: true
+permissions:
+  contents: read
+jobs:
+  founding:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Compare matched seeds and finite founding aid
+        env:
+          DAYS: ${{ inputs.days || '50' }}
+          SEEDS: ${{ inputs.seeds || '4' }}
+        run: node experiments/founding.mjs "$DAYS" "$SEEDS"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: founding-trials
+          path: validation-artifacts/

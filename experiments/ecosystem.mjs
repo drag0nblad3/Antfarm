@@ -13,7 +13,7 @@ export function runEcosystem({seed=42,scenario='baseline',species=['lasius','har
  return {seed,scenario,species,peaks,samples,final:w.metrics(),ticksPerSecond:w.tick*1000/ms,checkpoint:checkpoint?serializeWorld(w):undefined};
 }
 export function stressPopulation(target,shared=true,seed=42,ticks=400){
- const w=shared?new World(seed,{cap:1000,colonies:[{species:'lasius'},{species:'harvester'}]}):null,colonies=w?.colonies??[new Colony(seed,{cap:1000})];
+ const w=shared?new World(seed,{cap:999,colonies:[{species:'lasius'},{species:'harvester'}]}):null,colonies=w?.colonies??[new Colony(seed,{cap:999})];
  const expected=colonies.map((c,i)=>Math.floor(target/colonies.length)+(i<target%colonies.length?1:0));
  for(const [i,c] of colonies.entries()){
   if(expected[i]+c.brood.length>c.cap)throw Error('Stress population exceeds cap');

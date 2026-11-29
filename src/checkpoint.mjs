@@ -7,12 +7,13 @@ const scalars=['seed','rng','tick','nextId','cap','bioMinutes','rain','temperatu
 const lists=['granaries','gardens','ants','brood','food','predators','events','disturbances'];
 function encode(a){const bytes=new Uint8Array(a.buffer,a.byteOffset,a.byteLength);let s='';for(let i=0;i<bytes.length;i+=8192)s+=String.fromCharCode(...bytes.subarray(i,i+8192));return btoa(s)}
 function decode(s,Type,length){if(typeof s!=='string'||s.length!==4*Math.ceil(length*Type.BYTES_PER_ELEMENT/3))throw Error('Invalid field size');const v=atob(s);if(v.length!==length*Type.BYTES_PER_ELEMENT)throw Error('Invalid byte length');const a=new Uint8Array(v.length);for(let i=0;i<v.length;i++)a[i]=v.charCodeAt(i);const out=new Type(a.buffer);if(Type===Float32Array&&out.some(v=>!Number.isFinite(v)||v<0))throw Error('Invalid numeric field');return out}
-export function serializeColony(c){const result={schema:6,genome:c.genome,nestX:c.nestX,idBase:c.idBase,species:c.profile.id,traits:c.profile.traits,scenario:c.scenario,stats:c.stats,fields:{}};for(const k of scalars.concat(lists))result[k]=c[k];for(const [k,T] of Object.entries(typed))result.fields[k]=encode(c[k]);return JSON.stringify(result)}
+export function serializeColony(c){const result={schema:7,foundingWorkers:c.foundingWorkers,foundingAid:c.foundingAid,foundingRemaining:c.foundingRemaining,genome:c.genome,nestX:c.nestX,idBase:c.idBase,species:c.profile.id,traits:c.profile.traits,scenario:c.scenario,stats:c.stats,fields:{}};for(const k of scalars.concat(lists))result[k]=c[k];for(const [k,T] of Object.entries(typed))result.fields[k]=encode(c[k]);return JSON.stringify(result)}
 export function restoreColony(text){
  if(typeof text!=='string'||text.length>8_000_000)throw Error('Checkpoint is too large');
- const v=JSON.parse(text);if(![3,4,5,6].includes(v?.schema)||!Number.isInteger(v.seed)||v.seed<0||v.seed>4294967295||!Number.isInteger(v.cap)||v.cap<17||v.cap>1000||!Number.isFinite(v.bioMinutes)||v.bioMinutes<=0||v.bioMinutes>1440)throw Error('Incompatible checkpoint');
- const c=new Colony(v.seed,{cap:v.cap,bioMinutes:v.bioMinutes,species:v.species,traits:v.traits,scenario:v.scenario,genome:v.genome,nestX:v.nestX??32,idBase:v.idBase??0});
- for(const k of scalars){if(!Number.isFinite(v[k]))throw Error('Invalid scalar '+k);c[k]=v[k]}
+ const v=JSON.parse(text);if(![3,4,5,6,7].includes(v?.schema)||!Number.isInteger(v.seed)||v.seed<0||v.seed>4294967295||!Number.isInteger(v.cap)||v.cap<17||v.cap>(v.schema===7?999:1000)||!Number.isFinite(v.bioMinutes)||v.bioMinutes<=0||v.bioMinutes>1440)throw Error('Incompatible checkpoint');
+ const c=new Colony(v.seed,{cap:v.cap,bioMinutes:v.bioMinutes,species:v.species,traits:v.traits,scenario:v.scenario,genome:v.genome,foundingWorkers:v.foundingWorkers,foundingAid:v.foundingAid,nestX:v.nestX??32,idBase:v.idBase??0});
+ for(const k of scalars){if(!Number.isFinite(v[k]))throw Error('Invalid scalar '+k);c[k]=k==='cap'?Math.min(999,v[k]):v[k]}
+ if(v.schema===7){if(![6,8,10].includes(v.foundingWorkers)||!['none','reserve','cache'].includes(v.foundingAid)||!Number.isFinite(v.foundingRemaining))throw Error('Invalid founding record');c.foundingRemaining=v.foundingRemaining}
  if(!Number.isInteger(c.rng)||c.rng<=0||c.rng>4294967295||!Number.isSafeInteger(c.tick)||c.tick<0||!Number.isSafeInteger(c.nextId)||c.nextId<0||c.rain<0||c.rain>1||c.temperature<0||c.temperature>60)throw Error('Invalid world state');
  for(const [k,T] of Object.entries(typed))c[k]=decode(v.fields?.[k],T,c[k].length);
  for(const k of lists){if(k==='granaries'&&v[k]==null){c[k]=[];continue}if(!Array.isArray(v[k])||v[k].length>(k==='ants'||k==='brood'?1000:10000))throw Error('Invalid list '+k);c[k]=v[k]}
@@ -29,7 +30,7 @@ export function restoreColony(text){
  if(c.disturbances.some(d=>!d||!isPos(d.p)||!finite(d,['remaining'])))throw Error('Invalid disturbance');
  const ids=c.ants.concat(c.brood).map(a=>a.id);if(ids.some(id=>!Number.isSafeInteger(id)||id<c.idBase||id>=c.nextId)||new Set(ids).size!==ids.length)throw Error('Invalid individual IDs');
  if(!v.stats||typeof v.stats!=='object')throw Error('Invalid statistics');
- for(const k of Object.keys(c.stats)){if(v.schema<5&&['tandemStarts','tandemSuccess','tandemLost','odorExchanges'].includes(k)&&v.stats[k]==null||['seedStored','seedSpoiled'].includes(k)&&v.stats[k]==null||v.schema===3&&['rivalEncounters','rivalAttacks'].includes(k)&&v.stats[k]==null)continue;if(!Number.isFinite(v.stats[k])||v.stats[k]<0)throw Error('Invalid statistic '+k);c.stats[k]=v.stats[k]}
+ for(const k of Object.keys(c.stats)){if(v.schema<7&&k==='foundingAidUsed'&&v.stats[k]==null)continue;if(v.schema<5&&['tandemStarts','tandemSuccess','tandemLost','odorExchanges'].includes(k)&&v.stats[k]==null||['seedStored','seedSpoiled'].includes(k)&&v.stats[k]==null||v.schema===3&&['rivalEncounters','rivalAttacks'].includes(k)&&v.stats[k]==null)continue;if(!Number.isFinite(v.stats[k])||v.stats[k]<0)throw Error('Invalid statistic '+k);c.stats[k]=v.stats[k]}
  if(v.stats.lostSoil!=null){if(!Number.isFinite(v.stats.lostSoil)||v.stats.lostSoil<0)throw Error('Invalid lost soil');c.stats.lostSoil=v.stats.lostSoil}
  const ok=c.invariant();if(ok!==true)throw Error(ok);return c;
 }
