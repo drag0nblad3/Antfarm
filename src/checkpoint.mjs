@@ -1,14 +1,15 @@
 import {Colony} from './colony.mjs';
+import {World,SHARED_FIELDS,SHARED_LISTS} from './world.mjs';
 const typed={soil:Uint8Array,moisture:Float32Array,trail:Float32Array,proteinTrail:Float32Array,alarm:Float32Array,digScent:Float32Array,waste:Float32Array,toilet:Float32Array,pathogen:Float32Array,mound:Uint32Array,occ:Uint8Array};
 const scalars=['seed','rng','tick','nextId','cap','bioMinutes','rain','temperature'];
 const lists=['gardens','ants','brood','food','predators','events','disturbances'];
 function encode(a){const bytes=new Uint8Array(a.buffer,a.byteOffset,a.byteLength);let s='';for(let i=0;i<bytes.length;i+=8192)s+=String.fromCharCode(...bytes.subarray(i,i+8192));return btoa(s)}
 function decode(s,Type,length){if(typeof s!=='string'||s.length!==4*Math.ceil(length*Type.BYTES_PER_ELEMENT/3))throw Error('Invalid field size');const v=atob(s);if(v.length!==length*Type.BYTES_PER_ELEMENT)throw Error('Invalid byte length');const a=new Uint8Array(v.length);for(let i=0;i<v.length;i++)a[i]=v.charCodeAt(i);const out=new Type(a.buffer);if(Type===Float32Array&&out.some(v=>!Number.isFinite(v)||v<0))throw Error('Invalid numeric field');return out}
-export function serializeColony(c){const result={schema:3,species:c.profile.id,traits:c.profile.traits,scenario:c.scenario,stats:c.stats,fields:{}};for(const k of scalars.concat(lists))result[k]=c[k];for(const [k,T] of Object.entries(typed))result.fields[k]=encode(c[k]);return JSON.stringify(result)}
+export function serializeColony(c){const result={schema:4,nestX:c.nestX,idBase:c.idBase,species:c.profile.id,traits:c.profile.traits,scenario:c.scenario,stats:c.stats,fields:{}};for(const k of scalars.concat(lists))result[k]=c[k];for(const [k,T] of Object.entries(typed))result.fields[k]=encode(c[k]);return JSON.stringify(result)}
 export function restoreColony(text){
  if(typeof text!=='string'||text.length>8_000_000)throw Error('Checkpoint is too large');
- const v=JSON.parse(text);if(v?.schema!==3||!Number.isInteger(v.seed)||v.seed<0||v.seed>4294967295||!Number.isInteger(v.cap)||v.cap<17||v.cap>1000||!Number.isFinite(v.bioMinutes)||v.bioMinutes<=0||v.bioMinutes>1440)throw Error('Incompatible checkpoint');
- const c=new Colony(v.seed,{cap:v.cap,bioMinutes:v.bioMinutes,species:v.species,traits:v.traits,scenario:v.scenario});
+ const v=JSON.parse(text);if(![3,4].includes(v?.schema)||!Number.isInteger(v.seed)||v.seed<0||v.seed>4294967295||!Number.isInteger(v.cap)||v.cap<17||v.cap>1000||!Number.isFinite(v.bioMinutes)||v.bioMinutes<=0||v.bioMinutes>1440)throw Error('Incompatible checkpoint');
+ const c=new Colony(v.seed,{cap:v.cap,bioMinutes:v.bioMinutes,species:v.species,traits:v.traits,scenario:v.scenario,nestX:v.nestX??32,idBase:v.idBase??0});
  for(const k of scalars){if(!Number.isFinite(v[k]))throw Error('Invalid scalar '+k);c[k]=v[k]}
  if(!Number.isInteger(c.rng)||c.rng<=0||c.rng>4294967295||!Number.isSafeInteger(c.tick)||c.tick<0||!Number.isSafeInteger(c.nextId)||c.nextId<0||c.rain<0||c.rain>1||c.temperature<0||c.temperature>60)throw Error('Invalid world state');
  for(const [k,T] of Object.entries(typed))c[k]=decode(v.fields?.[k],T,c[k].length);
@@ -22,9 +23,24 @@ export function restoreColony(text){
  if(c.ants.some(a=>a.material!=null&&(!['seeds','leaves'].includes(a.material.type)||!Number.isFinite(a.material.amount)||a.material.amount<=0)))throw Error('Invalid material');
  if(c.predators.some(p=>!p||!isPos(p.p)||!c.isSurface(p.p)||!finite(p,['age','health'])))throw Error('Invalid predator');
  if(c.disturbances.some(d=>!d||!isPos(d.p)||!finite(d,['remaining'])))throw Error('Invalid disturbance');
- const ids=c.ants.concat(c.brood).map(a=>a.id);if(ids.some(id=>!Number.isSafeInteger(id)||id<0||id>=c.nextId)||new Set(ids).size!==ids.length)throw Error('Invalid individual IDs');
+ const ids=c.ants.concat(c.brood).map(a=>a.id);if(ids.some(id=>!Number.isSafeInteger(id)||id<c.idBase||id>=c.nextId)||new Set(ids).size!==ids.length)throw Error('Invalid individual IDs');
  if(!v.stats||typeof v.stats!=='object')throw Error('Invalid statistics');
- for(const k of Object.keys(c.stats)){if(!Number.isFinite(v.stats[k])||v.stats[k]<0)throw Error('Invalid statistic '+k);c.stats[k]=v.stats[k]}
+ for(const k of Object.keys(c.stats)){if(v.schema===3&&['rivalEncounters','rivalAttacks'].includes(k)&&v.stats[k]==null)continue;if(!Number.isFinite(v.stats[k])||v.stats[k]<0)throw Error('Invalid statistic '+k);c.stats[k]=v.stats[k]}
  if(v.stats.lostSoil!=null){if(!Number.isFinite(v.stats.lostSoil)||v.stats.lostSoil<0)throw Error('Invalid lost soil');c.stats.lostSoil=v.stats.lostSoil}
  const ok=c.invariant();if(ok!==true)throw Error(ok);return c;
+}
+
+export function serializeWorld(w,active=0){
+ const records=w.colonies.map(c=>{const occ=new Uint8Array(c.n);for(const a of c.ants)occ[a.p]++;return JSON.parse(serializeColony({...c,occ}))});
+ // Common arrays and resource objects are stored once. Occupancy is per-colony in the records.
+ for(const k of SHARED_FIELDS)delete records[1].fields[k];for(const k of SHARED_LISTS)delete records[1][k];
+ return JSON.stringify({worldSchema:1,active,records});
+}
+export function restoreWorld(text){
+ if(typeof text!=='string'||text.length>16_000_000)throw Error('World checkpoint is too large');
+ const v=JSON.parse(text);if(v?.worldSchema!==1||!Array.isArray(v.records)||v.records.length!==2||![0,1].includes(v.active))throw Error('Invalid world checkpoint');
+ const [a,b]=v.records;if(!a?.fields||!b?.fields)throw Error('Invalid world fields');
+ for(const k of SHARED_FIELDS)b.fields[k]=a.fields[k];for(const k of SHARED_LISTS)b[k]=a[k];
+ const world=World.restore([restoreColony(JSON.stringify(a)),restoreColony(JSON.stringify(b))]);
+ return {world,active:v.active};
 }

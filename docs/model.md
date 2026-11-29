@@ -61,3 +61,7 @@ Three founding trials (seeds 1,42,91) on the previous model lost all adults befo
 
 ## Founding trial, nutrient revision
 Seed 42, 18,000 steps (50 nominal days), 34 adults, 100 brood, living queen, 26 births, 3 adult deaths, 41 brood losses. All invariants passed. Protein patch was exhausted by day 30; finite prey resources and brood feeding are the next bottleneck. This is one seed, not a mature-colony result. No claim of calibration.
+
+## Shared habitat
+
+Two shifted founding nests occupy a single 64×15×38 grid. Occupancy is shared, and independent colony signals are stored separately. Food, predators, moisture, soil, waste, toilets, and environmental pathogens are shared. Nestmate trophallaxis and brood care remain colony-local; nearby foreign ants create alarm and probabilistic injury depending on size and return state. No centralized territorial assignments. This is a simplified recognition rule (identity, not learned cuticular hydrocarbon signatures), and pairwise combat probabilities are not calibrated. Cross-colony update priority alternates each tick; environment regeneration and predators update only once. A new seasonal scenario changes ambient temperature by a sinusoidal annual term (nominal 365 days). It does not yet simulate diapause or full reproductive cycles. Shared-world saves use one copy of common fields and separate colony records. Existing schema 3 single-colony saves are accepted with new statistics initialized to zero.

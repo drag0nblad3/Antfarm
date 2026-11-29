@@ -40,3 +40,7 @@ The scenario matrix uses the same seeds for each intervention and reports all fa
 ## Species and scenarios
 
 New colony opens a setup dialog with four research-inspired species, a custom modular species and nine deterministic scenarios. The ceiling can be raised experimentally to 500 or 1,000 total adults and brood; default remains 280. Checkpoint schema 3 is incompatible with earlier local saves. Real profile coefficients and mature outcomes remain uncalibrated. See docs/species-roadmap.md.
+
+## Shared ecosystems
+
+New colony → World mode → Two independent colonies: select a first profile and a second real profile. Both share soil, occupancy, food, predators, climate and pathogens; each has independent agents and chemical recruitment fields. Colony focus controls overlays and statistics. Shared checkpoints store the common habitat once, and single-colony schema 3 saves are supported. Two colonies only; combined 2,000-agent ceiling is experimental.

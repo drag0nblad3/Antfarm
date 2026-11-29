@@ -26,6 +26,7 @@ try{
   assert.ok(layout.documentWidth<=width+1,JSON.stringify(layout));
   assert.ok(layout.surface>100&&layout.nest>100);
   await page.locator('#reset').click();await page.locator('#species').selectOption('harvester');await page.locator('#scenario').selectOption('abundant');await page.locator('#startColony').click();assert.match(await page.locator('#profileLabel').textContent(),/Red harvester ant/);await page.locator('#step').click();await page.locator('#save').click();await page.locator('#load').click();assert.match(await page.locator('#profileLabel').textContent(),/Abundant ecosystem/);
+  await page.locator('#reset').click();await page.locator('#worldMode').selectOption('shared');await page.locator('#rivalSpecies').selectOption('atta');await page.locator('#startColony').click();await page.locator('#step').click();assert.match(await page.locator('#worldStats').textContent(),/Leafcutter ant/);await page.locator('#focusColony').selectOption('1');assert.match(await page.locator('#profileLabel').textContent(),/Leafcutter ant/);await page.locator('#save').click();assert.match(await page.locator('#feedback').textContent(),/checkpoint saved/);await page.locator('#load').click();assert.match(await page.locator('#profileLabel').textContent(),/Leafcutter ant/);
   await page.screenshot({path:'validation-artifacts/browser-'+width+'x'+height+'.png',fullPage:true});
   assert.deepEqual(errors,[]);
   results.push({width,height,layout,errors});
