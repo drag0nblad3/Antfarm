@@ -44,3 +44,5 @@ New colony opens a setup dialog with four research-inspired species, a custom mo
 ## Shared ecosystems
 
 New colony → World mode → Two independent colonies: select a first profile and a second real profile. Both share soil, occupancy, food, predators, climate and pathogens; each has independent agents and chemical recruitment fields. Colony focus controls overlays and statistics. Shared checkpoints store the common habitat once, and single-colony schema 3 saves are supported. Two colonies only; combined 2,000-agent ceiling is experimental.
+
+Ecosystem growth and scaling: `node experiments/ecosystem.mjs 50` runs paired garden-ant and harvester colonies with identical seeds across abundant and scarce scenarios, then synthetic adult/brood stress tests up to 1,800 adults combined. Outputs detailed timing and checkpoints under validation-artifacts/. The corresponding GitHub workflow can also run longer experiments manually. These are not phone performance measurements.

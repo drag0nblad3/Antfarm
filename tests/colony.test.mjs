@@ -30,3 +30,6 @@ test('world checkpoints preserve shared identity and deterministic replay',()=>{
 test('seasonal temperature varies and shared environment advances once',()=>{const w=new World(2,{scenario:'seasonal'}),[a,b]=w.colonies;a.rain=.8;w.step();assert.equal(a.rain,.8*.999);assert.equal(a.rain,b.rain);assert.equal(a.tick,b.tick);const before=a.effectiveTemperature();a.tick+=90*360;assert.ok(Math.abs(a.effectiveTemperature()-before)>5)});
 
 test('local brood index agrees with direct sensing and tracks movement',()=>{const c=new Colony(4);c.agentStep();const b=c.brood[0];c.broodBuckets=new Map();for(const x of c.brood)c.indexBrood(x);assert.deepEqual(c.localBrood(b.p),c.brood.filter(x=>c.dist(x.p,b.p)<=1));const old=b.p,p=c.neighbors(old).find(p=>!c.soil[p]);c.moveBrood(b,p);assert.equal(b.p,p);assert.ok(c.broodBuckets.get(p).has(b));assert.ok(!c.broodBuckets.get(old).has(b))});
+
+import {stressPopulation,runEcosystem} from '../experiments/ecosystem.mjs';
+test('ecosystem experiment returns both populations and stress timing',()=>{const r=runEcosystem({days:1,scenario:'abundant'});assert.equal(r.final.tick,360);assert.equal(r.final.colonies.length,2);const p=stressPopulation(60,true,4,20);assert.equal(p.targetAdults,60);assert.ok(p.ticksPerSecond>0);assert.ok(p.p99ms>=p.p50ms)});

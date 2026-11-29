@@ -1,0 +1,33 @@
+name: Ecosystem growth and scaling
+on:
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'experiments/ecosystem.mjs'
+      - '.github/workflows/ecosystem.yml'
+  workflow_dispatch:
+    inputs:
+      days:
+        description: Days per paired-colony trial (1–730)
+        default: '90'
+        required: true
+permissions:
+  contents: read
+jobs:
+  ecosystem:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Unassisted growth and synthetic stress
+        env:
+          DAYS: ${{ inputs.days || '50' }}
+        run: node experiments/ecosystem.mjs "$DAYS"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ecosystem-trials-and-checkpoints
+          path: validation-artifacts/
