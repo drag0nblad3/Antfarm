@@ -1,0 +1,10 @@
+*.jks
+*.keystore
+*.p12
+*.apk
+*.aab
+**/ANDROID_*_PASSWORD.txt
+**/ANDROID_KEYSTORE_BASE64.txt
+local.properties
+.gradle/
+**/build/
