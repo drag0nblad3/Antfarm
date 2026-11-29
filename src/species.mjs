@@ -8,7 +8,7 @@ export const TRAITS=Object.freeze({
  fungus:trait('Fungus cultivation','Carry vegetation, process it into substrate, and tend a living fungal garden.',{fungus:true}),
  majors:trait('Major workers','Larger workers have different thresholds and defensive strength.',{majorChance:.16,majorNutrition:.78}),
  polymorphic:trait('Size polymorphism','Worker sizes vary across a continuous range.',{polymorphic:true}),
- arid:trait('Dry climate physiology','Dry surface conditions constrain departures; moderate dehydration costs.',{arid:true,temp:30,humidity:.28}),
+ arid:trait('Dry climate physiology','Individual water reserves, dry-air losses and local hydration-sensitive departures.',{arid:true,temp:30,humidity:.28}),
  tropical:trait('Tropical physiology','Warmer development and higher preferred nest moisture.',{temp:28,humidity:.68}),
  temperate:trait('Temperate physiology','Moderate temperatures and seasonal slowdown.',{temp:24,humidity:.55,seasonal:true}),
  memory:trait('Route memory','Workers can reuse learned routes.',{memory:true}),

@@ -13,3 +13,6 @@
 
 ## Remaining experiments
 Measure fixed landscape production versus consumption, colony mortality with and without sanitation, location and size of successful garden expansion, recruitment response to patch removal, colony-level network metrics. Compare matched seeds without requiring every species to thrive. Field calibration requires mapping physical space/time and measuring absolute food intake, caste proportions, queen fecundity and developmental duration; current nominal days and food units are not validated biological predictions.
+
+## Follow-up implementation
+Normalized individual water reserves, local humidity-dependent departures, metabolic hydration, return pulses and transient local recruitment are now implemented as testable hypotheses inspired by the earlier harvester research. Experience affects task propensity without rigid caste assignment. Pathogen-sensitive brood relocation and local excavation cues are an initial architectural immunity mechanism, not proof of adaptive topology. All constants require sensitivity tests. Future work should measure contact networks and nest connectivity under controlled pathogen exposure.
