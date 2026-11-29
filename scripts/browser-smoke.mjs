@@ -25,6 +25,7 @@ try{
   const layout=await page.evaluate(()=>({viewport:innerWidth,documentWidth:document.documentElement.scrollWidth,surface:document.querySelector('#surface').getBoundingClientRect().width,nest:document.querySelector('#nest').getBoundingClientRect().width}));
   assert.ok(layout.documentWidth<=width+1,JSON.stringify(layout));
   assert.ok(layout.surface>100&&layout.nest>100);
+  await page.locator('#reset').click();await page.locator('#species').selectOption('harvester');await page.locator('#scenario').selectOption('abundant');await page.locator('#startColony').click();assert.match(await page.locator('#profileLabel').textContent(),/Red harvester ant/);await page.locator('#step').click();await page.locator('#save').click();await page.locator('#load').click();assert.match(await page.locator('#profileLabel').textContent(),/Abundant ecosystem/);
   await page.screenshot({path:'validation-artifacts/browser-'+width+'x'+height+'.png',fullPage:true});
   assert.deepEqual(errors,[]);
   results.push({width,height,layout,errors});

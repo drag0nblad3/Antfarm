@@ -36,3 +36,7 @@ Use Save colony / Load colony to persist a checkpoint locally in the browser or 
     node experiments/run.mjs 20 7200 baseline,food_shift,pathogen
 
 The scenario matrix uses the same seeds for each intervention and reports all failures as well as per-run and aggregate metrics. Parameters and outcomes are not yet biologically calibrated.
+
+## Species and scenarios
+
+New colony opens a setup dialog with four research-inspired species, a custom modular species and nine deterministic scenarios. The ceiling can be raised experimentally to 500 or 1,000 total adults and brood; default remains 280. Checkpoint schema 3 is incompatible with earlier local saves. Real profile coefficients and mature outcomes remain uncalibrated. See docs/species-roadmap.md.
