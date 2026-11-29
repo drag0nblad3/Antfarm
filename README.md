@@ -27,3 +27,12 @@ The adapter's outer step advances 100 colony ticks; 25 steps is the experimental
 ## Android
 
 [Manual signed Android release instructions](docs/android.md). The Android wrapper uses the same simulation as the browser, offline.
+
+## Experiments and checkpoints
+
+Use Save colony / Load colony to persist a checkpoint locally in the browser or Android WebView. Loading pauses the simulation. Checkpoint schema 1 includes the PRNG, fields, agent memories and ongoing disturbances. It is one local slot, not cloud synchronization.
+
+    node experiments/run.mjs 4 2500
+    node experiments/run.mjs 20 7200 baseline,food_shift,pathogen
+
+The scenario matrix uses the same seeds for each intervention and reports all failures as well as per-run and aggregate metrics. Parameters and outcomes are not yet biologically calibrated.
