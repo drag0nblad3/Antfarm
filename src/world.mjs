@@ -1,4 +1,5 @@
 import {Colony} from './colony.mjs';
+import {threat} from './recognition.mjs';
 import {applyScenario,SCENARIOS} from './scenarios.mjs';
 export const SHARED_FIELDS=['soil','moisture','waste','toilet','pathogen','mound'];
 export const SHARED_LISTS=['food','predators','disturbances'];
@@ -31,8 +32,8 @@ export class World {
  removeAgent(a){this.cells.get(a.p)?.delete(a);this.owners.delete(a)}
  moveAgent(a,from,to){this.cells.get(from)?.delete(a);let bucket=this.cells.get(to);if(!bucket)this.cells.set(to,bucket=new Set());bucket.add(a)}
  rivals(c,p){const out=[];for(const i of [p,...c.neighbors(p)])for(const b of this.cells.get(i)??[])if(this.ownerOf(b)!==c&&b.injury<1)out.push(b);return out}
- rivalWeight(a,p,c){let count=0;for(const i of [p,...c.neighbors(p)])for(const b of this.cells.get(i)??[])if(this.ownerOf(b)!==c&&b.injury<1)count++;if(!count)return 1;return a.size>1.35?1/(1+count*.12):1/(1+count*.65)}
- encounter(a,c){if(a.queen||a.injury>=1)return;const rivals=this.rivals(c,a.p);if(!rivals.length)return;c.stats.rivalEncounters++;c.alarm[a.p]=Math.min(10,c.alarm[a.p]+.08);const b=rivals[Math.floor(c.rand()*rivals.length)],other=this.ownerOf(b);const localRisk=(a.size>1.35?.065:.022)*(a.returning?.5:1);if(c.rand()<localRisk){b.injury+=.055*a.size; a.injury+=.018*b.size;c.stats.rivalAttacks++;other.alarm[b.p]=Math.min(10,other.alarm[b.p]+.3);if(c.stats.rivalAttacks%20===1)c.note('rival contact',a.p)}}
+ rivalWeight(a,p,c){let count=0;for(const i of [p,...c.neighbors(p)])for(const b of this.cells.get(i)??[])if(this.ownerOf(b)!==c&&b.injury<1)count+=threat(a,b);if(!count)return 1;return a.size>1.35?1/(1+count*.12/c.profile.settings.aggression):1/(1+count*.65/c.profile.settings.aggression)}
+ encounter(a,c){if(a.queen||a.injury>=1)return;const rivals=this.rivals(c,a.p);if(!rivals.length)return;c.stats.rivalEncounters++;const b=rivals[Math.floor(c.rand()*rivals.length)],other=this.ownerOf(b),risk=threat(a,b);if(risk<=0)return;c.alarm[a.p]=Math.min(10,c.alarm[a.p]+.08*risk);const localRisk=(a.size>1.35?.065:.022)*(a.returning?.5:1)*risk*c.profile.settings.aggression;if(c.rand()<localRisk){b.injury+=.055*a.size; a.injury+=.018*b.size;c.stats.rivalAttacks++;other.alarm[b.p]=Math.min(10,other.alarm[b.p]+.3);if(c.stats.rivalAttacks%20===1)c.note('rival contact',a.p)}}
  add(type,x,z,y=0,amount=20){const ok=this.colonies[0].add(type,x,z,y,amount);if(type==='rain')for(const c of this.colonies)c.rain=this.colonies[0].rain;return ok}
  setTemperature(temp){if(Number.isFinite(temp))for(const c of this.colonies)c.temperature=c.clamp(temp,0,60)}
  step(){const [a,b]=this.colonies;applyScenario(a,a.tick);a.rain*=.999;b.rain=a.rain;b.temperature=a.temperature;for(const c of this.colonies)c.tick++;a.environmentStep(true);b.environmentStep(false);
