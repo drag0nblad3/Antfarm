@@ -1,0 +1,60 @@
+import {Colony} from './colony.mjs';
+import {World} from './world.mjs';
+import {serializeColony,restoreColony,serializeWorld,restoreWorld} from './checkpoint.mjs';
+// The host is sole simulation authority. Render snapshots omit internal search state.
+const fields=['soil','moisture','trail','proteinTrail','alarm','digScent','waste','toilet','pathogen','mound'];
+const antKeys=['id','p','prev','queen','nanitic','size','replete','task','foodGoal','returning','age','energy','crop','protein','material','cargo','contamination','infection','odor','template','thresholds','tandemRole','lastReason'];
+const pick=(obj,keys)=>Object.fromEntries(keys.map(k=>[k,obj[k]]));
+export class SimulationHost {
+ constructor(){this.sim=new Colony(42);this.world=null}
+ snapshot(){
+  const common=new Map(),transfer=[];
+  const copy=source=>{if(!common.has(source)){const value=source.slice();common.set(source,value);transfer.push(value.buffer)}return common.get(source)};
+  const colonies=(this.world?.colonies??[this.sim]).map(c=>({
+   ...pick(c,['w','d','h','n','seed','tick','bioMinutes','temperature','scenario','profile','genome','cap','entrance','queenCell','nestX','idBase','foundingWorkers','foundingAid','foundingRemaining','food','predators','brood','gardens','granaries','events']),
+   ants:c.ants.map(a=>pick(a,antKeys)),summary:c.metrics(),
+   ...Object.fromEntries(fields.map(k=>[k,copy(c[k])]))
+  }));
+  return {state:{colonies,shared:!!this.world},transfer};
+ }
+ command(msg,clock=()=>performance.now()){
+  let result={},snapshot=true;
+  switch(msg.type){
+   case 'init':break;
+   case 'advance':{
+    if(!Number.isInteger(msg.steps)||msg.steps<1||msg.steps>60)throw Error('Invalid batch size');
+    const begin=clock();let steps=0;
+    do{(this.world??this.sim).step();steps++}while(steps<msg.steps&&clock()-begin<18);
+    result.steps=steps;break;
+   }
+   case 'new':{
+    if(msg.shared){const w=new World(msg.seed,{scenario:msg.config.scenario,cap:msg.config.cap,foundingWorkers:msg.config.foundingWorkers,foundingAid:msg.config.foundingAid,colonies:[msg.config,{species:msg.rival}]});this.world=w;this.sim=w.colonies[0]}
+    else {const c=new Colony(msg.seed,msg.config);this.sim=c;this.world=null}
+    result.active=0;break;
+   }
+   case 'add':result.ok=(this.world??this.sim).add(...msg.args);break;
+   case 'temperature':{
+    const v=msg.value;if(!Number.isFinite(v))throw Error('Invalid temperature');
+    if(this.world)this.world.setTemperature(v);else this.sim.temperature=this.sim.clamp(v,0,60);
+    break;
+   }
+   case 'save':result.checkpoint=this.world?serializeWorld(this.world,msg.active):serializeColony(this.sim);result.day=this.sim.metrics().days;snapshot=false;break;
+   case 'load':{
+    if(JSON.parse(msg.checkpoint).worldSchema){const v=restoreWorld(msg.checkpoint);this.world=v.world;this.sim=v.world.colonies[v.active];result.active=v.active}
+    else{const c=restoreColony(msg.checkpoint);this.sim=c;this.world=null;result.active=0}
+    break;
+   }
+   default:throw Error('Unknown simulation command');
+  }
+  if(!snapshot)return {result,transfer:[]};
+  const view=this.snapshot();return {result:{...result,state:view.state},transfer:view.transfer};
+ }
+}
+// Prototype supplies only existing pure coordinate helpers to rendering consumers.
+// State has no RNG, occupancy or mutable simulation internals.
+export function renderView(state){
+ const colonies=state.colonies.map(c=>Object.assign(Object.create(Colony.prototype),c,{metrics:()=>c.summary}));
+ if(!state.shared)return {sim:colonies[0],world:null};
+ const world={colonies,ants:colonies.flatMap(c=>c.ants),brood:colonies.flatMap(c=>c.brood),gardens:colonies.flatMap(c=>c.gardens),granaries:colonies.flatMap(c=>c.granaries),ownerOf:a=>colonies.find(c=>a.id>=c.idBase&&a.id<c.idBase+1000000)};
+ return {sim:colonies[0],world};
+}
