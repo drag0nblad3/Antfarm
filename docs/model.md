@@ -58,3 +58,6 @@ Checkpoints preserve typed fields exactly via base64-encoded binary representati
 ## Nutritional feedback revision
 
 Three founding trials (seeds 1,42,91) on the previous model lost all adults before day 7; each gathered 8.8 protein and zero carbohydrates. This motivated separate sugar and protein recruitment cues, hunger-prioritized carbohydrate search, protein exchange between workers, return toward the familiar brood area before switching tasks, and a nearby renewable aphid patch. Real Lasius uses more nuanced signals; independent scalar channels are a hypothesis, not a species-specific proof of two distinct pheromones. Egg laying increased from 1.4 to 3.5/day when reserves permit, an uncalibrated rate. No survival guarantees. Checkpoint schema 2 includes the second trail and forage goal; old saves are incompatible rather than silently losing state. The exact parity benchmark compares two historical revisions before these deliberate behavior changes.
+
+## Founding trial, nutrient revision
+Seed 42, 18,000 steps (50 nominal days), 34 adults, 100 brood, living queen, 26 births, 3 adult deaths, 41 brood losses. All invariants passed. Protein patch was exhausted by day 30; finite prey resources and brood feeding are the next bottleneck. This is one seed, not a mature-colony result. No claim of calibration.

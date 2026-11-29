@@ -1,0 +1,33 @@
+name: Long horizon colony experiments
+on:
+  workflow_dispatch:
+    inputs:
+      days:
+        description: Nominal biological days (10-730)
+        default: '180'
+        required: true
+      seeds:
+        description: Number of founding seeds (1-20)
+        default: '3'
+        required: true
+permissions:
+  contents: read
+jobs:
+  longevity:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run unassisted founding cohorts
+        env:
+          DAYS: ${{ inputs.days }}
+          SEEDS: ${{ inputs.seeds }}
+        run: node experiments/longevity.mjs "$DAYS" "$SEEDS"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: longevity-results
+          path: validation-artifacts/
