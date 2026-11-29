@@ -23,3 +23,16 @@ The optional [adapter](experiments/devtools-adapter.mjs) uses the pinned Devtool
     node --input-type=module -e "import a from './experiments/devtools-adapter.mjs'; import {runBatch} from '../Devtools/lib/simulation.mjs'; console.log(JSON.stringify(runBatch(a,[1,2,42],{maxSteps:25,traceEvery:5}),null,2))"
 
 The adapter's outer step advances 100 colony ticks; 25 steps is the experimental horizon. Devtools is not required by the browser. Use paired seeds, invariant failures, population/resource metrics, trail and excavation curves for calibration. Do not import centralized task assignment into ant AI.
+
+## Android
+
+[Manual signed Android release instructions](docs/android.md). The Android wrapper uses the same simulation as the browser, offline.
+
+## Experiments and checkpoints
+
+Use Save colony / Load colony to persist a checkpoint locally in the browser or Android WebView. Loading pauses the simulation. Checkpoint schema 1 includes the PRNG, fields, agent memories and ongoing disturbances. It is one local slot, not cloud synchronization.
+
+    node experiments/run.mjs 4 2500
+    node experiments/run.mjs 20 7200 baseline,food_shift,pathogen
+
+The scenario matrix uses the same seeds for each intervention and reports all failures as well as per-run and aggregate metrics. Parameters and outcomes are not yet biologically calibrated.
