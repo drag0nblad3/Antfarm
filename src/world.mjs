@@ -23,6 +23,7 @@ export class World {
  get scenario(){return this.colonies[0].scenario}
  get ants(){return this.colonies.flatMap(c=>c.ants)}
  get brood(){return this.colonies.flatMap(c=>c.brood)}
+ get granaries(){return this.colonies.flatMap(c=>c.granaries)}
  get gardens(){return this.colonies.flatMap(c=>c.gardens)}
  ownerOf(a){return this.owners.get(a)}
  reindex(){this.cells=new Map();this.owners=new Map();for(const c of this.colonies)for(const a of c.ants)this.addAgent(a,c)}
@@ -30,7 +31,7 @@ export class World {
  removeAgent(a){this.cells.get(a.p)?.delete(a);this.owners.delete(a)}
  moveAgent(a,from,to){this.cells.get(from)?.delete(a);let bucket=this.cells.get(to);if(!bucket)this.cells.set(to,bucket=new Set());bucket.add(a)}
  rivals(c,p){const out=[];for(const i of [p,...c.neighbors(p)])for(const b of this.cells.get(i)??[])if(this.ownerOf(b)!==c&&b.injury<1)out.push(b);return out}
- rivalWeight(a,p,c){const count=this.rivals(c,p).length;if(!count)return 1;return a.size>1.35?1/(1+count*.12):1/(1+count*.65)}
+ rivalWeight(a,p,c){let count=0;for(const i of [p,...c.neighbors(p)])for(const b of this.cells.get(i)??[])if(this.ownerOf(b)!==c&&b.injury<1)count++;if(!count)return 1;return a.size>1.35?1/(1+count*.12):1/(1+count*.65)}
  encounter(a,c){if(a.queen||a.injury>=1)return;const rivals=this.rivals(c,a.p);if(!rivals.length)return;c.stats.rivalEncounters++;c.alarm[a.p]=Math.min(10,c.alarm[a.p]+.08);const b=rivals[Math.floor(c.rand()*rivals.length)],other=this.ownerOf(b);const localRisk=(a.size>1.35?.065:.022)*(a.returning?.5:1);if(c.rand()<localRisk){b.injury+=.055*a.size; a.injury+=.018*b.size;c.stats.rivalAttacks++;other.alarm[b.p]=Math.min(10,other.alarm[b.p]+.3);if(c.stats.rivalAttacks%20===1)c.note('rival contact',a.p)}}
  add(type,x,z,y=0,amount=20){const ok=this.colonies[0].add(type,x,z,y,amount);if(type==='rain')for(const c of this.colonies)c.rain=this.colonies[0].rain;return ok}
  setTemperature(temp){if(Number.isFinite(temp))for(const c of this.colonies)c.temperature=c.clamp(temp,0,60)}
