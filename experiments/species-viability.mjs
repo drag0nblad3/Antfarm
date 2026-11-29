@@ -23,11 +23,11 @@ export function viabilityTrial(species,seed,days=90,scenario='baseline'){
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const days=Number(process.argv[2]??90),seeds=Number(process.argv[3]??2);if(!Number.isInteger(days)||days<1||days>730||!Number.isInteger(seeds)||seeds<1||seeds>20)throw Error('Invalid experiment bounds');
- mkdirSync('validation-artifacts',{recursive:true});const rows=[];
- for(const species of Object.keys(SPECIES).filter(id=>id!=='custom'))for(let i=0;i<seeds;i++){
-  const r=viabilityTrial(species,42+i*49,days),{checkpoint,...row}=r;rows.push(row);
-  if(checkpoint)writeFileSync('validation-artifacts/species-'+species+'-'+r.seed+'.json',checkpoint);
-  const f=r.final;console.log(JSON.stringify({species,seed:r.seed,queen:f.queen,queenLost:r.queenLost,firstBirth:r.firstBirth,adults:f.adults,brood:f.brood,births:f.births,harvestSugar:f.harvestSugar,seedProcessed:f.seedProcessed,leafHarvest:f.leafHarvest,fungus:f.fungus,fungusConsumed:f.fungusConsumed,tandemStarts:f.tandemStarts,tandemSuccess:f.tandemSuccess,ticksPerSecond:f.ticksPerSecond}));
+ mkdirSync('validation-artifacts',{recursive:true});const rows=[];const habitats=process.argv[4]==='both'?['baseline','common']:[process.argv[4]??'baseline'];if(habitats.some(s=>!['baseline','common'].includes(s)))throw Error('Invalid habitat');
+ for(const scenario of habitats)for(const species of Object.keys(SPECIES).filter(id=>id!=='custom'))for(let i=0;i<seeds;i++){
+  const r=viabilityTrial(species,42+i*49,days,scenario),{checkpoint,...row}=r;rows.push(row);
+  if(checkpoint)writeFileSync('validation-artifacts/species-'+scenario+'-'+species+'-'+r.seed+'.json',checkpoint);
+  const f=r.final;console.log(JSON.stringify({species,scenario,seed:r.seed,queen:f.queen,queenLost:r.queenLost,firstBirth:r.firstBirth,adults:f.adults,brood:f.brood,births:f.births,harvestSugar:f.harvestSugar,seedProcessed:f.seedProcessed,leafHarvest:f.leafHarvest,fungus:f.fungus,fungusConsumed:f.fungusConsumed,tandemStarts:f.tandemStarts,tandemSuccess:f.tandemSuccess,ticksPerSecond:f.ticksPerSecond}));
  }
  writeFileSync('validation-artifacts/species-viability.json',JSON.stringify(rows,null,2));
 }

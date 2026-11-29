@@ -1,0 +1,29 @@
+// Initial habitat only. No intervention, resource rescue, or worker memory writes.
+export function seedHabitat(c){
+ const t=c.profile.settings,common=c.scenario==='common';
+ const put=(type,x,z,amount,renewable=false)=>{if(c.add(type,x,z,0,amount)&&renewable)c.food.at(-1).capacity=amount};
+ put('sugar',13,4,40);put('protein',39,11,20);put('insects',41,10,25);put('insects',24,11,18);
+ // Preserve the original intervention fixtures; adapt only the standard habitat and its control.
+ if(c.scenario!=='baseline'&&!common){
+  if(t.aphids){put('aphids',47,3,12);put('aphids',25,4,12)}
+  if(t.seed){put('seeds',25,4,45);put('seeds',47,3,45)}
+  if(t.fungus){put('leaves',25,4,60);put('leaves',47,3,60)}
+  return;
+ }
+ // Independent deterministic placement, does not consume the behavioral RNG.
+ const side=(c.seed&1)?-1:1, jitter=(c.seed>>>1)%3;
+ const near=(type,dx,z,amount,renewable=false)=>put(type,c.nestX+side*dx,z,amount,renewable);
+ const far=(type,dx,z,amount,renewable=false)=>put(type,c.nestX-side*dx,z,amount,renewable);
+ // Every start has finite prey and renewable plant sugars, not a pantry in the nest.
+ near('sugar',5+jitter,5,24,true);far('sugar',10,9,32,true);
+ near('insects',6,10,20);
+ if(common||t.aphids){near('aphids',5,8,12);far('aphids',12,3,12)}
+ if(common||t.seed){near('seeds',5,9,45);far('seeds',12,4,45)}
+ if(common||t.fungus){near('leaves',5,6,60);far('leaves',12,10,60)}
+ if(common){c.temperature=24;return}
+ if(t.replete){far('sugar',7,5,30,true)}
+ // Local founding nest moisture gradient, not permanent environmental assistance.
+ for(let p=0;p<c.n;p++)if(!c.soil[p]&&!c.isSurface(p)&&c.dist(p,c.queenCell)<=5)
+  c.moisture[p]=Math.min(.9,Math.max(.1,t.humidity+(c.moisture[p]-t.humidity)*.25));
+ if(t.arid)for(let p=0;p<c.w*c.d;p++)c.moisture[p]=.12;
+}
