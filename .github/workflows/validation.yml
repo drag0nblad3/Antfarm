@@ -56,6 +56,11 @@ jobs:
           ref: 0beaae6be40c983c67db486d4174f3c51f0df75b
           path: .baseline
           persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 1c3dcc479e04f337ac48d205debe4fb5c035e904
+          path: .optimized
+          persist-credentials: false
       - name: Exact state parity and performance diagnostic
         run: node scripts/benchmark.mjs | tee validation-artifacts/performance.json
       - uses: actions/upload-artifact@v4

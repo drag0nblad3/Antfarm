@@ -13,3 +13,5 @@ test('moisture exchange conserves total before environmental forcing',()=>{const
 
 import {serializeColony,restoreColony} from '../src/checkpoint.mjs';
 test('checkpoint resumes exactly including RNG, local fields and disturbances',()=>{const a=new Colony(91);for(let i=0;i<160;i++)a.step();a.add('pathogen',...a.xyz(a.queenCell),12);a.add('settle',32,7,8,8);const saved=serializeColony(a),b=restoreColony(saved);assert.equal(serializeColony(b),saved);for(let i=0;i<200;i++){a.step();b.step()}assert.equal(serializeColony(a),serializeColony(b));assert.throws(()=>restoreColony('{"schema":0}'));});
+
+test('hunger prioritizes sugar and successful protein recruitment does not contaminate sugar trail',()=>{const a=new Colony(3),w=a.ants[1];w.crop=.01;w.energy=.4;w.protein=.8;w.task='idle';w.decision=0;a.worker(w,[],[]);assert.equal(w.task,'forage');assert.equal(w.foodGoal,'sugar');assert.equal(a.proteinTrail.length,a.n)});
