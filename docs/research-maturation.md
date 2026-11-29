@@ -1,0 +1,15 @@
+# Research ledger: maturation, collective food flow and social immunity
+
+## Evidence reviewed
+- Greenwald, Baltiansky & Feinerman (2018), eLife 7:e31730, https://doi.org/10.7554/eLife.31730 — measured crop loads and exchanges; recipient capacity regulates transfers and forager loads affect trip frequency. Implemented: local crop-dependent transfer and unloading, not a global demand signal.
+- Baltiansky et al. (2023), https://pubmed.ncbi.nlm.nih.gov/37067884/ — local movement and unloading feedback can regulate foraging. Next experiment: compare interior movement depth and unloading times.
+- Römer & Roces (2014), https://doi.org/10.1371/journal.pone.0097872 — relocated fungus and brood promote local excavation. Implemented as fragment transport to suitable reachable cells and local excavation cues; lattice sites are not yet proven distinct chambers.
+- https://pmc.ncbi.nlm.nih.gov/articles/PMC9038804/ (2022) — Acromyrmex workers favor undernourished fungus gardens. Implemented local substrate-to-biomass preference; cross-genus extrapolation to Atta, not direct calibration.
+- Stroeymeyt et al. (2018), https://pubmed.ncbi.nlm.nih.gov/30467168/ — pathogen exposure changes Lasius social contacts. Implemented high-infection avoidance of brood-rich cells and increased separation, not exact infection network.
+- https://pmc.ncbi.nlm.nih.gov/articles/PMC4126623/ and https://pubmed.ncbi.nlm.nih.gov/22955492/ — corpse removal improves survival in Myrmica and high-risk material is deposited farther away. Implemented longer transport for pathogen-associated refuse, not individual corpse chemistry.
+- https://pubmed.ncbi.nlm.nih.gov/41100621/ (2025) — pathogen-exposed Lasius modified nest networks. Future experiment: quantify entrance separation and chamber centrality; avoid imposing a topology from above.
+- https://pmc.ncbi.nlm.nih.gov/articles/PMC11750369/ (2025) — P. californicus metabolic scaling changes over ontogeny, with brood composition implicated. Do not apply a colony-wide magic metabolism discount; use individual task and size costs, then measure emergent scaling. Current numeric coefficients remain hypotheses.
+- https://pmc.ncbi.nlm.nih.gov/articles/PMC10509591/ (2023) and https://pubmed.ncbi.nlm.nih.gov/30914705/ (2019) — P. barbatus colonies vary in humidity-sensitive foraging and water loss. Next: explicit water budget and encounter-driven departure including unsuccessful returns; current model conflates dehydration and energy.
+
+## Remaining experiments
+Measure fixed landscape production versus consumption, colony mortality with and without sanitation, location and size of successful garden expansion, recruitment response to patch removal, colony-level network metrics. Compare matched seeds without requiring every species to thrive. Field calibration requires mapping physical space/time and measuring absolute food intake, caste proportions, queen fecundity and developmental duration; current nominal days and food units are not validated biological predictions.

@@ -4,6 +4,7 @@ export const SCENARIOS=Object.freeze({
  seasonal:{name:'Changing seasons',description:'A yearly temperature cycle affects development and energy expenditure.',events:[]},
  baseline:{name:'Species habitat',description:'Nearby resources and founding moisture suit the selected traits, but still require discovery.',events:[]},
  common:{name:'Common habitat control',description:'Identical external resources and initial climate for each species at the same seed.',events:[]},
+ productive:{name:'Productive landscape',description:'More widely distributed renewable plants and prey, independent of colony population.',events:[]},
  distant:{name:'Distant resources',description:'Species habitat with the same resource quantities displaced farther from the entrance.',events:[]},
  poor_habitat:{name:'Sparse species habitat',description:'Species habitat with reduced food quantities and renewable capacity.',events:[]},
  climate_stress:{name:'Unsuitable microclimate',description:'Species habitat with hot conditions and less suitable founding nest moisture.',events:[]},
