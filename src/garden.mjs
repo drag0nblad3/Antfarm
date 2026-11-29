@@ -27,7 +27,7 @@ export function gardenWork(c,a,near,broodNear){
    for(const p of c.neighbors(g.p))if(c.soil[p]>0&&c.soil[p]<255)c.digScent[p]+=1;
    return true;
   }
-  if(!suitable(c,m.target)){c.stats.fungusLostInTransit+=m.amount;c.waste[a.p]+=m.amount;a.material=null;return true}
+  if(!suitable(c,m.target)||(m.until!==undefined&&c.tick>=m.until)){c.stats.fungusLostInTransit+=m.amount;c.waste[a.p]+=m.amount;a.material=null;return true}
   c.walk(a,m.target);return true;
  }
  if(a.task!=='nurse'&&a.task!=='clean')return false;
@@ -39,5 +39,5 @@ export function gardenWork(c,a,near,broodNear){
  const score=p=>Math.abs(c.moisture[p]-.68)+c.pathogen[p]+c.waste[p]*.2+c.occ[p]*.05-(c.localBroodCount(p)>0?.15:0);
  sites.sort((p,q)=>score(p)-score(q)||p-q);
  if(!sites.length)return false;
- const amount=Math.min(.8,g.biomass*.05);g.biomass-=amount;a.material={type:'fungus',amount,health:g.health,target:sites[0]};return true;
+ const amount=Math.min(.8,g.biomass*.05);g.biomass-=amount;a.material={type:'fungus',amount,health:g.health,target:sites[0],until:c.tick+180};return true;
 }

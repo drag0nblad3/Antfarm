@@ -24,7 +24,7 @@ export function viabilityTrial(species,seed,days=90,scenario='baseline'){
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const days=Number(process.argv[2]??90),seeds=Number(process.argv[3]??2);if(!Number.isInteger(days)||days<1||days>730||!Number.isInteger(seeds)||seeds<1||seeds>20)throw Error('Invalid experiment bounds');
- mkdirSync('validation-artifacts',{recursive:true});const rows=[];const habitats=process.argv[4]==='both'?['baseline','common']:[process.argv[4]??'baseline'];if(habitats.some(s=>!['baseline','common','distant','poor_habitat','climate_stress'].includes(s)))throw Error('Invalid habitat');
+ mkdirSync('validation-artifacts',{recursive:true});const rows=[];const habitats=process.argv[4]==='both'?['baseline','common']:[process.argv[4]??'baseline'];if(habitats.some(s=>!['baseline','common','distant','poor_habitat','climate_stress','productive'].includes(s)))throw Error('Invalid habitat');
  const selected=process.argv[5]??'all';if(selected!=='all'&&(!Object.hasOwn(SPECIES,selected)||selected==='custom'))throw Error('Invalid species');
  for(const scenario of habitats)for(const species of Object.keys(SPECIES).filter(id=>id!=='custom'&&(selected==='all'||id===selected)))for(let i=0;i<seeds;i++){
   const r=viabilityTrial(species,42+i*49,days,scenario),{checkpoint,...row}=r;rows.push(row);
