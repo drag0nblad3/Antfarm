@@ -1,1 +1,25 @@
 # Antfarm
+
+An experimental decentralized, individual-based ant colony observation sandbox. Watch a queen and ten first-generation workers establish a growing nest, add ecological disturbances, and inspect local worker decisions instead of issuing orders.
+
+## Run
+
+Node.js 20+ for tests; any modern browser for the app. From this checkout:
+
+    python -m http.server 8000
+
+Open http://localhost:8000. No build step or runtime dependencies. Mobile browser layout is responsive; native Android export is not implemented. The initial version has two linked views of actual lattice coordinates, an observer/placement tool, local chemical and moisture overlays, deterministic seed reset, pause, stepping, accelerated time, individual inspector, population history and event log.
+
+    node --test
+
+## Research and scope
+
+Read [the model/evidence ledger](docs/model.md) before tuning. No claim of biological calibration. The initial profile is *Lasius niger*-inspired with provisional numerical values. A maximum of 280 adults plus brood is a simulation-scale choice. No omniscient task allocation or resource routing. Incomplete: granular contact physics/collapse, true 3D rendering, seasonal reproduction, individual aphids, detailed pathogens, additional species.
+
+## Devtools
+
+The optional [adapter](experiments/devtools-adapter.mjs) uses the pinned Devtools simulation interface at revision 5b9bf1de3a7d99bd2929fcbe5633eacc4d3266cd. With Devtools checked out alongside Antfarm at that revision, run from Antfarm:
+
+    node --input-type=module -e "import a from './experiments/devtools-adapter.mjs'; import {runBatch} from '../Devtools/lib/simulation.mjs'; console.log(JSON.stringify(runBatch(a,[1,2,42],{maxSteps:25,traceEvery:5}),null,2))"
+
+The adapter's outer step advances 100 colony ticks; 25 steps is the experimental horizon. Devtools is not required by the browser. Use paired seeds, invariant failures, population/resource metrics, trail and excavation curves for calibration. Do not import centralized task assignment into ant AI.
