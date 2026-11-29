@@ -1,0 +1,50 @@
+# Biological model and evidence ledger
+
+## Design contract
+
+Antfarm is an individual-based observation laboratory, not a strategy game. The initial profile is inspired by *Lasius niger* (black garden ant); parameters are provisional, not a validated species forecast. No global labor allocation, global food visibility, optimal trail finder or scripted tunnel/chamber generator beyond the initial nest. The queen lays eggs, not orders. Workers make stochastic decisions from their own state, a small neighborhood and individual route memory. Fixed seeds and explicit time steps permit experiments.
+
+## Evidence and mathematical foundations
+
+| Mechanism | Primary/peer-reviewed evidence | Current approximation / calibration |
+|---|---|---|
+| Founding | [Claustral colony founding is limited by body condition (2024)](https://academic.oup.com/biolinnean/article/142/4/397/7342048) | One queen + 10 nanitics + 6 brood in two pre-cut chambers: post-founding scenario, not literal first day. Queen-only founding mode deferred. |
+| Task regulation | [Gordon, Ecology of collective behavior in ants (2019)](https://doi.org/10.1146/annurev-ento-011118-111923); [response-threshold verification (2019)](https://pmc.ncbi.nlm.nih.gov/articles/PMC6586672/) | Individual thresholds sampled once, local stimuli, response P=s²/(s²+θ²), stochastic activation and temporary persistence, age bias. Thresholds and rates uncalibrated. |
+| Recruitment | [Grüter et al. negative feedback (2012)](https://doi.org/10.1371/journal.pone.0044501); [Czaczkes et al. route learning](https://pubmed.ncbi.nlm.nih.gov/22972897/) | Successful trips reinforce a local scalar trail, saturation and cell crowding reduce attraction. Personal route breadcrumbs; no globally optimal route. |
+| Steering | [Perna et al. (2012), Argentine ants](https://doi.org/10.1371/journal.pcbi.1002592) | Cross-species inspiration only: saturating local concentration bias rather than fitted continuous Weber-law steering. |
+| Food flow | [Data-driven trophallaxis network (2022)](https://pmc.ncbi.nlm.nih.gov/articles/PMC9655576/) | Each worker has own crop and energy; contact transfers sugar to less-filled ants. Protein carried to larvae; nutritional needs affect behavior. No global food bank. |
+| Digging | [Toffin et al. shape transition (2009)](https://pmc.ncbi.nlm.nih.gov/articles/PMC2773997/); [Agitated ants (2023), fire ants](https://pmc.ncbi.nlm.nih.gov/articles/PMC10189599/) | Accessible adjacent granules, local digging cue with saturation, crowding slows excavation, carry single pellet to surface. Cross-species rules are explicitly marked. |
+| Physical soil | [Unearthing real-time 3D ant tunneling mechanics (2021)](https://doi.org/10.1073/pnas.2102267118) | Packed lattice, not discrete-element contact forces; force chains, arching, collapse and soil packing need a separate model. |
+| Aphid husbandry | [Ant-tended aphid colonies (2018)](https://doi.org/10.1371/journal.pone.0204019) | Aphid growth and honeydew replenishment, predator pressure and nearby ant protection. No fungal agriculture in this species; specialized species profiles later. |
+| Sanitation | [Czaczkes et al. nest etiquette (2015)](https://doi.org/10.1371/journal.pone.0118376); [Distant corpse removal (2012)](https://pubmed.ncbi.nlm.nih.gov/22955492/) | Solid waste and corpses transported away; separate toilet field; local contamination and grooming. Generic disease hazard, not pathogen ecology. |
+| Life cycle | [Lasius niger experimental founding (2023)](https://pmc.ncbi.nlm.nih.gov/articles/PMC10087202/) | Egg, larva, pupa, adult; 12/18/12 nominal days at favorable temperature as initial fit to roughly six-week development. Degree-temperature approximation, nutrition-dependent larvae, nanitic vs normal mortality; exact stage durations not independently calibrated. |
+
+## Space, time, scaling
+
+Overworld is x-z (64 × 15); subsurface is x-z-depth with 37 underground levels, deliberately thin for observation. Each cell contains 0–5 removable pellets, 255 is obstacle, zero is traversable. Occupancy limited to three agents. Granules are coarse physical units, not individual rendered sand grains or calibrated millimeters. Initial nest is hand-seeded; worker excavation thereafter is local. Cross section is a view of actual depth layers, not a fake 2D tunnel image.
+
+One step represents four nominal biological minutes by default. This accelerates metabolism/development relative to discrete movement; neither spatial nor temporal scales are calibrated. Pheromone updates every 12 ticks: P_i'=(1-λ)[(1-D)P_i + incoming diffusion], with local air-only neighbor sharing. Different fields use different λ,D. Local feeding, encounters and stochastic decisions run each tick. Rain changes moisture, temperature modulates brood development. No automatic respawn after extinction.
+
+Default population cap is 280 **individual adults and brood combined**, a computational and observational scaling choice, not real species carrying capacity. The founding 11 adults are actual simulated agents; increasing colony size is not achieved by making a worker suddenly represent hundreds of ants. A nonlinear display-only real-colony comparison could be added later but would not be used to multiply food or encounters without validation. Actual mature colonies can greatly exceed this cap.
+
+## Experiments to validate before adding complexity
+
+1. Two equal food sources with paired seeds; distribution and symmetry breaking, then add a richer alternative or remove first source. Measure time to discovery, trail strength, delivery, recovery and congestion.
+2. Change brood demand, remove workers, introduce starvation; examine task diversity, crop distribution, larval survival, recovery and extinction (not optimize to always survive).
+3. Compare digging at 10/50/150 workers; record pellets carried, chamber topology, width, dead ends and congestion. Calibrate arching against granular research before implementing dynamic collapse.
+4. Aphid/predator experiments, rain/flood and contamination interventions; quantify mortality and changes in foraging.
+5. Fit parameter distributions against published curves with paired-seed replications; report confidence intervals and failures. No single successful run establishes accuracy.
+
+## Known limitations and roadmap
+
+- Initial implementation uses broad, dimensionless rates. The source studies include other ant species; their fitted parameters cannot be blindly transferred.
+- Underground navigation uses a bias toward familiar entrance/queen coordinates, a stand-in for local home-range cues; it is not an exact model of ant path integration.
+- Brood is clustered near the queen; relocation under moisture stress is rudimentary. No egg sex allocation, alates, mating, diapause, multiple colonies, fungal farming, full disease transmission, flooding displacement, true fluid or DEM mechanics yet.
+- Soil dropped on death is tracked as lost cargo and represented as waste; no grain collision or re-packing yet.
+- Aphid patches are not simulated individual insects; no plant physiology, separate water uptake, hunting prey or full nutritional stoichiometry yet.
+- Visualization is a 2D top view plus selectable slices of a flattened 3D voxel space. No perspective 3D renderer or native Android package yet.
+- Keep browser playback and deterministic headless tests separated. A future Godot renderer must consume the same semantics, not introduce an alternate simulation.
+
+## Devtools integration
+
+Reviewed drag0nblad3/Devtools at 5b9bf1de3a7d99bd2929fcbe5633eacc4d3266cd. Reuse seeded trial/replay orchestration and parallel worker batches for calibration, performance gates, spatial hash and bounded queries when profiling warrants them, 3D mesh/instancing and UI audit later. The provided particle constraints and support DAG do not solve granular contact force chains; no pretending they do. The centralized assignment solver, shortest-path and beam planning are specifically inappropriate as ant decision policies. The optional adapter snapshots in 100-tick chunks to satisfy Devtools' plain-JSON contract, includes PRNG and fields, and reports finite numeric outcomes. See README for usage.
