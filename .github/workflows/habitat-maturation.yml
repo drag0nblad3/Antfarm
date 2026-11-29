@@ -1,0 +1,42 @@
+name: Habitat sensitivity and maturation
+on:
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'experiments/species-viability.mjs'
+      - '.github/workflows/habitat-maturation.yml'
+  workflow_dispatch:
+    inputs:
+      days:
+        default: '180'
+        required: true
+      seeds:
+        default: '4'
+        required: true
+permissions:
+  contents: read
+jobs:
+  trials:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 7
+      matrix:
+        species: [lasius, harvester, pheidole, atta, rock, honeypot, fire]
+        habitat: [baseline, distant, poor_habitat, climate_stress]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Independent matched-seed cohorts
+        env:
+          DAYS: ${{ inputs.days || '180' }}
+          SEEDS: ${{ inputs.seeds || '4' }}
+        run: node experiments/species-viability.mjs "$DAYS" "$SEEDS" "${{ matrix.habitat }}" "${{ matrix.species }}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: maturation-${{ matrix.species }}-${{ matrix.habitat }}
+          path: validation-artifacts/
