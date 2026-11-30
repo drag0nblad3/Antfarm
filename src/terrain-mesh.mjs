@@ -22,8 +22,8 @@ export function buildChunk(c,cx,cz,cy,cut,mode){
  for(let y=cy*CHUNK;y<Math.min(c.h,(cy+1)*CHUNK);y++)for(let z=cz*CHUNK;z<Math.min(c.d,(cz+1)*CHUNK);z++)for(let x=cx*CHUNK;x<Math.min(c.w,(cx+1)*CHUNK);x++){
   const n=c.soil[c.id(x,z,y)];
   if(y===0){
-   if(!n){const v=hash(x,0,z),color=[.18+v*.07,.32+v*.10,.12+v*.045];face(x,z,0,F[2][0],F[2][1].map(q=>[q[0],-.5,q[2]]),color)}
-   else for(const [normal,points] of F)face(x,z,0,normal,points,[.34,.35,.32]);
+   if(!n&&c.soil[c.id(x,z,1)]){const v=hash(x,0,z),color=[.18+v*.07,.32+v*.10,.12+v*.045];face(x,z,0,F[2][0],F[2][1].map(q=>[q[0],-.5,q[2]]),color)}
+   else if(n)for(const [normal,points] of F)face(x,z,0,normal,points,[.34,.35,.32]);
    continue;
   }
   if(!visibleSoil(c,x,z,y,cut,mode))continue;

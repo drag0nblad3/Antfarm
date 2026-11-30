@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {Colony} from '../src/colony.mjs';
+import {buildChunk,dirtyChunks} from '../src/terrain-mesh.mjs';
+import {lookAt,ortho,mul,project,sphere} from '../src/render-math.mjs';
+import {antInstances,worldPosition} from '../src/render-ants.mjs';
+import {SimulationHost,mergeRenderState,renderView} from '../src/simulation-host.mjs';
+test('chunk dirtiness tracks changed cells and neighbors without changing simulation',()=>{const c=new Colony(42),prior=c.soil.slice();assert.equal(dirtyChunks(c,prior).size,0);const p=c.id(8,8,8);c.soil[p]=c.soil[p]?0:1;const d=dirtyChunks(c,prior);assert.ok(d.has('1,1,1'));assert.ok(d.has('0,1,1'));assert.ok(d.has('1,0,1'));assert.ok(d.has('1,1,0'));const mesh=buildChunk(c,1,1,1,7,'cutaway');assert.equal(mesh.length%27,0);assert.ok(mesh.every(Number.isFinite))});
+test('camera projection and instanced ant geometry are finite',()=>{const vp=mul(ortho(10,10),lookAt([0,0,-10],[0,0,0]));const p=project(vp,[0,0,0]);assert.ok(Math.abs(p[0])<1e-6&&Math.abs(p[1])<1e-6);assert.equal(sphere().length%18,0);const c=new Colony(42),a=c.ants[0],out=[];antInstances(out,a,{pos:worldPosition(c,a.p),angle:0,moving:true},c.profile.id,10,'medium',true);assert.equal(out.length%10,0);assert.ok(out.length>=100);assert.ok(out.every(Number.isFinite))});
+test('selective rendering fields cut transfer size and can be restored on demand',()=>{const h=new SimulationHost(),full=h.command({type:'init'}),partial=h.command({type:'advance',steps:1,viewFields:['soil','mound']});assert.ok(partial.transfer.reduce((s,b)=>s+b.byteLength,0)<full.transfer.reduce((s,b)=>s+b.byteLength,0)*.25);assert.ok(!Object.hasOwn(partial.result.state.colonies[0],'pathogen'));const merged=mergeRenderState(full.result.state,partial.result.state);assert.equal(renderView(merged).sim.tick,1);assert.equal(merged.colonies[0].pathogen,full.result.state.colonies[0].pathogen);assert.ok(h.command({type:'observe'}).result.state.colonies[0].pathogen)});

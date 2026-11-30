@@ -7,20 +7,21 @@ const antKeys=['id','p','prev','queen','nanitic','size','replete','task','foodGo
 const pick=(obj,keys)=>Object.fromEntries(keys.map(k=>[k,obj[k]]));
 export class SimulationHost {
  constructor(){this.sim=new Colony(42);this.world=null}
- snapshot(){
+ snapshot(requestedFields=fields){
+  const chosen=Array.isArray(requestedFields)?fields.filter(k=>requestedFields.includes(k)):fields;
   const common=new Map(),transfer=[];
   const copy=source=>{if(!common.has(source)){const value=source.slice();common.set(source,value);transfer.push(value.buffer)}return common.get(source)};
   const colonies=(this.world?.colonies??[this.sim]).map(c=>({
    ...pick(c,['w','d','h','n','seed','tick','bioMinutes','temperature','scenario','profile','genome','cap','entrance','queenCell','nestX','idBase','foundingWorkers','foundingAid','foundingRemaining','food','predators','brood','gardens','granaries','events']),
    ants:c.ants.map(a=>pick(a,antKeys)),summary:c.metrics(),
-   ...Object.fromEntries(fields.map(k=>[k,copy(c[k])]))
+   ...Object.fromEntries(chosen.map(k=>[k,copy(c[k])]))
   }));
   return {state:{colonies,shared:!!this.world},transfer};
  }
  command(msg,clock=()=>performance.now()){
   let result={},snapshot=true;
   switch(msg.type){
-   case 'init':break;
+   case 'init':case 'observe':break;
    case 'advance':{
     if(!Number.isInteger(msg.steps)||msg.steps<1||msg.steps>60)throw Error('Invalid batch size');
     const begin=clock();let steps=0;
@@ -47,7 +48,7 @@ export class SimulationHost {
    default:throw Error('Unknown simulation command');
   }
   if(!snapshot)return {result,transfer:[]};
-  const view=this.snapshot();return {result:{...result,state:view.state},transfer:view.transfer};
+  const view=this.snapshot(msg.type==='advance'?msg.viewFields:fields);return {result:{...result,state:view.state},transfer:view.transfer};
  }
 }
 // Prototype supplies only existing pure coordinate helpers to rendering consumers.
@@ -57,4 +58,11 @@ export function renderView(state){
  if(!state.shared)return {sim:colonies[0],world:null};
  const world={colonies,ants:colonies.flatMap(c=>c.ants),brood:colonies.flatMap(c=>c.brood),gardens:colonies.flatMap(c=>c.gardens),granaries:colonies.flatMap(c=>c.granaries),ownerOf:a=>colonies.find(c=>a.id>=c.idBase&&a.id<c.idBase+1000000)};
  return {sim:colonies[0],world};
+}
+
+// A 3D advance may omit fields irrelevant to the visible view. Full snapshots are returned
+// on initialization, new/load, interventions and explicit observation.
+export function mergeRenderState(previous,state){
+ if(!previous||previous.shared!==state.shared||previous.colonies.length!==state.colonies.length)return state;
+ return {...state,colonies:state.colonies.map((c,i)=>({...previous.colonies[i],...c}))};
 }

@@ -12,6 +12,8 @@ try{
   await page.waitForFunction(()=>document.querySelector('#perf')?.textContent.includes('seed'));
   await page.waitForFunction(()=>document.querySelector('#perf').textContent.includes('Worker ·'));
   await page.locator('#step').click();
+  const webgl=await page.locator('#view3d').isEnabled();if(webgl){await page.waitForFunction(()=>document.querySelector('#sceneStatus').textContent.includes('FPS'));await page.locator('#sceneMode').selectOption('network');await page.locator('#zoomIn').click();await page.locator('#sceneMode').selectOption('cutaway');await page.locator('#sceneCut').fill('5');await page.locator('#taskColors').check();await page.locator('#resetCamera').click();await page.screenshot({path:'validation-artifacts/renderer-'+width+'x'+height+'.png',fullPage:true})}
+  await page.locator('#view2d').click();
   await page.locator('#tool').selectOption('sugar');
   await page.locator('#surface').click({position:{x:8,y:8}});
   await page.waitForFunction(()=>document.querySelector('#feedback').textContent.includes('Intervention applied'));
@@ -38,7 +40,7 @@ try{
   await page.locator('#reset').click();await page.locator('#worldMode').selectOption('shared');await page.locator('#rivalSpecies').selectOption('atta');await page.locator('#startColony').click();await page.waitForFunction(()=>document.querySelector('#worldStats').textContent.includes('Leafcutter ant'));await page.locator('#step').click();assert.match(await page.locator('#worldStats').textContent(),/Leafcutter ant/);await page.locator('#focusColony').selectOption('1');assert.match(await page.locator('#profileLabel').textContent(),/Leafcutter ant/);await page.locator('#save').click();await page.waitForFunction(()=>document.querySelector('#feedback').textContent.includes('checkpoint saved'));await page.locator('#load').click();await page.waitForFunction(()=>document.querySelector('#feedback').textContent.includes('Loaded checkpoint'));assert.match(await page.locator('#profileLabel').textContent(),/Leafcutter ant/);
   await page.screenshot({path:'validation-artifacts/browser-'+width+'x'+height+'.png',fullPage:true});
   assert.deepEqual(errors,[]);
-  results.push({width,height,layout,errors});
+  results.push({width,height,layout,errors,webgl});
   await page.close();
  }
  console.log(JSON.stringify(results,null,2));
