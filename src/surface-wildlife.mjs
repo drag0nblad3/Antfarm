@@ -1,16 +1,16 @@
-import {phoridContact,isHost} from './parasitoids.mjs';
+import {phoridContact,isHost,developmentRate,pupalSuitability} from './parasitoids.mjs';
 import {interactionProfile,rememberDanger} from './contextual-interactions.mjs';
 // Small independent outdoor arthropods, with their own energy, position and
 // local decisions. No resource appears merely because an ant colony needs it.
 import {featureAt,shelterAt} from './surface-ecology.mjs';
 import {floodAt} from './surface-hydrology.mjs';
 import {daylight,seasonalGrowth} from './landscape-networks.mjs';
-const TYPES={springtail:{energy:1,life:24,food:.18,period:3},beetle:{energy:1,life:70,food:.65,period:8},cricket:{energy:1,life:45,food:.9,period:6},ladybird:{energy:1,life:50,food:.45,period:5},spider:{energy:1,life:90,food:.7,period:6},phorid:{energy:1,life:5,food:.025,period:2}};
+const TYPES={springtail:{energy:1,life:24,food:.18,period:3},beetle:{energy:1,life:70,food:.65,period:8},cricket:{energy:1,life:45,food:.9,period:6},ladybird:{energy:1,life:50,food:.45,period:5},spider:{energy:1,life:90,food:.7,period:6},phorid:{energy:1,life:5,food:.025,period:2},phoridPupa:{energy:1,life:70,food:.02,period:1}};
 const localIndex=new WeakMap();
 function localWildlife(c,p){let cache=localIndex.get(c.wildlife);if(!cache||cache.tick!==c.tick||cache.length!==c.wildlife.length){const map=new Map();for(const b of c.wildlife){let bucket=map.get(b.p);if(!bucket)map.set(b.p,bucket=[]);bucket.push(b)}cache={tick:c.tick,length:c.wildlife.length,map};localIndex.set(c.wildlife,cache)}return [p,...c.neighbors(p)].flatMap(q=>cache.map.get(q)??[])}
 const rand=(c,b,s=0)=>{let n=Math.imul(c.terrainSeed+31,73856093)^Math.imul(b.id+17,19349663)^Math.imul(c.tick+s+113,83492791);n=Math.imul(n^(n>>>13),1274126177);return (n>>>0)/4294967295};
 export function addWildlife(c,kind,p){if(!c.landscape||!Object.hasOwn(TYPES,kind)||!c.isSurface(p)||c.soil[p]||c.wildlife.length>=160)return false;
- const id=c.wildlife.reduce((n,b)=>Math.max(n,b.id+1),c.tick*256);c.wildlife.push({id,p,kind,age:0,energy:1,offspringCredit:0,health:1});return true}
+ const id=c.wildlife.reduce((n,b)=>Math.max(n,b.id+1),c.tick*256);c.wildlife.push({id,p,kind,age:0,energy:1,offspringCredit:0,health:1,...(kind==='phorid'?{eggs:4}:kind==='phoridPupa'?{development:0}:{})});return true}
 export function seedWildlife(c){if(!c.landscape)return;for(const f of c.features){if(c.wildlife.length>=28)break;if(f.kind==='log')addWildlife(c,'springtail',f.p);else if(f.kind==='plant'&&f.p%3===0)addWildlife(c,'cricket',f.p);if(f.kind==='log'&&f.p%2===0)addWildlife(c,'beetle',f.p);if(f.kind==='log'&&f.p%7===0)addWildlife(c,'spider',f.p)}
  if(c.scenario==='aphid_meadow')for(const f of c.food.filter(f=>f.type==='aphids'&&!f.elevated)){addWildlife(c,'ladybird',f.p);if(f.p%2===0)addWildlife(c,'cricket',f.p)}
  if(c.scenario==='insect_meadow')for(const f of c.food.filter(f=>f.type==='insects'&&c.dist(f.p,c.entrance)<20)){addWildlife(c,'cricket',f.p);addWildlife(c,'beetle',f.p);if(f.p%3===0)addWildlife(c,'spider',f.p)}
@@ -45,7 +45,12 @@ function boundaryArrival(c){
 export function wildlifeStep(c,dt){
  if(!c.landscape)return;
  const day=daylight(c),ants=c.world?.ants??c.ants,positions=new Map();for(const a of ants){if(!c.isSurface(a.p)||a.injury>=1)continue;let bucket=positions.get(a.p);if(!bucket)positions.set(a.p,bucket=[]);bucket.push(a)}const nearbyAnts=p=>[p,...c.neighbors(p)].flatMap(q=>positions.get(q)??[]);localIndex.delete(c.wildlife);
- for(let i=c.wildlife.length-1;i>=0;i--){const b=c.wildlife[i],t=TYPES[b.kind];b.age+=dt;const diet=dietQuality(c,b,b.p);b.energy=Math.max(0,Math.min(1,b.energy+dt*(diet*.09-.033-.04*floodAt(c,b.p))));const habitat=featureAt(c,b.p);
+ for(let i=c.wildlife.length-1;i>=0;i--){const b=c.wildlife[i],t=TYPES[b.kind];b.age+=dt;
+  if(b.kind==='phoridPupa'){
+   const suitable=pupalSuitability(c,b.p);b.health=Math.max(0,(b.health??1)-dt*(.003+.14*floodAt(c,b.p)+.08*(1-suitable)));b.development=Math.min(1,(b.development??0)+dt*developmentRate(c)*suitable/24);
+   if(b.health<=0||b.age>=t.life){depositCarcass(c,b);c.wildlife.splice(i,1);c.stats.phoridPupaLosses++;c.stats.wildDeaths++;continue}
+   if(b.development>=1){b.kind='phorid';b.age=0;b.energy=.85;b.eggs=4;delete b.development;c.stats.phoridEmergences++}continue;
+  }const diet=dietQuality(c,b,b.p);b.energy=Math.max(0,Math.min(1,b.energy+dt*(diet*.09-.033-.04*floodAt(c,b.p))));const habitat=featureAt(c,b.p);
   if(b.kind==='phorid'&&(c.tick+b.id)%4===0)phoridContact(c,b,nearbyAnts(b.p),(()=>{let n=110;return ()=>rand(c,b,n++)})());
   if(['beetle','springtail'].includes(b.kind)){const f=c.food.find(f=>f.p===b.p&&f.carrion&&f.amount>0);if(f){const q=Math.min(f.amount,dt*(b.kind==='beetle'?.3:.10));f.amount-=q;b.energy=Math.min(1,b.energy+q*.8);c.stats.wildScavenged+=q}}
   if(habitat?.kind==='log'&&['springtail','beetle'].includes(b.kind))b.energy=Math.min(1,b.energy+dt*.12*(1-habitat.decay));
@@ -112,11 +117,11 @@ export function huntWildlife(c,a){
  const available=TYPES[b.kind].food,q=Math.min(1-a.protein,available);
  if(q<=0)return false;
  a.protein+=q;a.returning=true;a.memory=[...a.route,a.p];a.memoryFood='protein';a.trailStrength=.025+.72*q;c.stats.wildPreyCaught++;c.stats.harvestProtein+=q;
- if(allies>0)c.stats.groupHunts++;delete a.preySignal;
+ if(allies>0)c.stats.groupHunts++;if(b.kind==='phoridPupa')c.stats.phoridPupaeEaten++;delete a.preySignal;
  c.wildlife.splice(c.wildlife.indexOf(b),1);localIndex.delete(c.wildlife);depositCarcass(c,b,available-q);
  c.observeInteraction?.('harvest',a,{p:b.p,type:'insects'},q);return true
 }
-export function validWildlife(c){const seen=new Set();return Array.isArray(c.wildlife)&&c.wildlife.length<=160&&(c.landscape||!c.wildlife.length)&&c.wildlife.every(b=>b&&Object.hasOwn(TYPES,b.kind)&&Number.isSafeInteger(b.id)&&b.id>=0&&!seen.has(b.id)&&!!seen.add(b.id)&&Number.isInteger(b.p)&&c.isSurface(b.p)&&!c.soil[b.p]&&(b.health==null||Number.isFinite(b.health)&&b.health>=0&&b.health<=1)&&Number.isFinite(b.age)&&b.age>=0&&Number.isFinite(b.energy)&&b.energy>=0&&b.energy<=1&&(b.offspringCredit==null||Number.isFinite(b.offspringCredit)&&b.offspringCredit>=0&&b.offspringCredit<=1.5))}
+export function validWildlife(c){const seen=new Set();return Array.isArray(c.wildlife)&&c.wildlife.length<=160&&(c.landscape||!c.wildlife.length)&&c.wildlife.every(b=>b&&Object.hasOwn(TYPES,b.kind)&&Number.isSafeInteger(b.id)&&b.id>=0&&!seen.has(b.id)&&!!seen.add(b.id)&&Number.isInteger(b.p)&&c.isSurface(b.p)&&!c.soil[b.p]&&(b.health==null||Number.isFinite(b.health)&&b.health>=0&&b.health<=1)&&(b.kind!=='phoridPupa'||Number.isFinite(b.development)&&b.development>=0&&b.development<=1)&&(b.eggs==null||b.kind==='phorid'&&Number.isInteger(b.eggs)&&b.eggs>=0&&b.eggs<=4)&&Number.isFinite(b.age)&&b.age>=0&&Number.isFinite(b.energy)&&b.energy>=0&&b.energy<=1&&(b.offspringCredit==null||Number.isFinite(b.offspringCredit)&&b.offspringCredit>=0&&b.offspringCredit<=1.5))}
 
 export function preyAssist(c,a,near){
  if(!c.landscape||!interactionProfile(c).groupHunt||!c.isSurface(a.p)||a.returning||a.foodGoal!=='protein'||a.cargo||a.material||a.climbHeight>0)return false;
