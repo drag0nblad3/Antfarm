@@ -10,7 +10,7 @@ export function scoutStart(c,a){
  const history=a.scoutHistory??[],scores=DIRECTIONS.map((_,i)=>1/(1+history.filter(v=>v.sector===i&&v.until>c.tick).reduce((n,v)=>n+(v.success?.5:2),0)));
  const sector=c.weighted(DIRECTIONS.map((_,i)=>i),scores);
  const [ex,ez]=c.xyz(c.entrance),[dx,dz]=DIRECTIONS[sector];
- const reach=c.rangeM/c.surfaceScaleM,rad=reach*clamp(.22+.12*failures+.12*c.rand(),.20,.92);
+ const reach=c.rangeM/c.surfaceScaleM*(.75+.25*(a.experience?.[0]??0)),rad=reach*clamp(.28+.12*failures+.12*c.rand(),.25,.96);
  const x=clamp(Math.round(ex+dx*rad),c.minX,c.minX+c.surfaceW-1),z=clamp(Math.round(ez+dz*rad),c.minZ,c.minZ+c.surfaceD-1);
  a.scout={sector,goal:c.id(x,z,0),phase:0,started:c.tick};
  c.stats.scoutTrips++;
@@ -44,4 +44,11 @@ export function validScout(c,a){
  const sector=v=>Number.isInteger(v)&&v>=0&&v<16;
  if(s!=null&&(!sector(s.sector)||!Number.isInteger(s.goal)||!c.isSurface(s.goal)||!Number.isInteger(s.phase)||s.phase<0||!Number.isSafeInteger(s.started)||s.started<0||s.started>c.tick))return false;
  return h==null||Array.isArray(h)&&h.length<=12&&h.every(v=>v&&sector(v.sector)&&typeof v.success==='boolean'&&Number.isSafeInteger(v.until)&&v.until>=0&&v.until<=c.tick+1800);
+}
+
+// A scout with personal reserves can bypass a nearly empty patch; a starving
+// worker can still collect any usable amount. Applies only to sensed food.
+export function scoutHarvestThreshold(c,a){
+ if(!c.landscape||!a.scout||a.energy<.40&&a.crop<.15)return .04;
+ return Math.min(.24,.08+.035*(a.emptyTrips??0));
 }
