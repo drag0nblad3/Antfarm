@@ -1,3 +1,4 @@
+import {canEnterLayer} from './layer-occupancy.mjs';
 // Authoritative outdoor microhabitats. State is shared by rival colonies;
 // generation is independent of agent RNG and of renderer quality.
 import {support,canopyPath,seasonalGrowth} from './landscape-networks.mjs';
@@ -9,7 +10,7 @@ const indexes=new WeakMap();
 export function featureAt(c,p){const list=c.features;if(!list)return null;let cached=indexes.get(list);if(!cached||cached.length!==list.length){cached={length:list.length,map:new Map(list.map(f=>[f.p,f]))};indexes.set(list,cached)}return cached.map.get(p)??null}
 export function addFeature(c,kind,p,amount=20){
  if(!c.landscape||!Number.isInteger(p)||!c.isSurface(p)||c.soil[p]||c.protectedCell(p)||featureAt(c,p)||!['plant','branch','log','pool'].includes(kind)||!Number.isFinite(amount)||amount<=0)return false;
- const neighbor=kind==='branch'?c.neighbors(p).filter(q=>c.isSurface(q)).map(q=>featureAt(c,q)).find(support):null;if(kind==='branch'&&!neighbor)return false;
+ const neighbor=kind==='branch'?c.neighbors(p).filter(q=>c.isSurface(q)).map(q=>featureAt(c,q)).filter(support).sort((a,b)=>Number(b.kind==='plant')-Number(a.kind==='plant')||Math.abs(a.size-(.8+amount/30))-Math.abs(b.size-(.8+amount/30))||a.p-b.p)[0]:null;if(kind==='branch'&&!neighbor)return false;
  const size=kind==='branch'?neighbor.size:clamp(.8+amount/30,.9,3.2);
  const f={p,kind,size,health:1,water:kind==='pool'?clamp(amount/20,0,4):0,decay:0};
  c.features.push(f);indexes.delete(c.features);return true;
@@ -66,6 +67,7 @@ export function climbStep(c,a){
  // After collecting or abandoning food, use a nearby stem to descend.
  if(!path&&plant.kind==='branch'&&h>=plant.size-.001){const exit=canopyPath(c,a.p,at,p=>at(p)?.kind==='plant',8);if(exit?.length>1){if(c.move(a,exit[1],true))c.stats.canopyCrossings++;return true}}
  const next=path?Math.min(plant.size,h+.65):Math.max(0,h-.65);
+ if(h===0&&next>0&&!canEnterLayer(c,a.p,true)||h>0&&next===0&&!canEnterLayer(c,a.p,false))return true;
  if(next!==h){a.climbHeight=next;if(h===0&&next>0){c.stats.climbs++;c.observeInteraction?.('climb',a)}if(h>0&&next===0)c.observeInteraction?.('descend',a)}
  return true;
 }
