@@ -13,7 +13,8 @@ const rand=(c,b,s=0)=>{let n=Math.imul(c.terrainSeed+31,73856093)^Math.imul(b.id
 export function addWildlife(c,kind,p){if(!c.landscape||!Object.hasOwn(TYPES,kind)||!c.isSurface(p)||c.soil[p]||c.wildlife.length>=160)return false;
  const id=c.wildlife.reduce((n,b)=>Math.max(n,b.id+1),c.tick*256);c.wildlife.push({id,p,kind,age:0,energy:1,offspringCredit:0,health:1,...(kind==='phorid'?{eggs:4}:kind==='phoridPupa'?{development:0}:{})});return true}
 export function seedWildlife(c){if(!c.landscape)return;for(const f of c.features){if(c.wildlife.length>=28)break;if(f.kind==='log')addWildlife(c,'springtail',f.p);else if(f.kind==='plant'&&f.p%3===0)addWildlife(c,'cricket',f.p);if(f.kind==='log'&&f.p%2===0)addWildlife(c,'beetle',f.p);if(f.kind==='log'&&f.p%7===0)addWildlife(c,'spider',f.p)}
- if(c.scenario==='aphid_meadow')for(const f of c.food.filter(f=>f.type==='aphids'&&!f.elevated)){addWildlife(c,'ladybird',f.p);if(f.p%2===0)addWildlife(c,'cricket',f.p)}
+ if(['aphid_meadow','canopy_meadow'].includes(c.scenario))for(const f of c.food.filter(f=>f.type==='aphids')){addWildlife(c,'ladybird',f.p);if(f.p%2===0)addWildlife(c,'cricket',f.p)}
+ if(c.scenario==='parasitoid_habitat'&&c.profile.id==='fire'){const [x,z]=c.xyz(c.entrance);for(const [dx,dz] of [[2,1],[-2,-1],[3,0],[-3,0],[0,3],[0,-3]]){const p=c.id(x+dx,z+dz,0);addWildlife(c,'phorid',p)}}
  if(c.scenario==='insect_meadow')for(const f of c.food.filter(f=>f.type==='insects'&&c.dist(f.p,c.entrance)<20)){addWildlife(c,'cricket',f.p);addWildlife(c,'beetle',f.p);if(f.p%3===0)addWildlife(c,'spider',f.p)}
 }
 export function depositCarcass(c,b,remaining=TYPES[b.kind]?.food??0){const q=remaining;if(q<=0)return;let f=c.food.find(f=>f.p===b.p&&f.type==='insects'&&!f.elevated&&f.capacity===0&&f.carrion===true);if(!f){f={p:b.p,type:'insects',amount:0,capacity:0,aphids:0,carrion:true};c.food.push(f)}f.amount+=q}
