@@ -1,3 +1,4 @@
+import {layersValid} from './layer-occupancy.mjs';
 import {support} from './landscape-networks.mjs';
 import {featureAt} from './surface-ecology.mjs';
 import {landscapeProfile} from './landscape.mjs';
@@ -50,5 +51,5 @@ export class World {
  for(const k of SHARED_LISTS)b[k]=a[k];
  }
  metrics(){return {tick:this.tick,scenario:this.scenario,colonies:this.colonies.map(c=>({species:c.profile.id,...c.metrics()})),food:this.colonies[0].food.reduce((s,f)=>s+f.amount,0)}}
- invariant(){const [a,b]=this.colonies;if(a.tick!==b.tick||a.temperature!==b.temperature||a.rain!==b.rain)return 'world clock/climate';for(const k of SHARED_FIELDS.concat(SHARED_LISTS,['occ']))if(a[k]!==b[k])return 'unshared '+k;const occ=new Uint16Array(a.n);const ids=new Set();for(const c of this.colonies){const ok=c.invariant(true);if(ok!==true)return ok;for(const x of c.ants.concat(c.brood)){if(ids.has(x.id))return 'duplicate world id';ids.add(x.id)}for(const ant of c.ants){occ[ant.p]++;if(this.ownerOf(ant)!==c||!this.cells.get(ant.p)?.has(ant))return 'world spatial index'}}for(let p=0;p<a.n;p++)if(occ[p]!==a.occ[p]||occ[p]>3||this.counts[0][p]+this.counts[1][p]!==occ[p])return 'shared occupancy';return true}
+ invariant(){const [a,b]=this.colonies;if(a.tick!==b.tick||a.temperature!==b.temperature||a.rain!==b.rain)return 'world clock/climate';for(const k of SHARED_FIELDS.concat(SHARED_LISTS,['occ']))if(a[k]!==b[k])return 'unshared '+k;const occ=new Uint16Array(a.n);const ids=new Set();for(const c of this.colonies){const ok=c.invariant(true);if(ok!==true)return ok;for(const x of c.ants.concat(c.brood)){if(ids.has(x.id))return 'duplicate world id';ids.add(x.id)}for(const ant of c.ants){occ[ant.p]++;if(this.ownerOf(ant)!==c||!this.cells.get(ant.p)?.has(ant))return 'world spatial index'}}for(let p=0;p<a.n;p++)if(occ[p]!==a.occ[p]||occ[p]>(a.landscape&&a.isSurface(p)?6:3)||this.counts[0][p]+this.counts[1][p]!==occ[p])return 'shared occupancy';return layersValid(a,this.ants)?true:'shared layer occupancy'}
 }
