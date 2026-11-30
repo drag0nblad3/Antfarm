@@ -15,7 +15,8 @@ export function statusInfo(a){
  if(a.injury>=.15)return {color:'#ff987d',label:'Injured'};
  if(a.water<.2||a.energy<.2)return {color:'#f5a75c',label:'Needs resources'};
  if(a.carryingBrood!=null)return {color:'#ffe5ad',label:'Carrying brood'};
- if(a.material||a.returning&&a.task==='forage')return {color:'#b8ed87',label:'Returning with resources'};
+ if(a.material)return {color:'#b8ed87',label:'Carrying food'};
+ if(a.returning&&a.task==='forage')return {color:'#b8ed87',label:'Returning'};
  if(a.cargo)return {color:'#c49b77',label:'Transporting material'};
  const statuses={forage:['#b8ed87','Foraging'],nurse:['#ffe5ad','Nursing'],dig:['#c49b77','Excavating'],clean:['#a8c6ee','Cleaning'],rest:['#899caa','Resting'],queen:['#f7d68c','Queen'],idle:['#899caa','Idle']};
  const [color,label]=statuses[a.task]??statuses.idle;return {color,label};
@@ -27,7 +28,7 @@ export class AnnotationTracker{
   for(const e of events){const info=eventInfo(e.kind);if(!info)continue;const old=this.events.get(e.actor);
    if(old&&now-old.start<400&&old.kind===e.kind)continue;
    if(old&&now-old.start<850&&old.priority>info[2])continue;
-   this.events.delete(e.actor);this.events.set(e.actor,{...e,label:info[0],color:info[1],priority:info[2],start:now});
+   this.events.delete(e.actor);this.events.set(e.actor,{...e,label:e.kind==='harvest'?({leaves:'Leaf collected',seeds:'Seed collected',insects:'Prey collected',protein:'Protein collected',aphids:'Honeydew collected',sugar:'Sugar collected'}[e.resource]??info[0]):info[0],color:info[1],priority:info[2],start:now});
    if(this.events.size>192){const lowest=[...this.events].sort((a,b)=>a[1].priority-b[1].priority||a[1].start-b[1].start)[0];this.events.delete(lowest[0])}
   }
  }
@@ -36,7 +37,7 @@ export class AnnotationTracker{
 // A single lightweight transparent canvas, not hundreds of DOM elements.
 export class AnnotationLayer{
  constructor(canvas){this.canvas=canvas;this.layer=canvas.ownerDocument.createElement('canvas');this.layer.setAttribute('aria-hidden','true');Object.assign(this.layer.style,{position:'absolute',pointerEvents:'none',background:'transparent',border:'0',borderRadius:'0',height:'auto',width:'auto',zIndex:'1'});canvas.insertAdjacentElement('afterend',this.layer);this.ctx=this.layer.getContext('2d')}
- draw({visible,tracker,now,selected,project,showEvents,showStatus,zoom}){
+ draw({visible,tracker,now,selected,project,showEvents,showStatus,zoom,isVisible=()=>true}){
   const c=this.canvas,l=this.layer,ctx=this.ctx;if(!ctx)return;
   const w=c.clientWidth,h=c.clientHeight;if(!w||!h)return;
   const ratio=Math.min(2,globalThis.devicePixelRatio||1),rw=Math.round(w*ratio),rh=Math.round(h*ratio);
@@ -47,8 +48,9 @@ export class AnnotationLayer{
   const point=p=>{const q=project(p);return [(q[0]+1)*w/2,(1-q[1])*h/2,q[2]]};
   const visibleIds=new Set();
   for(const v of visible){visibleIds.add(v.id);const [x,y,z]=point([v.p[0],v.p[1]+.25,v.p[2]]);if(x<5||x>w-5||y<5||y>h-5||Math.abs(z)>1)continue;
-   if(showStatus&&(zoom>=1.7||v.id===selected||v.a.infection>.1||v.a.injury>=.15))dots.push({x,y,color:statusInfo(v.a).color});
-   const e=events.get(v.id);if(showEvents&&e)labels.push({x,y,e,selected:v.id===selected})
+   const e=showEvents?events.get(v.id):null, dot=showStatus&&(zoom>=1.7||v.id===selected||v.a.infection>.1||v.a.injury>=.15);if(!(e||dot)||!isVisible(v.p))continue;
+   if(dot)dots.push({x,y,color:statusInfo(v.a).color});
+   if(e)labels.push({x,y,e,selected:v.id===selected})
   }
   if(showEvents)for(const e of events.values())if(e.kind==='death'&&!visibleIds.has(e.actor)&&e.position){const [x,y,z]=point(e.position);if(x>5&&x<w-5&&y>5&&y<h-5&&Math.abs(z)<=1)labels.push({x,y,e,selected:e.actor===selected})}
   for(const d of dots){ctx.beginPath();ctx.arc(d.x,d.y-3,2.5,0,Math.PI*2);ctx.fillStyle=d.color;ctx.fill();ctx.strokeStyle='#101814';ctx.lineWidth=1;ctx.stroke()}
