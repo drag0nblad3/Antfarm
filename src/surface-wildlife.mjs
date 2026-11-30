@@ -39,14 +39,14 @@ function boundaryArrival(c){
 }
 export function wildlifeStep(c,dt){
  if(!c.landscape)return;
- const day=daylight(c),ants=c.world?.ants??c.ants;localIndex.delete(c.wildlife);
+ const day=daylight(c),ants=c.world?.ants??c.ants,positions=new Map();for(const a of ants){if(!c.isSurface(a.p)||a.injury>=1)continue;let bucket=positions.get(a.p);if(!bucket)positions.set(a.p,bucket=[]);bucket.push(a)}const nearbyAnts=p=>[p,...c.neighbors(p)].flatMap(q=>positions.get(q)??[]);localIndex.delete(c.wildlife);
  for(let i=c.wildlife.length-1;i>=0;i--){const b=c.wildlife[i],t=TYPES[b.kind];b.age+=dt;const diet=dietQuality(c,b,b.p);b.energy=Math.max(0,Math.min(1,b.energy+dt*(diet*.09-.033-.04*floodAt(c,b.p))));const habitat=featureAt(c,b.p);
   if(habitat?.kind==='log'&&['springtail','beetle'].includes(b.kind))b.energy=Math.min(1,b.energy+dt*.12*(1-habitat.decay));
   if(habitat?.kind==='plant'&&['cricket','beetle'].includes(b.kind)){const q=Math.min(habitat.health,dt*.006);habitat.health-=q;b.energy=Math.min(1,b.energy+q*14)}
   if(b.kind==='ladybird'){
    const aph=c.food.find(f=>f.p===b.p&&f.type==='aphids'&&!f.elevated&&f.aphids>0);
    if(aph){
-    const guards=ants.filter(a=>!a.queen&&c.isSurface(a.p)&&!(a.climbHeight>0)&&a.injury<1&&c.dist(a.p,b.p)<=1&&(c.world?.ownerOf(a)??c).profile.settings.aphids);
+    const guards=nearbyAnts(b.p).filter(a=>!a.queen&&c.isSurface(a.p)&&!(a.climbHeight>0)&&a.injury<1&&c.dist(a.p,b.p)<=1&&(c.world?.ownerOf(a)??c).profile.settings.aphids);
     const defense=guards.reduce((n,a)=>n+a.size*(1-a.injury),0);
     if(defense>0&&(c.tick+b.id)%6===0&&rand(c,b,46)<Math.min(.9,.2*defense)){
      const guard=guards[0],owner=c.world?.ownerOf(guard)??c;
@@ -59,7 +59,7 @@ export function wildlifeStep(c,dt){
    }
   }
   if(b.kind==='spider'&&(c.tick+b.id)%6===0){
-   const nearby=ants.filter(a=>!a.queen&&c.isSurface(a.p)&&!(a.climbHeight>.4)&&a.injury<1&&c.dist(a.p,b.p)<=1);
+   const nearby=nearbyAnts(b.p).filter(a=>!a.queen&&c.isSurface(a.p)&&!(a.climbHeight>.4)&&a.injury<1&&c.dist(a.p,b.p)<=1);
    const a=nearby[0];
    if(a){
     const owner=c.world?.ownerOf(a)??c,allies=nearby.filter(v=>(c.world?.ownerOf(v)??c)===owner);
@@ -96,16 +96,28 @@ export function huntWildlife(c,a){
  const near=[a.p,...c.neighbors(a.p)].flatMap(p=>c.buckets?.[p]??[]).filter(v=>v!==a&&!v.queen&&!v.returning&&!v.cargo&&!v.material&&v.foodGoal==='protein'&&!(v.climbHeight>0));
  const allies=profile.groupHunt?near.reduce((n,v)=>n+v.size*(1-v.injury),0):0;
  const base=b.kind==='springtail'?.5:b.kind==='beetle'?.12:.20;
+ const cover=shelterAt(c,b.p),vulnerability=(1+.5*(1-(b.health??1)))/(1+.8*cover);
  c.stats.huntAttempts++;
- if(c.rand()>Math.min(.9,base*profile.hunt*Math.min(1.5,a.size)*(1+.30*allies))){
-  if(profile.groupHunt&&b.kind!=='springtail'&&allies<1&&c.rand()<.18){c.alarm[a.p]=Math.min(10,c.alarm[a.p]+.2);c.stats.huntRecruitments++}
+ if(c.rand()>Math.min(.9,base*profile.hunt*Math.min(1.5,a.size)*(1+.30*allies)*vulnerability)){
+  if(profile.groupHunt&&b.kind!=='springtail'&&allies<1&&c.rand()<.18){a.preySignal={p:b.p,until:c.tick+12};c.stats.huntRecruitments++;c.observeInteraction?.('huntCall',a,{p:b.p})}
   return false;
  }
  const available=TYPES[b.kind].food,q=Math.min(1-a.protein,available);
  if(q<=0)return false;
  a.protein+=q;a.returning=true;a.memory=[...a.route,a.p];a.memoryFood='protein';a.trailStrength=.025+.72*q;c.stats.wildPreyCaught++;c.stats.harvestProtein+=q;
- if(allies>0)c.stats.groupHunts++;
+ if(allies>0)c.stats.groupHunts++;delete a.preySignal;
  c.wildlife.splice(c.wildlife.indexOf(b),1);localIndex.delete(c.wildlife);carcass(c,b,available-q);
  c.observeInteraction?.('harvest',a,{p:b.p,type:'insects'},q);return true
 }
 export function validWildlife(c){const seen=new Set();return Array.isArray(c.wildlife)&&c.wildlife.length<=160&&(c.landscape||!c.wildlife.length)&&c.wildlife.every(b=>b&&Object.hasOwn(TYPES,b.kind)&&Number.isSafeInteger(b.id)&&b.id>=0&&!seen.has(b.id)&&!!seen.add(b.id)&&Number.isInteger(b.p)&&c.isSurface(b.p)&&!c.soil[b.p]&&(b.health==null||Number.isFinite(b.health)&&b.health>=0&&b.health<=1)&&Number.isFinite(b.age)&&b.age>=0&&Number.isFinite(b.energy)&&b.energy>=0&&b.energy<=1&&(b.offspringCredit==null||Number.isFinite(b.offspringCredit)&&b.offspringCredit>=0&&b.offspringCredit<=1.5))}
+
+export function preyAssist(c,a,near){
+ if(!c.landscape||!interactionProfile(c).groupHunt||!c.isSurface(a.p)||a.returning||a.foodGoal!=='protein'||a.cargo||a.material||a.climbHeight>0)return false;
+ const caller=near.find(b=>b.preySignal?.until>c.tick&&c.dist(a.p,b.preySignal.p)<=2&&b.foodGoal==='protein');
+ if(!caller)return false;
+ const p=caller.preySignal.p;
+ if(!localWildlife(c,p).some(b=>b.kind!=='spider'))return false;
+ if(c.dist(a.p,p)>0&&c.rand()<.45){c.walk(a,p);c.stats.huntAssists++;return true}
+ return false;
+}
+export function validPreySignal(c,a){const s=a.preySignal;return s==null||Number.isInteger(s.p)&&c.isSurface(s.p)&&Number.isSafeInteger(s.until)&&s.until>=0&&s.until<=c.tick+12}
