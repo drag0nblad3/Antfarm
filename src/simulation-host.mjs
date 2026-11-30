@@ -3,18 +3,18 @@ import {World} from './world.mjs';
 import {serializeColony,restoreColony,serializeWorld,restoreWorld} from './checkpoint.mjs';
 // The host is sole simulation authority. Render snapshots omit internal search state.
 const fields=['soil','moisture','trail','proteinTrail','alarm','digScent','waste','toilet','pathogen','mound'];
-const antKeys=['id','p','prev','queen','nanitic','size','replete','task','foodGoal','returning','age','energy','water','experience','returnSignal','crop','protein','material','cargo','contamination','infection','odor','template','thresholds','tandemRole','lastReason','recentPositions','taskHistory','stall','memory','route'];
+const antKeys=['id','p','prev','queen','nanitic','size','replete','task','foodGoal','returning','age','energy','water','experience','returnSignal','crop','protein','material','cargo','contamination','infection','odor','template','thresholds','tandemRole','lastReason','recentPositions','taskHistory','stall','memory','route','carryingBrood','partner'];
 const pick=(obj,keys)=>Object.fromEntries(keys.map(k=>[k,obj[k]]));
 export class SimulationHost {
- constructor(){this.sim=new Colony(42);this.world=null}
- snapshot(requestedFields=fields){
+ constructor(){this.sim=new Colony(42);this.world=null;this.fieldCache=new WeakMap()}
+ snapshot(requestedFields=fields,{delta=false,track=false}={}){
   const chosen=Array.isArray(requestedFields)?fields.filter(k=>requestedFields.includes(k)):fields;
   const common=new Map(),transfer=[];
-  const copy=source=>{if(!common.has(source)){const value=source.slice();common.set(source,value);transfer.push(value.buffer)}return common.get(source)};
+  const copy=(source,key)=>{if(!common.has(source)){const cacheable=key==='soil'||key==='mound',prior=cacheable?this.fieldCache.get(source):null;if(delta&&prior&&prior.length===source.length&&source.every((v,i)=>v===prior[i])){common.set(source,undefined);return undefined}const value=source.slice();if(track&&cacheable)this.fieldCache.set(source,value.slice());common.set(source,value);transfer.push(value.buffer)}return common.get(source)};
   const colonies=(this.world?.colonies??[this.sim]).map(c=>({
    ...pick(c,['w','d','h','n','seed','tick','bioMinutes','temperature','rain','scenario','profile','genome','cap','entrance','queenCell','nestX','idBase','foundingWorkers','foundingAid','foundingRemaining','food','predators','brood','gardens','granaries','events']),
    ants:c.ants.map(a=>pick(a,antKeys)),summary:c.metrics(),
-   ...Object.fromEntries(chosen.map(k=>[k,copy(c[k])]))
+   ...Object.fromEntries(chosen.map(k=>[k,copy(c[k],k)]).filter(([,v])=>v!==undefined))
   }));
   return {state:{colonies,shared:!!this.world},transfer};
  }
@@ -22,11 +22,17 @@ export class SimulationHost {
   let result={},snapshot=true;
   switch(msg.type){
    case 'init':case 'observe':break;
+   case 'advanceHour':{
+    // Jump processing bypasses the normal wall-clock batch budget, never biological ticks.
+    const minutes=this.sim.bioMinutes,steps=60/minutes;if(!Number.isSafeInteger(steps)||steps<1||steps>60)throw Error('Unsupported simulation hour');
+    for(let i=0;i<steps;i++)(this.world??this.sim).step();result.steps=steps;break;
+   }
    case 'advance':{
     if(!Number.isInteger(msg.steps)||msg.steps<1||msg.steps>60)throw Error('Invalid batch size');
-    const begin=clock();let steps=0;
-    do{(this.world??this.sim).step();steps++}while(steps<msg.steps&&clock()-begin<18);
-    result.steps=steps;break;
+    const begin=clock();let steps=0;const interactions=[],colonies=this.world?.colonies??[this.sim];
+    if(msg.observeInteractions===true)for(const c of colonies)c.observeInteraction=(kind,a,b,amount=0)=>{if(interactions.length>=96)return;interactions.push({kind,tick:c.tick,actor:a.id,target:Number.isSafeInteger(b?.id)?b.id:null,from:a.p,to:b?.p??a.p,amount})};
+    try{do{(this.world??this.sim).step();steps++}while(steps<msg.steps&&clock()-begin<18)}finally{for(const c of colonies)delete c.observeInteraction}
+    result.steps=steps;if(msg.observeInteractions===true)result.interactions=interactions;break;
    }
    case 'new':{
     if(msg.shared){const w=new World(msg.seed,{scenario:msg.config.scenario,cap:msg.config.cap,foundingWorkers:msg.config.foundingWorkers,foundingAid:msg.config.foundingAid,colonies:[msg.config,{species:msg.rival}]});this.world=w;this.sim=w.colonies[0]}
@@ -48,7 +54,7 @@ export class SimulationHost {
    default:throw Error('Unknown simulation command');
   }
   if(!snapshot)return {result,transfer:[]};
-  const view=this.snapshot(msg.type==='advance'?msg.viewFields:fields);return {result:{...result,state:view.state},transfer:view.transfer};
+  const view=this.snapshot(msg.type==='advance'||msg.type==='advanceHour'?msg.viewFields:fields,{delta:(msg.type==='advance'||msg.type==='advanceHour')&&msg.deltaTerrain===true,track:true});return {result:{...result,state:view.state},transfer:view.transfer};
  }
 }
 // Prototype supplies only existing pure coordinate helpers to rendering consumers.

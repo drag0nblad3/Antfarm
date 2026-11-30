@@ -19,6 +19,6 @@ export function tandemStep(c,a,near){
  }
  if(!c.isSurface(a.p)||c.dist(a.p,c.entrance)>3||a.returning||a.task!=='forage'||a.memory.length<3||a.memoryFood!==a.foodGoal)return false;
  const b=near.find(x=>!x.queen&&x.partner==null&&!x.returning&&x.task==='forage'&&c.isSurface(x.p)&&x.memory.length<3&&x.cargo==null&&x.material==null&&x.carryingBrood==null);
- if(b&&c.rand()<.2){a.partner=b.id;b.partner=a.id;a.tandemRole='leader';b.tandemRole='follower';a.tandemUntil=b.tandemUntil=c.tick+160;b.tandemRoute=[];b.foodGoal=a.foodGoal;c.stats.tandemStarts++}
+ if(b&&c.rand()<.2){a.partner=b.id;b.partner=a.id;a.tandemRole='leader';b.tandemRole='follower';a.tandemUntil=b.tandemUntil=c.tick+160;b.tandemRoute=[];b.foodGoal=a.foodGoal;c.stats.tandemStarts++;c.observeInteraction?.('tandem',a,b)}
  return false;
 }

@@ -27,3 +27,6 @@ test('batch time budget and invalid requests',()=>{
  const h=new SimulationHost();let calls=0;const r=h.command({type:'advance',steps:60},()=>calls++*20);assert.equal(r.result.steps,1);
  assert.throws(()=>send(h,'advance',{steps:61}));assert.throws(()=>send(h,'new',{seed:42,config:{species:'invalid'}}));assert.equal(h.sim.tick,1);
 });
+
+test('168 hourly advances equal exactly seven days of ordinary simulation with identical state',()=>{const host=new SimulationHost(),c=new Colony(42);let steps=0;for(let hour=0;hour<168;hour++){const r=host.command({type:'advanceHour',viewFields:['soil','mound'],deltaTerrain:true},()=>{throw Error('No time budget in hourly jump')}).result;steps+=r.steps;assert.equal(r.state.colonies[0].tick,steps);for(let i=0;i<r.steps;i++)c.step()}assert.equal(steps,7*1440/c.bioMinutes);assert.equal(host.sim.tick,c.tick);assert.equal(send(host,'save',{active:0}).checkpoint,serializeColony(c))});
+test('hourly advance steps shared world and respects exact hour boundaries',()=>{const h=new SimulationHost();send(h,'new',{seed:42,shared:true,config:{species:'lasius',scenario:'common',cap:999},rival:'atta'});const r=send(h,'advanceHour');assert.equal(r.steps,15);assert.equal(r.state.colonies[0].tick,15);assert.equal(r.state.colonies[1].tick,15)});
