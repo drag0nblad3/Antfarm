@@ -1,0 +1,37 @@
+// Hybrid lattice: dense near-nest soil and a separately sized surface, using
+// contiguous stable cell IDs. The surface adds no underground layers.
+export const LANDSCAPE_PROFILES=Object.freeze({
+ rock:{radiusM:2,side:96,travel:3},lasius:{radiusM:1.5,side:96,travel:3},
+ pheidole:{radiusM:4,side:112,travel:4},fire:{radiusM:8,side:128,travel:5},
+ honeypot:{radiusM:10,side:128,travel:4},harvester:{radiusM:12.4,side:144,travel:5},
+ atta:{radiusM:30,side:160,travel:6},custom:{radiusM:4,side:112,travel:4}
+});
+// Radius is a provisional representative foraging distance, not a biological limit.
+// Grid distance is compressed relative to body-scale geometry; physical travel
+// and terrain elevation calibration are separate work.
+export function landscapeProfile(species){return LANDSCAPE_PROFILES[species]??LANDSCAPE_PROFILES.custom}
+export function surfaceLayout(w,d,h,side=0){
+ const sw=side||w,sd=side||d;
+ if(!Number.isInteger(sw)||!Number.isInteger(sd)||sw<w||sd<d||sw>192||sd>192)throw Error('Invalid landscape dimensions');
+ const minX=-Math.floor((sw-w)/2),minZ=-Math.floor((sd-d)/2);
+ return {surfaceW:sw,surfaceD:sd,minX,minZ,surfaceCount:sw*sd,n:sw*sd+w*d*(h-1)};
+}
+export function cellId(c,x,z,y){
+ return y===0?(z-c.minZ)*c.surfaceW+x-c.minX:c.surfaceCount+((y-1)*c.d+z)*c.w+x;
+}
+export function coordinates(c,p){
+ if(p<c.surfaceCount)return [p%c.surfaceW+c.minX,Math.floor(p/c.surfaceW)+c.minZ,0];
+ const q=p-c.surfaceCount;return [q%c.w,Math.floor(q/c.w)%c.d,1+Math.floor(q/(c.w*c.d))];
+}
+export function validCell(c,x,z,y){
+ return y===0?x>=c.minX&&x<c.minX+c.surfaceW&&z>=c.minZ&&z<c.minZ+c.surfaceD:y>0&&y<c.h&&x>=0&&x<c.w&&z>=0&&z<c.d;
+}
+export function adjacentCells(c,p){
+ const [x,z,y]=coordinates(c,p),out=[];
+ for(const [xx,zz,yy] of [[x+1,z,y],[x-1,z,y],[x,z+1,y],[x,z-1,y],[x,z,y+1],[x,z,y-1]])if(validCell(c,xx,zz,yy))out.push(cellId(c,xx,zz,yy));
+ return out;
+}
+export function surfaceChunks(c,size=16){
+ const out=[];for(let z=c.minZ;z<c.minZ+c.surfaceD;z+=size)for(let x=c.minX;x<c.minX+c.surfaceW;x+=size)out.push({x,z,w:Math.min(size,c.minX+c.surfaceW-x),d:Math.min(size,c.minZ+c.surfaceD-z)});
+ return out;
+}
