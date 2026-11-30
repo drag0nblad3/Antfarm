@@ -13,7 +13,7 @@ export function rivalMemoryWeight(c,a,p){
  return 1/(1+risk*(a.size>1.35?.65:2.3))
 }
 export function localContest(c,a,p){
- if(!c.world||!c.landscape)return 1;
+ if(!c.world||!c.landscape||!c.world.foreignNearby(c,p))return 1;
  let rivals=0,friends=0;
  for(const q of [p,...c.neighbors(p)])for(const b of c.world.cells.get(q)??[]){
   if(Math.abs((b.climbHeight??0)-(a.climbHeight??0))>.4||b.injury>=1)continue;
