@@ -1,7 +1,7 @@
 import {canEnterLayer} from './layer-occupancy.mjs';
 // Authoritative outdoor microhabitats. State is shared by rival colonies;
 // generation is independent of agent RNG and of renderer quality.
-import {support,canopyPath,seasonalGrowth} from './landscape-networks.mjs';
+import {support,canopyPath,surfaceAdjacent,seasonalGrowth} from './landscape-networks.mjs';
 import {addRunoff,floodAt} from './surface-hydrology.mjs';
 import {groundElevation} from './surface-relief.mjs';
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
@@ -10,15 +10,15 @@ const indexes=new WeakMap();
 export function featureAt(c,p){const list=c.features;if(!list)return null;let cached=indexes.get(list);if(!cached||cached.length!==list.length){cached={length:list.length,map:new Map(list.map(f=>[f.p,f]))};indexes.set(list,cached)}return cached.map.get(p)??null}
 export function addFeature(c,kind,p,amount=20,anchor=null){
  if(!c.landscape||!Number.isInteger(p)||!c.isSurface(p)||c.soil[p]||c.protectedCell(p)||featureAt(c,p)||!['plant','branch','log','pool'].includes(kind)||!Number.isFinite(amount)||amount<=0)return false;
- const adjacent=kind==='branch'?c.neighbors(p).filter(q=>c.isSurface(q)).map(q=>featureAt(c,q)).filter(support):[];
+ const adjacent=kind==='branch'?surfaceAdjacent(c,p).map(q=>featureAt(c,q)).filter(support):[];
  const neighbor=kind==='branch'?(anchor==null?adjacent.sort((a,b)=>Number(b.kind==='plant')-Number(a.kind==='plant')||Math.abs(a.size-(.8+amount/30))-Math.abs(b.size-(.8+amount/30))||a.p-b.p)[0]:adjacent.find(f=>f.p===anchor)):null;if(kind==='branch'&&!neighbor)return false;
  const size=kind==='branch'?neighbor.size:clamp(.8+amount/30,.9,3.2);
  const f={p,kind,size,health:1,water:kind==='pool'?clamp(amount/20,0,4):0,decay:0};
- c.features.push(f);indexes.delete(c.features);return true;
+ if(neighbor)f.anchor=neighbor.p;c.features.push(f);indexes.delete(c.features);return true;
 }
 export function removeFeature(c,p){
  const f=featureAt(c,p);if(!f||c.occ[p])return false;if(support(f)&&(c.world?.colonies??[c]).some(col=>col.ants.some(a=>a.climbHeight>0&&canopyPath(c,a.p,q=>featureAt(c,q),q=>q===p,c.surfaceCount))))return false;
- c.features.splice(c.features.indexOf(f),1);indexes.delete(c.features);
+ c.features.splice(c.features.indexOf(f),1);for(const g of c.features)if(g.anchor===p)delete g.anchor;indexes.delete(c.features);
  // Food remains where it was; removing a plant drops remaining food to ground.
  for(const food of c.food)if(food.p===p)delete food.elevated;
  return true;
@@ -32,7 +32,7 @@ export function seedFeatures(c){
    if(!featureAt(c,f.p))addFeature(c,'plant',f.p,20+30*hash(f.p,c.terrainSeed+7));
    if(featureAt(c,f.p)?.kind==='plant')f.elevated=true;
   }
-  for(const f of [...c.features])if(f.kind==='plant'&&hash(f.p,c.terrainSeed+66)<.5){const q=c.neighbors(f.p).find(q=>c.isSurface(q)&&!featureAt(c,q)&&!c.food.some(v=>v.p===q)&&!c.protectedCell(q));if(q!=null&&addFeature(c,'branch',q,20,f.p)&&hash(q,c.terrainSeed+37)<.7){const source=c.food.find(v=>v.p===f.p&&v.elevated);if(source){source.p=q;source.elevated=true}}}
+  for(const f of [...c.features])if(f.kind==='plant'&&hash(f.p,c.terrainSeed+66)<.5){const q=surfaceAdjacent(c,f.p).find(q=>c.isSurface(q)&&!featureAt(c,q)&&!c.food.some(v=>v.p===q)&&!c.protectedCell(q));if(q!=null&&addFeature(c,'branch',q,20,f.p)&&hash(q,c.terrainSeed+37)<.7){const source=c.food.find(v=>v.p===f.p&&v.elevated);if(source){source.p=q;source.elevated=true}}}
   for(let z=c.minZ+4;z<c.minZ+c.surfaceD-4;z+=12)for(let x=c.minX+4;x<c.minX+c.surfaceW-4;x+=12){
    const p=c.id(x,z,0),r=hash(p,c.terrainSeed+31);
    if(c.dist(p,c.entrance)<9||c.food.some(f=>f.p===p)||r>.32)continue;
@@ -99,7 +99,7 @@ export function ecologyStep(c,dt){
 export function validateEcology(c){
  if(!Array.isArray(c.features)||c.features.length>c.surfaceCount||(!c.landscape&&c.features.length))return false;
  const seen=new Set();
- for(const f of c.features){if(!f||!Number.isInteger(f.p)||!c.isSurface(f.p)||c.soil[f.p]||seen.has(f.p)||!['plant','branch','log','pool'].includes(f.kind)||!Number.isFinite(f.size)||f.size<.9||f.size>3.2||!Number.isFinite(f.health)||f.health<0||f.health>1||!Number.isFinite(f.water)||f.water<0||f.water>4||!Number.isFinite(f.decay)||f.decay<0||f.decay>1)return false;seen.add(f.p)}
+ for(const f of c.features){if(!f||!Number.isInteger(f.p)||!c.isSurface(f.p)||c.soil[f.p]||seen.has(f.p)||!['plant','branch','log','pool'].includes(f.kind)||!Number.isFinite(f.size)||f.size<.9||f.size>3.2||!Number.isFinite(f.health)||f.health<0||f.health>1||!Number.isFinite(f.water)||f.water<0||f.water>4||!Number.isFinite(f.decay)||f.decay<0||f.decay>1)return false;if(f.anchor!=null&&(f.kind!=='branch'||!Number.isInteger(f.anchor)||!surfaceAdjacent(c,f.p).includes(f.anchor)))return false;seen.add(f.p)}
  for(const f of c.food)if(f.elevated!=null&&(f.elevated!==true||!support(featureAt(c,f.p))))return false;
  for(const a of c.ants){const h=a.climbHeight??0;if(!Number.isFinite(h)||h<0||h>3.2||h>0&&(!c.isSurface(a.p)||!support(featureAt(c,a.p))||h>featureAt(c,a.p).size+.001))return false}
  return true;
