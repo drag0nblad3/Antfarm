@@ -1,3 +1,4 @@
+import {recordForageOutcome} from './foraging-navigation.mjs';
 import {shelterAt} from './surface-ecology.mjs';
 // Normalized water and experience budgets, local feedback only. Coefficients are hypotheses.
 const tasks=['forage','nurse','dig','clean','rest'];
@@ -17,7 +18,7 @@ export function departureFactor(c,a){const dry=1-c.moisture[a.p];return c.clamp(
 export function observeReturn(c,a){
  // Return pulse occurs only when physically crossing into the nest; empty refuse trips do not recruit.
  if(a.cargo||a.trip===0&&a.trailStrength===0)return;
- a.returnOutcome=a.trailStrength>0?1:-1;a.returnPulse=c.tick;
+ a.returnOutcome=a.trailStrength>0?1:-1;a.returnPulse=c.tick;recordForageOutcome(c,a,a.returnOutcome===1);
  c.stats[a.returnOutcome===1?'successfulReturns':'failedReturns']++;
 }
 export function recordTask(c,a,previous,dt){
