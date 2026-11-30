@@ -14,7 +14,7 @@ test('terminal host follows known exit, dies at actual position, and produces a 
  assert.ok(parasiteExit(c,a));assert.equal(a.p,c.entrance);assert.equal(c.stats.phoridExitSteps,1);
  a.parasite.remaining=.001;a.energy=.9;a.water=.9;c.step();
  assert.ok(!c.ants.includes(a));assert.equal(c.stats.phoridDeaths,1);assert.equal(c.stats.phoridPupae,1);
- const pupa=c.wildlife.find(b=>b.kind==='phoridPupa');assert.ok(pupa);assert.equal(pupa.p,c.entrance);
+ const pupa=c.wildlife.find(b=>b.kind==='phoridPupa');assert.ok(pupa);assert.equal(pupa.p,c.entrance);assert.equal(pupa.hostBase,c.idBase);
  const saved=serializeColony(c),copy=restoreColony(saved);assert.equal(serializeColony(copy),saved);
  copy.moisture[pupa.p]=.35;wildlifeStep(copy,25);
  assert.equal(copy.stats.phoridEmergences,1);assert.ok(copy.wildlife.some(b=>b.id===pupa.id&&b.kind==='phorid'&&b.eggs===4));
