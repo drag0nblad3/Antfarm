@@ -21,6 +21,7 @@ export function removeFeature(c,p){
  c.features.splice(c.features.indexOf(f),1);for(const g of c.features)if(g.anchor===p)delete g.anchor;indexes.delete(c.features);
  // Food remains where it was; removing a plant drops remaining food to ground.
  for(const food of c.food)if(food.p===p)delete food.elevated;
+ for(const b of c.wildlife??[])if(b.p===p)delete b.elevated;
  return true;
 }
 export function seedFeatures(c){
