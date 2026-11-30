@@ -15,6 +15,7 @@ export function localPath(c,start,goal,{radius=8,limit=128,surface=c.isSurface(s
 export function knownReturnDetour(c,a){
  // Recover the nearest reachable section of the worker's own breadcrumbs.
  const indices=new Map();for(let i=Math.max(0,a.route.length-32);i<a.route.length;i++)if(a.route[i]!==a.p)indices.set(a.route[i],i);
+ if(!indices.size&&c.dist(a.p,c.entrance)>7)return null;
  const path=localPath(c,a.p,p=>indices.has(p)||p===c.entrance,{radius:7,limit:96,surface:true});
  if(!path||path.length<2)return null;
  return {step:path[1],destination:path.at(-1),index:indices.get(path.at(-1))??-1};
