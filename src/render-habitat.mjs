@@ -6,7 +6,7 @@ const add=(out,p,s,color,yaw=0)=>out.push(...p,...s,yaw,...color);
 // The position of an actual food source or entrance is never obscured by tall decor.
 export function surfaceDecor(c,quality='medium',entrances=[c.entrance]){
  const out=[],arid=!!c.profile.settings.arid,tropical=!!c.profile.settings.fungus,low=quality==='low',high=quality==='high';
- const forbidden=new Set([...entrances,...c.food.map(f=>f.p)]);
+ const forbidden=new Set([...entrances,...c.food.map(f=>f.p),...(c.features??[]).map(f=>f.p)]);
  const seed=(c.seed??0)%65521;
  const scatterStep=c.landscape&&low?3:c.landscape?2:1;
  for(let z=c.minZ;z<c.minZ+c.surfaceD;z+=scatterStep)for(let x=c.minX;x<c.minX+c.surfaceW;x+=scatterStep){
