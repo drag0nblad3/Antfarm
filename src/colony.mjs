@@ -13,6 +13,7 @@ import {recordNestLink,shareNestLink,secondaryTransportStep,secondaryExitStep,va
 import {satelliteDutyStep,trackSatelliteFood,validSatellite} from './satellite-duty.mjs';
 import {beginDelivery,trackDelivery,finishDelivery,deliveryStep,recordTunnel,followTunnel,validDelivery} from './food-delivery.mjs';
 import {localContest,validRivalMemory} from './rival-learning.mjs';
+import {harvestQuantity,applyHarvest} from './resource-harvest.mjs';
 // Research-inspired individual-based colony kernel. See docs/model.md.
 // Immutable topology shared across worlds. Transient work buffers stay outside snapshots.
 const topology=new Map(),scratch=new WeakMap(),topologyByView=new WeakMap();
@@ -120,7 +121,7 @@ export class Colony {
       if(nestInspectionStep(this,a))return;
       if(aphidInteraction(this,a)||huntWildlife(this,a)||preyAssist(this,a,near))return;
        a.trip++;const f=this.nearbyFood(a.p,1).filter(f=>f.amount>scoutHarvestThreshold(this,a)&&(f.elevated&&f.p===a.p||canEnterLayer(this,f.p))&&this.foodMatches(a,f)&&foodAccessible(this,a,f)).sort((f,g)=>this.foodPreference(a,g)-this.foodPreference(a,f))[0];
-      if(f&&this.rand()<.8*localContest(this,a,f.p)){const material=['seeds','leaves'].includes(f.type);const protein=['protein','insects'].includes(f.type);const capacity=material?1:protein?1-a.protein:this.cropMax(a)-a.crop;const q=Math.min(capacity,f.amount,.8*a.size);if(q>scoutHarvestThreshold(this,a)){if(this.world&&this.world.foreignNearby(this,f.p))this.stats.contestedHarvests++;f.amount-=q;if(material){a.material={type:f.type,amount:f.type==='leaves'?q*.85:q};if(f.type==='seeds')this.stats.seedHarvest+=q;else {this.stats.leafHarvest+=q;a.crop=Math.min(this.cropMax(a),a.crop+q*.15)}}else if(protein){a.protein+=q;this.stats.harvestProtein+=q;if(f.carrion)this.stats.antScavenged+=q}else{a.crop+=q;waterFromFood(this,a,q*.20,'food');this.stats.harvestSugar+=q;if(f.type==='aphids')this.stats.aphidVisits++}a.memory=[...a.route,a.p];a.memoryFood=a.foodGoal;a.trailStrength=this.landscape?.025+.72*q:.2+.55*q;a.returning=true;this.note('food collected',a.p);this.observeInteraction?.('harvest',a,{p:f.p,type:f.type},q);return}}
+      if(f&&this.rand()<.8*localContest(this,a,f.p)){const q=harvestQuantity(this,a,f);if(q>scoutHarvestThreshold(this,a)&&applyHarvest(this,a,f,q)){a.memory=[...a.route,a.p];a.memoryFood=a.foodGoal;a.trailStrength=this.landscape?.025+.72*q:.2+.55*q;a.returning=true;this.note('food collected',a.p);this.observeInteraction?.('harvest',a,{p:f.p,type:f.type},q);return}}
       if(a.climbHeight>0){a.returning=true;a.trailStrength=0;return}
        if(a.trip>(this.landscape?Math.round(85+95*(a.experience?.[0]??0)+(a.scout?Math.min(95,this.rangeM/this.surfaceScaleM):0)):180)||(this.landscape&&nestDistanceM(this,a.p)>this.rangeM*(.75+.25*(a.experience?.[0]??0)))||(traits.arid&&a.water<.18)||(a.energy<.08&&a.foodGoal==='protein')||this.alarm[a.p]>.8){a.trailStrength=0;a.returning=true;return}
       if(a.p===this.entrance){a.route=[];a.memoryIndex=0;if(this.landscape)a.trip=0}

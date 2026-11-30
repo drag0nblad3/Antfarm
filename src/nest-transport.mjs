@@ -3,11 +3,12 @@
 import {secondaryReady,secondaryLocalStep} from './secondary-nests.mjs';
 import {assessNestSite} from './nest-sites.mjs';
 import {rememberedStress} from './nest-scouting.mjs';
+import {validSurfacePath,validSurfaceCell,appendRouteCell} from './nest-routes.mjs';
 const age=(c,t)=>(c.tick-t)*c.bioMinutes;
 const surface=(c,a)=>c.isSurface(a.p)&&!(a.climbHeight>0);
 const siteAt=(c,p)=>c.secondaryNests.find(s=>s.p===p);
 const clear=(c,s)=>{const v=assessNestSite(c,s.p);return v&&v.water<=.35&&v.pressure<=.25&&c.alarm[s.p]<=.5&&secondaryReady(c,s)};
-const pathOk=(c,path)=>Array.isArray(path)&&path.length>=2&&path.length<=220&&new Set(path).size===path.length&&path.every((p,i)=>Number.isInteger(p)&&c.isSurface(p)&&(!i||c.dist(p,path[i-1])===1));
+const pathOk=(c,path)=>validSurfacePath(c,path);
 function remember(c,a,p,path,source=a.id){
  a.nestLink={p,path:[...path],tick:c.tick,source};
  c.stats.secondaryRouteLearns++;
@@ -23,8 +24,7 @@ export function recordNestLink(c,a,from,to){
   if(from!==c.entrance&&!(s&&clear(c,s))){delete a.nestLinkTrace;return}
   t=a.nestLinkTrace={path:[from]};
  }
- const k=t.path.indexOf(to);
- if(k>=0)t.path.length=k+1;else t.path.push(to);
+ appendRouteCell(t.path,to);
  if(t.path.length>220){delete a.nestLinkTrace;return}
  const start=t.path[0],s=siteAt(c,to);
  if(start===c.entrance&&s&&clear(c,s)){
@@ -135,7 +135,7 @@ export function validNestTransport(c,a){
  const tick=t=>Number.isSafeInteger(t)&&t>=0&&t<=c.tick;
  const validLink=(p,path)=>siteAt(c,p)&&pathOk(c,path)&&path[0]===c.entrance&&path.at(-1)===p;
  if(l!=null&&(!c.landscape||a.queen||!validLink(l.p,l.path)||!tick(l.tick)||!Number.isSafeInteger(l.source)||l.source<c.idBase||l.source>=c.idBase+1000000))return false;
- if(t!=null&&(!Array.isArray(t.path)||t.path.length>220||!t.path.length||t.path.length>1&&!pathOk(c,t.path)||!c.isSurface(t.path[0])||t.path[0]!==c.entrance&&!siteAt(c,t.path[0])))return false;
+ if(t!=null&&(!Array.isArray(t.path)||t.path.length>220||!t.path.length||t.path.length>1&&!pathOk(c,t.path)||!validSurfaceCell(c,t.path[0])||t.path[0]!==c.entrance&&!siteAt(c,t.path[0])))return false;
  if(j!=null&&(!c.landscape||a.queen||!validLink(j.p,j.path)||!tick(j.started)||typeof j.back!=='boolean'||!Number.isSafeInteger(j.blocked)||j.blocked<0||a.carryingBrood==null||a.cargo||a.material))return false;
  return true;
 }

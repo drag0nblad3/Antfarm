@@ -3,12 +3,13 @@
 import {secondaryReady,secondaryLocalStep} from './secondary-nests.mjs';
 import {assessNestSite} from './nest-sites.mjs';
 import {localSanitation} from './social-immunity.mjs';
+import {validSurfacePath} from './nest-routes.mjs';
 import {collectSatelliteInoculum,depositSatelliteGarden,discardSatelliteMaterial,localGarden} from './satellite-garden.mjs';
 import {startSatelliteForage,satelliteForageStep,storeSatelliteSeeds,validSatelliteForage} from './satellite-foraging.mjs';
 const age=(c,t)=>(c.tick-t)*c.bioMinutes;
 const ground=(c,a)=>c.isSurface(a.p)&&!(a.climbHeight>0);
 const siteAt=(c,p)=>c.secondaryNests.find(s=>s.p===p);
-const pathValid=(c,p,path)=>Array.isArray(path)&&path.length>=2&&path.length<=220&&path[0]===c.entrance&&path.at(-1)===p&&new Set(path).size===path.length&&path.every((q,i)=>Number.isInteger(q)&&c.isSurface(q)&&(!i||c.dist(path[i-1],q)===1));
+const pathValid=(c,p,path)=>validSurfacePath(c,path,{from:c.entrance,to:p});
 const atSite=(s,a)=>s.cells.includes(a.p);
 const safeCell=(c,p)=>!c.soil[p]&&c.moisture[p]<.86&&c.pathogen[p]<.5&&c.alarm[p]<.65;
 function entranceSafe(c,s){
@@ -147,9 +148,9 @@ export function satelliteDutyStep(c,a,near=[],broodNear=[],existingOnly=false){
   return true
  }
  if(j.phase==='deliver'){
+  if(!atSite(s,a)||!safeCell(c,a.p)||a.energy<.3||a.water<.2||age(c,j.since)>120){beginReturn(c,a,j,true);return true}
   if(a.material?.type==='seeds'&&storeSatelliteSeeds(c,a,s))return true;
   if((a.material?.type==='fungus'||a.material?.type==='leaves')&&depositSatelliteGarden(c,a,s))return true;
-  if(!atSite(s,a)||!safeCell(c,a.p)||a.energy<.3||a.water<.2||age(c,j.since)>120){beginReturn(c,a,j,true);return true}
   const q=s.cells.at(-1);
   if(a.p!==q){secondaryLocalStep(c,a,s,q);return true}
   if(a.material){beginReturn(c,a,j,true);return true}
