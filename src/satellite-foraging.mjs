@@ -56,7 +56,7 @@ export function satelliteForageStep(c,a,s,j){
   return true
  }
  if(!surface(c,a)){returnToNursery(c,a,j,true);return true}
- if(!f.path.length){if(a.p!==s.p){returnToNursery(c,a,j,true);return true}f.path.push(s.p)}
+ if(!f.path.length){if(a.p!==s.p){j.retire=true;delete j.forage;j.phase='home';j.since=c.tick;c.stats.satelliteForageFailures++;return true}f.path.push(s.p)}
  if(a.energy<.32||a.water<.25||a.injury>.3||elapsed(c,f.started)>180||c.dist(a.p,s.p)>=12||f.path.length>=40||c.alarm[a.p]>.6)f.back=true;
  if(f.back){
   if(a.p===s.p){
@@ -69,7 +69,7 @@ export function satelliteForageStep(c,a,s,j){
   const q=i>0?f.path[i-1]:c.neighbors(a.p).find(q=>f.path.includes(q)&&suitable(c,q));
   if(q!=null&&suitable(c,q)&&c.move(a,q)){trace(f,a.p);f.blocked=0;c.stats.satelliteForageSteps++}
   else if(++f.blocked>=12){ // do not delete the physical load on a failed route
-   j.retire=true;delete j.forage;j.phase='home';j.since=c.tick;j.blocked=0;
+   j.retire=true;delete j.forage;j.phase='home';j.since=c.tick;j.blocked=0;c.stats.satelliteForageFailures++;
   }
   return true
  }

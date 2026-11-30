@@ -56,6 +56,7 @@ export function satelliteDutyStep(c,a,near=[],broodNear=[],existingOnly=false){
   if(!atSite(s,a)){beginReturn(c,a,j,true);return true}
   const brood=broodNear.filter(b=>s.cells.includes(b.p));
   if(!safeCell(c,a.p)||a.injury>.35||a.energy<.3||a.water<.22){beginReturn(c,a,j,true);return true}
+  if((a.crop<.36||brood.some(b=>b.stage==='larva'&&b.nutrition<.8)&&a.protein<.2)&&(c.tick+a.id)%12===0&&startSatelliteForage(c,a,s,j,near,brood))return true;
   if(a.crop<.18||a.energy<.5||a.water<.4||brood.some(b=>b.stage==='larva'&&b.nutrition<.7)&&a.protein<.12){
    if(startSatelliteForage(c,a,s,j,near,brood))return true;
    j.needProtein=brood.some(b=>b.stage==='larva'&&b.nutrition<.7)&&a.protein<.12;
