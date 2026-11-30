@@ -86,3 +86,15 @@ New intervention tools include branches, all five wildlife types, and runoff rel
 ### Full-landscape experiments
 
 Run `node scripts/landscape-benchmark.mjs lasius 180 baseline` locally, or the **Living landscape survival and performance** workflow. It covers all seven species using two natural founding seeds each, 90–180 simulated days, and separate synthetic 100/400/993 adult stress trials. Artifacts include population trajectories, queen survival, activity, checkpoint size and simulation throughput. Stress trials are not evidence of natural colony growth or mobile FPS.
+
+## Ecological resilience (schema 14)
+
+The first landscape-enabled 14-run experiment found two black garden ant queens died by day 180 despite substantial sugar harvest; the other 12 queens survived their 90–180 day runs. All seven wildlife populations were extinct by the final samples. Peak naturally grown adult populations ranged from 24 to 122 across runs. The 993-adult synthetic stress cases ran about 32–66 ticks per second on GitHub runners. These are baseline PR #16 results, not results for the changes below.
+
+Ground and canopy occupancy are now independently capped at three ants per cell per layer. Transfers between layers and canopy crossings respect the destination capacity, and the original total occupancy ledger remains conserved. The world still has only one modeled elevated layer at a support, not arbitrary stacked geometry. Scouts can recover nearby parts of their own blocked breadcrumb trail; congested underground movement uses bounded local detours toward familiar nest locations. Local food sharing prioritizes recipient hunger and nearby queen need without injecting resources. Some existing remote plant food is relocated onto connected branches to exercise actual canopy traversal without increasing initial stock.
+
+Wildlife diets respond to local moisture, litter, living plants, aphids and prey. Individuals accumulate reproduction credit when fed; offspring require local habitat and energy. Occasional boundary immigration represents an open ecosystem and does not respond to ant or prey population shortfalls. The immigration rate and habitat coefficients are hypotheses, not field-calibrated.
+
+Hygiene-capable ants have nutrition-sensitive immunity, local sanitation and grooming responses; contaminated waste is carried in fractional loads with no mass creation. Disease imposes tracked energy costs and can still kill. Legacy non-landscape simulation retains its previous infection model.
+
+Expanded experiment output includes queen energy, crop and infection, mean crop, peak mean infection, queen death day, route recovery, wildlife births and arrivals, and direct queen feeding. The same species, seeds, durations and stress populations are retained for comparable results. Regression tests cover independent occupancy, path recovery, crop conservation, wildlife reproduction, and immune response. New outcome improvements require actual benchmark results.
