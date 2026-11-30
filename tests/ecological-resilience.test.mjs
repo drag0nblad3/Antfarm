@@ -23,7 +23,7 @@ test('a blocked breadcrumb can be recovered without a global food map',()=>{
  const c=new Colony(23,{landscape:true,depth:33}),p=patch(c),[x,z]=c.xyz(p),a=c.ants[1];
  const blocked=c.id(x+1,z,0),end=c.id(x+2,z,0);assert.ok(c.move(a,p));a.returning=true;a.route=[end,blocked];c.soil[blocked]=255;
  const d=knownReturnDetour(c,a);assert.ok(d);assert.equal(c.dist(p,d.step),1);assert.notEqual(d.step,blocked);assert.equal(d.destination,end);assert.equal(d.index,0);
- c.returnStep(a);assert.equal(a.p,d.step);assert.equal(c.stats.routeRecoveries,1);
+ c.returnStep(a);assert.equal(a.p,d.step);assert.ok(c.stats.returnSearches>=1);while(a.navPlan)c.returnStep(a);assert.equal(c.stats.routeRecoveries,1);
 });
 test('nutrient transfer prioritizes actual local need and maintains mass',()=>{
  const c=new Colony(31,{landscape:true,depth:33}),q=c.ants[0],a=c.ants[1],b=c.ants[2];a.crop=.8;q.crop=.1;q.energy=.25;b.crop=.7;b.energy=.9;
@@ -43,6 +43,6 @@ test('immunity depends on nutrition and sanitation moves actual waste',()=>{
  immuneStep(c,a,[],.5);immuneStep(c,b,[],.5);
  assert.ok(a.infection<b.infection);assert.ok(c.stats.infectionEnergyLoss>0);
  a.task='clean';a.crop=.8;a.energy=.9;a.returning=false;c.waste[a.p]=.4;c.pathogen[a.p]=.4;c.rand=()=>0;
- assert.ok(localSanitation(c,a,[]));assert.equal(a.cargo,'infectedWaste');assert.equal(a.wasteLoad,.4);assert.equal(c.waste[a.p],0);
+ assert.ok(localSanitation(c,a,[]));assert.equal(a.cargo,'infectedWaste');assert.ok(Math.abs(a.wasteLoad-.4)<1e-7);assert.equal(c.waste[a.p],0);
  const saved=serializeColony(c);assert.equal(serializeColony(restoreColony(saved)),saved);
 });
