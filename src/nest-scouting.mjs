@@ -34,7 +34,7 @@ export function observeNestCandidate(c,a,force=false){
  const prior=old.find(v=>v.p===a.p);
  if(prior&&minutes(c,prior.tick)<60)return false;
  const site=assessNestSite(c,a.p);
- if(!site||site.quality<.12)return false;
+ if(!site||!prior&&site.quality<.12)return false;
  // A true repeat requires at least an hour away from the last assessment.
  const item={p:a.p,quality:site.quality,tick:c.tick,visits:Math.min(8,(prior?.visits??0)+1)};
  const next=old.filter(v=>v.p!==a.p);
@@ -63,7 +63,7 @@ export function chooseNestRevisit(c,a){
  if(!c.landscape||rememberedStress(c,a)<.35)return null;
  const direct=(a.nestObservations??[]).filter(v=>recent(c,v.tick)&&minutes(c,v.tick)>=60);
  const report=a.nestReport;
- const options=[...direct,...(report&&recent(c,report.tick)&&!direct.some(v=>v.p===report.p)?[report]:[])];
+ const options=[...direct,...(report&&recent(c,report.tick)&&!(a.nestObservations??[]).some(v=>v.p===report.p&&v.tick>=report.tick)?[report]:[])];
  options.sort((x,y)=>y.quality-x.quality||x.visits-y.visits||x.p-y.p);
  const best=options[0];
  return best&&best.quality>=.32?best.p:null;
