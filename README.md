@@ -72,3 +72,17 @@ Landscape colonies now have shared ecological features in addition to decorative
 Pools have finite water, receive rain, evaporate, and exchange moisture locally. Workers drink directly when thirsty. Wood slowly decays, provides shelter from heat and predation, and replenishes a bounded small amount of insect food. Plant health responds to temperature and local moisture and affects resource regeneration. These are normalized experimental ecology coefficients rather than validated field measurements.
 
 The outdoor rendering and site finder show authoritative feature state, and the ant inspector reports climbing and drinking. Checkpoints use schema 12 for landscape colonies; older saves load without the new features. Legacy small-world experiments do not generate them. Regression tests cover climbing and descent, finite water accounting, decay, vertical interpolation, and shared-world checkpoints.
+
+## Living landscape networks (schema 13)
+
+- **Canopy:** Adjacent branch and plant supports form local graph edges if their top elevations are compatible. Ground scouts approach nearby elevated resources through a stem. Ants climb, cross supports, harvest and find a nearby descent. Paths are local bounded searches, not globally revealed food routes. A climber still occupies a base lattice cell; this is not a general stacked-surface collision system. Branch removal is prevented when a climber could be stranded.
+- **Roots:** Living plants imply roots within the detailed soil volume. Roots resist digging, stabilize wet soil and draw moisture from shallow cells. Cutaway geometry shows their extent. Root growth is inferred from plant size and health, not an individual root-tip simulation.
+- **Hydrology:** Saturated catchments and overflowing pools supply sparse runoff; neighboring cells exchange water by hydraulic head using simultaneous flux. Evaporation and infiltration are tracked; water influences route preferences and soil moisture. Water uses normalized units, not a calibrated fluid solver.
+- **Wildlife:** Springtails, beetles, crickets, ladybirds and spiders have independent movement, feeding, energy and age. Ants can hunt local prey; carcasses provide finite insect food. Ladybirds consume ground aphids, spiders can attack nearby ground ants. Wildlife is shared in rival-colony worlds and indexed for local ant queries.
+- **Cycles:** Local daytime activity differs across species; seasonal plant health recovery, renewable plant resources and foliage color respond to annual phase. These are experimental coefficients, not validated species activity curves.
+
+New intervention tools include branches, all five wildlife types, and runoff releases. Older saves load with empty new wildlife and runoff lists. Landscape checkpoints use schema 13. Legacy small-world experiments remain supported.
+
+### Full-landscape experiments
+
+Run `node scripts/landscape-benchmark.mjs lasius 180 baseline` locally, or the **Living landscape survival and performance** workflow. It covers all seven species using two natural founding seeds each, 90–180 simulated days, and separate synthetic 100/400/993 adult stress trials. Artifacts include population trajectories, queen survival, activity, checkpoint size and simulation throughput. Stress trials are not evidence of natural colony growth or mobile FPS.
