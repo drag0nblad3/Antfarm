@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Colony,HABITAT_DEPTH} from '../src/colony.mjs';
 import {World} from '../src/world.mjs';
-import {surfaceChunks,landscapeProfile} from '../src/landscape.mjs';
+import {surfaceChunks,landscapeProfile,SurfaceFoodIndex} from '../src/landscape.mjs';
 import {buildExteriorChunk} from '../src/terrain-mesh.mjs';
 import {serializeColony,restoreColony,serializeWorld,restoreWorld} from '../src/checkpoint.mjs';
 import {SimulationHost,renderView} from '../src/simulation-host.mjs';
@@ -48,4 +48,12 @@ test('exterior meshes cover the surface margins and picking resolves exact outer
  assert.equal(cells,c.surfaceCount);assert.equal(verts,c.surfaceCount-c.w*c.d);
  const x=c.minX+2,z=c.minZ+2,camera={eye:[x,10,z],right:[1,0,0],up:[0,0,1],direction:[0,-1,0],halfW:10,halfH:10};
  assert.equal(planeCell(c,camera,0,0,'surface',16),c.id(x,z,0));
+});
+
+test('chunk food queries agree with exact local sensing including negative coordinates',()=>{
+ const c=new Colony(42,{depth:33,landscape:true});const x=c.minX+5,z=c.minZ+5;
+ c.add('sugar',x,z,0,10);c.add('sugar',x+2,z+2,0,10);c.add('sugar',x+5,z,0,10);
+ const p=c.id(x,z,0),index=new SurfaceFoodIndex(c);
+ for(const radius of [0,1,4,8])assert.deepEqual(index.near(p,radius),c.food.filter(f=>c.dist(p,f.p)<=radius));
+ assert.deepEqual(index.near(c.queenCell,4),[]);
 });
