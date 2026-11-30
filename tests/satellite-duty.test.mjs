@@ -41,3 +41,14 @@ test('unsafe nursery causes retirement and food counters measure only real local
  assert.equal(c.stats.satelliteCropShared,.1);assert.ok(Math.abs(a.crop+b.crop-before)<1e-9);
  c.moisture[a.p]=.99;assert.ok(satelliteDutyStep(c,a,[],[brood]));assert.equal(a.satelliteDuty.phase,'home');assert.equal(a.satelliteDuty.retire,true);
 });
+
+test('satellite refuse is carried through the shaft and deposited on the surface',()=>{
+ const {c,a,s,brood}=fixture();satelliteDutyStep(c,a,[],[brood]);
+ a.cargo='infectedWaste';a.wasteLoad=.5;a.satelliteDuty.phase='refuse';a.satelliteDuty.cleaning=true;
+ const before=c.waste.reduce((sum,v)=>sum+v,0);
+ assert.ok(validSatellite(c,a));
+ for(let i=0;i<30&&a.cargo;i++){const old=a.p;assert.ok(satelliteDutyStep(c,a));assert.ok(c.dist(old,a.p)<=1)}
+ assert.equal(a.cargo,null);assert.ok(c.isSurface(a.p));assert.ok(c.dist(a.p,s.p)>=3);
+ assert.equal(c.stats.satelliteWasteDumped,.5);assert.ok(Math.abs(c.waste.reduce((sum,v)=>sum+v,0)-before-.5)<1e-6);
+ assert.ok(validSatellite(c,a));
+});
