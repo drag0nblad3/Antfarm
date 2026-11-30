@@ -1,4 +1,4 @@
-import {lookAt,ortho,mul,project,mix,sphere,hash} from './render-math.mjs';
+import {lookAt,ortho,mul,project,mix,sphere,hash,planeCell} from './render-math.mjs';
 import {buildChunk,dirtyChunks} from './terrain-mesh.mjs';
 import {worldPosition,antInstances,resourceInstances} from './render-ants.mjs';
 const terrainVS=`#version 300 es
@@ -31,7 +31,7 @@ const angleDiff=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
 export class Renderer3D{
  constructor(canvas,{onPick=()=>{},onError=()=>{}}={}){
   this.canvas=canvas;this.onPick=onPick;this.onError=onError;const gl=canvas.getContext('webgl2',{alpha:false,antialias:true,powerPreference:'default'});if(!gl)throw Error('WebGL 2 unavailable');this.gl=gl;
-  this.terrain=program(gl,terrainVS,frag);this.inst=program(gl,instVS,frag);this.chunks=new Map();this.ants=new Map();this.quality='medium';this.mode='cutaway';this.cut=7;this.yaw=-.32;this.pitch=.20;this.zoom=1;this.pan=[0,0];this.taskColors=false;this.metrics={frames:0,cpuMs:0,triangles:0,instances:0,rebuilt:0};this.pointers=new Map();this.resourceCache=[];this.frameTime=0;
+  this.terrain=program(gl,terrainVS,frag);this.inst=program(gl,instVS,frag);this.chunks=new Map();this.ants=new Map();this.quality='medium';this.mode='cutaway';this.cut=7;this.yaw=-.32;this.pitch=.20;this.zoom=1;this.pan=[0,0,0];this.taskColors=false;this.metrics={frames:0,cpuMs:0,triangles:0,instances:0,rebuilt:0};this.pointers=new Map();this.resourceCache=[];this.frameTime=0;
   this.sphereVAO=gl.createVertexArray();this.sphereBuffer=gl.createBuffer();this.instanceBuffer=gl.createBuffer();gl.bindVertexArray(this.sphereVAO);gl.bindBuffer(gl.ARRAY_BUFFER,this.sphereBuffer);const mesh=sphere(6,9);this.sphereCount=mesh.length/6;gl.bufferData(gl.ARRAY_BUFFER,mesh,gl.STATIC_DRAW);
   for(let i=0;i<2;i++){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,3,gl.FLOAT,false,24,i*12)}
   gl.bindBuffer(gl.ARRAY_BUFFER,this.instanceBuffer);for(const [i,n,offset] of [[2,3,0],[3,3,12],[4,1,24],[5,3,28]]){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,40,offset);gl.vertexAttribDivisor(i,1)}gl.bindVertexArray(null);
@@ -46,8 +46,8 @@ export class Renderer3D{
   const end=e=>{const had=this.pointers.has(e.pointerId);this.pointers.delete(e.pointerId);if(had&&!moved&&this.pointers.size===0&&e.type==='pointerup')this.pick(e.clientX,e.clientY);lastPinch=0};
   c.addEventListener('pointerup',end);c.addEventListener('pointercancel',end);c.addEventListener('contextmenu',e=>e.preventDefault());c.addEventListener('wheel',e=>{e.preventDefault();this.zoom=clamp(this.zoom*Math.exp(-e.deltaY*.001),.65,5)},{passive:false});
  }
- resetCamera(){this.yaw=-.32;this.pitch=.20;this.zoom=1;this.pan=[0,0]}
- setOptions(opts){Object.assign(this,opts)}
+ resetCamera(){this.yaw=-.32;this.pitch=this.mode==='surface'?.86:this.mode==='network'?.72:.20;this.zoom=1;this.pan=[0,0,0]}
+ setOptions(opts){const changed=opts.mode&&opts.mode!==this.mode;Object.assign(this,opts);if(changed)this.resetCamera()}
  update(c,world,now,reset=false){
   if(this.lost)return;this.c=c;this.world=world;const identity=world?.colonies.map(k=>k.seed+':'+k.profile.id+':'+k.nestX).join('|')??c.seed+':'+c.profile.id;
   if(reset||this.identity!==identity||c.tick<this.tick){this.previousSoil=null;this.ants.clear();this.identity=identity;this.resourceCache=[]}
@@ -59,23 +59,24 @@ export class Renderer3D{
  }
  interpolated(v,now){const t=clamp((now-v.start)/v.duration,0,1),smooth=t*t*(3-2*t);return {pos:v.to.map((x,i)=>mix(v.from[i],x,smooth)),angle:v.angle+v.turn*smooth,moving:v.moving&&t<1}}
  syncTerrain(){const c=this.c,gl=this.gl,key=this.mode+':'+this.cut;if(this.meshMode!==key){this.previousSoil=null;this.meshMode=key}if(this.soilRef===c.soil&&this.previousSoil)return;const dirty=dirtyChunks(c,this.previousSoil);this.metrics.rebuilt=dirty.size;for(const id of dirty){const old=this.chunks.get(id);if(old){gl.deleteBuffer(old.buffer);gl.deleteVertexArray(old.vao);this.chunks.delete(id)}const mesh=buildChunk(c,...id.split(',').map(Number),this.cut,this.mode);if(!mesh.length)continue;const buffer=gl.createBuffer(),vao=gl.createVertexArray();gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,mesh,gl.STATIC_DRAW);for(let i=0;i<3;i++){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,3,gl.FLOAT,false,36,i*12)}this.chunks.set(id,{buffer,vao,count:mesh.length/9})}this.previousSoil=c.soil.slice();this.soilRef=c.soil}
- visible(p){return p[1]>-.6||this.mode==='network'||this.mode==='cutaway'&&p[2]>=this.cut-.35}
- camera(){const c=this.c,canvas=this.canvas,aspect=canvas.width/canvas.height;const surface=this.mode==='surface';const target=[(c.w-1)/2+this.pan[0],(surface?-1:-c.h*.46)+this.pan[1],(c.d-1)/2];const r=100,eye=[target[0]+r*Math.sin(this.yaw)*Math.cos(this.pitch),target[1]+r*Math.sin(this.pitch),target[2]-r*Math.cos(this.yaw)*Math.cos(this.pitch)];const halfH=Math.max(surface?c.d*.75:c.h*.59,c.w*.55/aspect)/this.zoom;this.vp=mul(ortho(halfH*aspect,halfH),lookAt(eye,target));return this.vp}
- render(now,selected){
+ visible(p){return this.mode==='network'?p[1]<-.6:p[1]>-.6||this.mode==='cutaway'&&p[2]>=this.cut-.35}
+ camera(){const c=this.c,canvas=this.canvas,aspect=canvas.width/canvas.height;const surface=this.mode==='surface';const target=[(c.w-1)/2+this.pan[0],(surface?-1:-c.h*.46)+this.pan[1],(c.d-1)/2+(this.pan[2]??0)];const r=100,eye=[target[0]+r*Math.sin(this.yaw)*Math.cos(this.pitch),target[1]+r*Math.sin(this.pitch),target[2]-r*Math.cos(this.yaw)*Math.cos(this.pitch)];const halfH=Math.max(surface?c.d*.75:c.h*.59,c.w*.55/aspect)/this.zoom;const view=lookAt(eye,target);this.cameraInfo={eye,right:[view[0],view[4],view[8]],up:[view[1],view[5],view[9]],direction:[-view[2],-view[6],-view[10]],halfW:halfH*aspect,halfH};this.vp=mul(ortho(halfH*aspect,halfH),view);return this.vp}
+ render(now,selected,selectedCell=null){
   if(this.lost||!this.c||!this.canvas.clientWidth)return;const begin=performance.now(),gl=this.gl,c=this.c;const dpr=Math.min(globalThis.devicePixelRatio||1,this.quality==='high'?2:this.quality==='low'?1:1.35);const w=Math.max(1,Math.round(this.canvas.clientWidth*dpr)),h=Math.max(1,Math.round(this.canvas.clientHeight*dpr));if(this.canvas.width!==w||this.canvas.height!==h){this.canvas.width=w;this.canvas.height=h}gl.viewport(0,0,w,h);this.syncTerrain();const vp=this.camera();const phase=(c.tick*c.bioMinutes/1440)%1,day=.55+.45*Math.max(0,Math.sin(phase*Math.PI*2));const light=[-.45,.78,-.42];gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   const setup=(p,texture)=>{gl.useProgram(p.p);gl.uniformMatrix4fv(p.vp,false,vp);gl.uniform3fv(p.light,light);gl.uniform1f(p.day,day);gl.uniform1f(p.texture,texture)};
   setup(this.terrain,1);let tris=0;for(const ch of this.chunks.values()){gl.bindVertexArray(ch.vao);gl.drawArrays(gl.TRIANGLES,0,ch.count);tris+=ch.count/3}
-  const out=this.resourceCache.slice(),add=(p,sx,sy,sz,color,angle=0)=>out.push(...p,sx,sy,sz,angle,...color);
+  const out=this.mode==='network'?[]:this.resourceCache.slice(),add=(p,sx,sy,sz,color,angle=0)=>out.push(...p,sx,sy,sz,angle,...color);
   for(const col of this.world?.colonies??[c]){
-   const entrance=worldPosition(col,col.entrance);add([entrance[0],-.46,entrance[2]],.62,.07,.62,[.18,.13,.08]);
+   const entrance=worldPosition(col,col.entrance);if(this.mode!=='network')add([entrance[0],-.46,entrance[2]],.62,.07,.62,[.18,.13,.08]);
    for(const g of col.gardens){if(g.biomass<=.01)continue;const p=worldPosition(col,g.p);if(!this.visible(p))continue;const r=Math.min(.5,.18+Math.sqrt(g.biomass)*.035);for(let i=0;i<5;i++)add([p[0]+Math.sin(i*2.4)*r*.6,p[1]-.12,p[2]+Math.cos(i*2.4)*r*.6],r*.65,r*.50,r*.65,[.61+g.health*.16,.69+g.health*.12,.41],i)}
    for(const g of col.granaries){const p=worldPosition(col,g.p);if(this.visible(p)&&g.amount>.01)for(let i=0;i<4;i++)add([p[0]+(i%2-.5)*.30,p[1]-.15,p[2]+(Math.floor(i/2)-.5)*.30],.18,.09,.10,[.77,.58,.30],i)}
    for(const b of col.brood){const p=worldPosition(col,b.p);if(!this.visible(p))continue;const j=hash(b.id,0,0)-.5;p[0]+=j*.55;p[2]+=(hash(b.id,1,0)-.5)*.55;p[1]-=.10;add(p,b.stage==='egg'?.10:.20,.10,.105,b.stage==='egg'?[.96,.90,.72]:b.stage==='larva'?[.86,.78,.56]:[.74,.50,.40],b.id)}
   }
+  if(selectedCell!=null){const p=worldPosition(c,selectedCell);if(this.visible(p))add([p[0],p[1]-.22,p[2]],.47,.04,.47,[.25,.87,.88])}
   this.visibleAnts=[];for(const v of this.ants.values()){const pos=this.interpolated(v,now);if(!this.visible(pos.pos))continue;antInstances(out,v.a,pos,v.species,now,this.quality,v.a.id===selected,this.taskColors);this.visibleAnts.push({id:v.a.id,p:pos.pos})}
   setup(this.inst,0);gl.bindVertexArray(this.sphereVAO);gl.bindBuffer(gl.ARRAY_BUFFER,this.instanceBuffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(out),gl.DYNAMIC_DRAW);gl.drawArraysInstanced(gl.TRIANGLES,0,this.sphereCount,out.length/10);gl.bindVertexArray(null);
   this.metrics.frames++;this.metrics.cpuMs+=performance.now()-begin;this.metrics.instances=out.length/10;this.metrics.triangles=tris+this.metrics.instances*this.sphereCount/3;this.frameTime=now;
  }
- pick(x,y){if(!this.vp)return;const r=this.canvas.getBoundingClientRect();const px=(x-r.left)/r.width*2-1,py=1-(y-r.top)/r.height*2;let best=null,score=Infinity;for(const a of this.visibleAnts??[]){const q=project(this.vp,a.p),dist=Math.hypot((q[0]-px)*r.width/2,(q[1]-py)*r.height/2);if(dist<18&&dist<score){best=a;score=dist}}if(best)this.onPick(best.id)}
+ pick(x,y){if(!this.vp)return;const r=this.canvas.getBoundingClientRect();const px=(x-r.left)/r.width*2-1,py=1-(y-r.top)/r.height*2;let best=null,score=Infinity;for(const a of this.visibleAnts??[]){const q=project(this.vp,a.p),dist=Math.hypot((q[0]-px)*r.width/2,(q[1]-py)*r.height/2);if(dist<18&&dist<score){best=a;score=dist}}const cell=planeCell(this.c,this.cameraInfo,px,py,this.mode,this.cut);this.onPick({id:best?.id??null,cell})}
  takeMetrics(){const m={...this.metrics,avgCpuMs:this.metrics.cpuMs/Math.max(1,this.metrics.frames)};this.metrics.frames=0;this.metrics.cpuMs=0;return m}
 }

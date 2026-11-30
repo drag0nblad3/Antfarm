@@ -1,5 +1,5 @@
 import {hash,mix} from './render-math.mjs';
-const palette={lasius:[.15,.12,.095],harvester:[.64,.22,.12],pheidole:[.48,.25,.13],atta:[.47,.18,.10],rock:[.55,.35,.17],honeypot:[.73,.42,.14],fire:[.66,.20,.095],custom:[.33,.22,.13]};
+const palette={lasius:[.30,.23,.15],harvester:[.64,.22,.12],pheidole:[.48,.25,.13],atta:[.47,.18,.10],rock:[.55,.35,.17],honeypot:[.73,.42,.14],fire:[.66,.20,.095],custom:[.33,.22,.13]};
 const roles={forage:[.9,.72,.25],nurse:[.52,.78,.56],dig:[.81,.49,.25],clean:[.68,.55,.86],rest:[.55,.67,.79],queen:[.95,.78,.40],idle:[.65,.65,.60]};
 export function worldPosition(c,p){const [x,z,y]=c.xyz(p);return [x,y===0?-.26:-y-.23,z]}
 export function antColor(id){return palette[id]??palette.custom}
@@ -24,8 +24,9 @@ export function resourceInstances(c,out){
  const add=(x,y,z,sx,sy,sz,angle,color)=>out.push(x,y,z,sx,sy,sz,angle,...color);
  for(let z=0;z<c.d;z++)for(let x=0;x<c.w;x++){
   const r=hash(x,0,z);if(r>.18||c.soil[c.id(x,z,0)]||c.entrance===c.id(x,z,0))continue;
-  const h=.19+r*1.5;add(x,-.42+h*.55,z,.07,h,.07,r*12,[.23,.43,.12]);add(x+.13,-.28,z,.19,.045,.09,r*23,[.29,.49,.15]);
+  const h=.19+r*1.5;add(x,-.42+h*.55,z,.07,h,.07,r*12,[.23,.43,.12]);add(x+.13,-.28,z,.19,.045,.09,r*23,[.29,.49,.15]);if(r<.035)for(let i=0;i<3;i++)add(x+Math.cos(i*2.1)*.16,-.16+h*.25,z+Math.sin(i*2.1)*.16,.17,.045,.10,i*2.1,[.34,.56,.19]);
  }
+ for(let z=0;z<c.d;z++)for(let x=0;x<c.w;x++){const p=c.id(x,z,0),m=c.mound[p];if(m>0){const r=Math.min(.75,.16+Math.sqrt(m)*.08);add(x,-.43+r*.20,z,r,r*.30,r,.3,[.52,.36,.20])}}
  for(const f of c.food){if(f.amount<=.01&&!f.aphids)continue;const [x,z]=c.xyz(f.p),r=Math.min(.62,.17+Math.sqrt(f.amount)*.048);
   const color={sugar:[.91,.72,.24],protein:[.60,.26,.14],insects:[.35,.20,.12],aphids:[.40,.74,.19],seeds:[.74,.54,.30],leaves:[.23,.55,.13]}[f.type]??[.7,.6,.3];
   for(let i=0;i<3;i++)add(x+(i-1)*r*.60,-.32,z+Math.sin(i*2)*r*.4,r*.60,r*.35,f.type==='leaves'?r:r*.48,i*2,color);

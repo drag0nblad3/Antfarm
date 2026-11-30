@@ -13,15 +13,16 @@ const corners=[0,1,2,0,2,3];
 export function visibleSoil(c,x,z,y,cut,mode){
  if(x<0||x>=c.w||z<0||z>=c.d||y<0||y>=c.h)return false;
  if(y===0)return c.soil[c.id(x,z,y)]!==0;
- if(mode==='surface')return y===1;
+ if(mode==='surface')return y===1&&c.soil[c.id(x,z,y)]!==0;
  if(mode==='network')return y>0&&c.soil[c.id(x,z,y)]!==0;
  return z>=cut&&c.soil[c.id(x,z,y)]!==0;
 }
 export function buildChunk(c,cx,cz,cy,cut,mode){
- const verts=[];const face=(x,z,y,normal,points,color)=>{for(const i of corners){const q=points[i];verts.push(x+q[0],-y+q[1],z+q[2],...normal,...color)}};
+ const verts=[];const face=(x,z,y,normal,points,color)=>{for(const i of corners){const q=points[i];const xx=x+q[0],yy=-y+q[1],zz=z+q[2];const rugged=y>1&&mode!=='surface';const jitter=(axis)=>rugged?(hash(Math.round(xx*2)+axis*113,Math.round(yy*2),Math.round(zz*2))-.5)*.14:0;verts.push(xx+jitter(0),yy+jitter(1),zz+jitter(2),...normal,...color)}};
  for(let y=cy*CHUNK;y<Math.min(c.h,(cy+1)*CHUNK);y++)for(let z=cz*CHUNK;z<Math.min(c.d,(cz+1)*CHUNK);z++)for(let x=cx*CHUNK;x<Math.min(c.w,(cx+1)*CHUNK);x++){
   const n=c.soil[c.id(x,z,y)];
   if(y===0){
+   if(mode==='network')continue;
    if(!n&&c.soil[c.id(x,z,1)]){const v=hash(x,0,z),color=[.18+v*.07,.32+v*.10,.12+v*.045];face(x,z,0,F[2][0],F[2][1].map(q=>[q[0],-.5,q[2]]),color)}
    else if(n)for(const [normal,points] of F)face(x,z,0,normal,points,[.34,.35,.32]);
    continue;

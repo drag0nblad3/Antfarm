@@ -10,3 +10,19 @@ export function project(m,p){const [x,y,z]=p;return [m[0]*x+m[4]*y+m[8]*z+m[12],
 export const mix=(a,b,t)=>a+(b-a)*t;
 export const hash=(x,y,z)=>{let n=Math.imul(x+301,73856093)^Math.imul(y+719,19349663)^Math.imul(z+113,83492791);n=Math.imul(n^(n>>>13),1274126177);return (n>>>0)/4294967295};
 export function sphere(lat=6,lon=10){const a=[];const p=(i,j)=>{const t=Math.PI*i/lat,s=2*Math.PI*j/lon;return [Math.sin(t)*Math.cos(s),Math.cos(t),Math.sin(t)*Math.sin(s)]};for(let i=0;i<lat;i++)for(let j=0;j<lon;j++){const u=p(i,j),v=p(i+1,j),w=p(i+1,j+1),q=p(i,j+1);for(const x of [u,v,w,u,w,q])a.push(...x,...x)}return new Float32Array(a)}
+
+// Orthographic ray against the surface and exposed cut plane. Return exact lattice cell,
+// not a fabricated depth from a screen coordinate. Network mode is observation-only.
+export function planeCell(c,camera,px,py,mode,cut){
+ if(!camera||mode==='network')return null;
+ const {eye,right,up,direction,halfW,halfH}=camera;
+ const o=eye.map((v,i)=>v+right[i]*px*halfW+up[i]*py*halfH),hits=[];
+ const intersect=(axis,value)=>{if(Math.abs(direction[axis])<1e-6)return null;const t=(value-o[axis])/direction[axis];return t>=0?{t,p:o.map((v,i)=>v+direction[i]*t)}:null};
+ const s=intersect(1,-.5);
+ if(s){const x=Math.round(s.p[0]),z=Math.round(s.p[2]);if(x>=0&&x<c.w&&z>=0&&z<c.d)hits.push({t:s.t,cell:c.id(x,z,0)})}
+ if(mode==='cutaway'){
+  const q=intersect(2,cut-.5);
+  if(q){const x=Math.round(q.p[0]),y=Math.round(-q.p[1]);if(x>=0&&x<c.w&&y>=1&&y<c.h&&cut>=0&&cut<c.d)hits.push({t:q.t,cell:c.id(x,cut,y)})}
+ }
+ hits.sort((a,b)=>a.t-b.t);return hits[0]?.cell??null;
+}
