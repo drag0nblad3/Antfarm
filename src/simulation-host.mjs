@@ -1,4 +1,4 @@
-import {Colony,HABITAT_DEPTH} from './colony.mjs';
+import {Colony,LEGACY_DEPTH} from './colony.mjs';
 import {World} from './world.mjs';
 import {serializeColony,restoreColony,serializeWorld,restoreWorld} from './checkpoint.mjs';
 // The host is sole simulation authority. Render snapshots omit internal search state.
@@ -6,7 +6,7 @@ const fields=['soil','moisture','trail','proteinTrail','alarm','digScent','waste
 const antKeys=['id','p','prev','queen','nanitic','size','replete','task','foodGoal','returning','age','energy','water','experience','returnSignal','crop','protein','material','cargo','contamination','infection','injury','odor','template','thresholds','tandemRole','lastReason','recentPositions','taskHistory','stall','memory','route','carryingBrood','partner'];
 const pick=(obj,keys)=>Object.fromEntries(keys.map(k=>[k,obj[k]]));
 export class SimulationHost {
- constructor({depth=HABITAT_DEPTH}={}){this.depth=depth;this.sim=new Colony(42,{depth});this.world=null;this.fieldCache=new WeakMap()}
+ constructor({depth=LEGACY_DEPTH}={}){this.depth=depth;this.sim=new Colony(42,{depth});this.world=null;this.fieldCache=new WeakMap()}
  snapshot(requestedFields=fields,{delta=false,track=false}={}){
   const chosen=Array.isArray(requestedFields)?fields.filter(k=>requestedFields.includes(k)):fields;
   const common=new Map(),transfer=[];
