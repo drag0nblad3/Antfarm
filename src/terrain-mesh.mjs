@@ -24,7 +24,7 @@ export function buildChunk(c,cx,cz,cy,cut,mode,rounded=true){
   if(y===0){
    if(mode==='network'||mode==='overview')continue;
    if(!n&&c.soil[c.id(x,z,1)]){const v=hash(x,0,z),patch=hash(Math.floor(x/5),2,Math.floor(z/4)),arid=c.profile.settings.arid,color=arid?[.44+v*.07,.36+patch*.08,.19+v*.06]:[.17+v*.07,.27+patch*.16+v*.04,.105+v*.045];face(x,z,0,F[2][0],F[2][1].map(q=>[q[0],-.5,q[2]]),color)}
-   else if(n)for(const [normal,points] of F)face(x,z,0,normal,points,[.34,.35,.32]);
+   // Surface obstacles are rendered as instanced rounded rocks, retaining their original collision cells.
    continue;
   }
   if(!visibleSoil(c,x,z,y,cut,mode))continue;
