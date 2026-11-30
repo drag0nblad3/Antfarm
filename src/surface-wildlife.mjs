@@ -1,3 +1,4 @@
+import {interactionProfile,rememberDanger} from './contextual-interactions.mjs';
 // Small independent outdoor arthropods, with their own energy, position and
 // local decisions. No resource appears merely because an ant colony needs it.
 import {featureAt,shelterAt} from './surface-ecology.mjs';
@@ -8,9 +9,9 @@ const localIndex=new WeakMap();
 function localWildlife(c,p){let cache=localIndex.get(c.wildlife);if(!cache||cache.tick!==c.tick||cache.length!==c.wildlife.length){const map=new Map();for(const b of c.wildlife){let bucket=map.get(b.p);if(!bucket)map.set(b.p,bucket=[]);bucket.push(b)}cache={tick:c.tick,length:c.wildlife.length,map};localIndex.set(c.wildlife,cache)}return [p,...c.neighbors(p)].flatMap(q=>cache.map.get(q)??[])}
 const rand=(c,b,s=0)=>{let n=Math.imul(c.terrainSeed+31,73856093)^Math.imul(b.id+17,19349663)^Math.imul(c.tick+s+113,83492791);n=Math.imul(n^(n>>>13),1274126177);return (n>>>0)/4294967295};
 export function addWildlife(c,kind,p){if(!c.landscape||!Object.hasOwn(TYPES,kind)||!c.isSurface(p)||c.soil[p]||c.wildlife.length>=160)return false;
- const id=c.wildlife.reduce((n,b)=>Math.max(n,b.id+1),c.tick*256);c.wildlife.push({id,p,kind,age:0,energy:1,offspringCredit:0});return true}
+ const id=c.wildlife.reduce((n,b)=>Math.max(n,b.id+1),c.tick*256);c.wildlife.push({id,p,kind,age:0,energy:1,offspringCredit:0,health:1});return true}
 export function seedWildlife(c){if(!c.landscape)return;for(const f of c.features){if(c.wildlife.length>=28)break;if(f.kind==='log')addWildlife(c,'springtail',f.p);else if(f.kind==='plant'&&f.p%3===0)addWildlife(c,'cricket',f.p);if(f.kind==='log'&&f.p%2===0)addWildlife(c,'beetle',f.p);if(f.kind==='log'&&f.p%7===0)addWildlife(c,'spider',f.p)}}
-function carcass(c,b){const q=TYPES[b.kind].food;let f=c.food.find(f=>f.p===b.p&&f.type==='insects'&&!f.elevated);if(!f){f={p:b.p,type:'insects',amount:0,capacity:0,aphids:0};c.food.push(f)}f.amount+=q}
+function carcass(c,b,remaining=TYPES[b.kind].food){const q=remaining;if(q<=0)return;let f=c.food.find(f=>f.p===b.p&&f.type==='insects'&&!f.elevated);if(!f){f={p:b.p,type:'insects',amount:0,capacity:0,aphids:0};c.food.push(f)}f.amount+=q}
 // Habitat quality is local and independent of ant demand. Moist leaf litter
 // provides a small background diet even outside the handful of visible logs.
 export function dietQuality(c,b,p){
@@ -42,9 +43,37 @@ export function wildlifeStep(c,dt){
  for(let i=c.wildlife.length-1;i>=0;i--){const b=c.wildlife[i],t=TYPES[b.kind];b.age+=dt;const diet=dietQuality(c,b,b.p);b.energy=Math.max(0,Math.min(1,b.energy+dt*(diet*.09-.033-.04*floodAt(c,b.p))));const habitat=featureAt(c,b.p);
   if(habitat?.kind==='log'&&['springtail','beetle'].includes(b.kind))b.energy=Math.min(1,b.energy+dt*.12*(1-habitat.decay));
   if(habitat?.kind==='plant'&&['cricket','beetle'].includes(b.kind)){const q=Math.min(habitat.health,dt*.006);habitat.health-=q;b.energy=Math.min(1,b.energy+q*14)}
-  if(b.kind==='ladybird'){const aph=c.food.find(f=>f.p===b.p&&f.type==='aphids'&&!f.elevated&&f.aphids>0);if(aph){const eaten=Math.min(aph.aphids,dt*.8);aph.aphids-=eaten;aph.amount=Math.min(aph.amount,aph.aphids*1.5);b.energy=Math.min(1,b.energy+eaten*.2)}}
-  if(b.kind==='spider'&&(c.tick+b.id)%6===0){const a=ants.find(a=>c.isSurface(a.p)&&!(a.climbHeight>.4)&&a.injury<1&&c.dist(a.p,b.p)<=1);if(a&&rand(c,b,88)<.12*(1-shelterAt(c,a.p))){const owner=c.world?.ownerOf(a)??c;a.injury+=.18;owner.alarm[a.p]=Math.min(10,owner.alarm[a.p]+.7);owner.stats.attacks++;owner.observeInteraction?.('injured',a);b.energy=Math.min(1,b.energy+.10)}}
-  if(b.energy<=0||b.age>=t.life){carcass(c,b);c.wildlife.splice(i,1);c.stats.wildDeaths++;continue}
+  if(b.kind==='ladybird'){
+   const aph=c.food.find(f=>f.p===b.p&&f.type==='aphids'&&!f.elevated&&f.aphids>0);
+   if(aph){
+    const guards=ants.filter(a=>!a.queen&&c.isSurface(a.p)&&!(a.climbHeight>0)&&a.injury<1&&c.dist(a.p,b.p)<=1&&(c.world?.ownerOf(a)??c).profile.settings.aphids);
+    const defense=guards.reduce((n,a)=>n+a.size*(1-a.injury),0);
+    if(defense>0&&(c.tick+b.id)%6===0&&rand(c,b,46)<Math.min(.9,.2*defense)){
+     const guard=guards[0],owner=c.world?.ownerOf(guard)??c;
+     b.health=Math.max(0,(b.health??1)-.12*guard.size);owner.stats.aphidDefenses++;
+     owner.observeInteraction?.('aphidDefense',guard,{p:b.p});const safe=c.neighbors(b.p).filter(p=>c.isSurface(p)&&!c.soil[p]).sort((p,q)=>c.occ[p]-c.occ[q]||c.dist(q,guard.p)-c.dist(p,guard.p));
+     if(safe.length)b.p=safe[0];
+    }else{
+     const eaten=Math.min(aph.aphids,dt*.8/(1+defense*2));aph.aphids-=eaten;aph.amount=Math.min(aph.amount,aph.aphids*1.5);b.energy=Math.min(1,b.energy+eaten*.2);
+    }
+   }
+  }
+  if(b.kind==='spider'&&(c.tick+b.id)%6===0){
+   const nearby=ants.filter(a=>!a.queen&&c.isSurface(a.p)&&!(a.climbHeight>.4)&&a.injury<1&&c.dist(a.p,b.p)<=1);
+   const a=nearby[0];
+   if(a){
+    const owner=c.world?.ownerOf(a)??c,allies=nearby.filter(v=>(c.world?.ownerOf(v)??c)===owner);
+    const strength=allies.reduce((n,v)=>n+v.size*(1-v.injury),0),profile=interactionProfile(owner);
+    const response=strength*profile.defense;
+    if(response>2.6&&rand(c,b,89)<Math.min(.8,response*.12)){
+     b.health=Math.max(0,(b.health??1)-.10*response);owner.stats.predatorRepulses++;owner.alarm[a.p]=Math.min(10,owner.alarm[a.p]+.6);owner.observeInteraction?.('guard',a,{p:b.p});
+     const safe=c.neighbors(b.p).filter(p=>c.isSurface(p)&&!c.soil[p]).sort((p,q)=>c.occ[p]-c.occ[q]);if(safe.length)b.p=safe[0];
+    }else if(rand(c,b,88)<.12*(1-shelterAt(c,a.p))){
+     a.injury=Math.min(1,a.injury+.18);owner.alarm[a.p]=Math.min(10,owner.alarm[a.p]+.7);owner.stats.attacks++;owner.stats.wildPredatorAttacks++;rememberDanger(owner,a,b.p,'retreat',.9);owner.observeInteraction?.('injured',a);b.energy=Math.min(1,b.energy+.10);
+    }
+   }
+  }
+  if(b.energy<=0||b.age>=t.life||(b.health??1)<=0){carcass(c,b);c.wildlife.splice(i,1);c.stats.wildDeaths++;continue}
   if(b.age>2&&b.energy>.55&&diet>.25)b.offspringCredit=Math.min(1.5,(b.offspringCredit??0)+dt*diet*.24*seasonalGrowth(c));
   if((c.tick+b.id)%t.period!==0||rand(c,b)>(b.kind==='cricket'?.9-.55*day:.8))continue;
   const ns=c.neighbors(b.p).filter(p=>c.isSurface(p)&&!c.soil[p]);if(!ns.length)continue;if(diet>.45&&b.energy>.45&&rand(c,b,43)<.68)continue;
@@ -62,7 +91,21 @@ export function wildlifeStep(c,dt){
 }
 export function huntWildlife(c,a){
  if(!c.landscape||!c.isSurface(a.p)||a.climbHeight>0||a.returning||a.foodGoal!=='protein'||a.protein>.6)return false;
- const b=localWildlife(c,a.p).find(b=>b.kind!=='spider');if(!b||c.rand()>(b.kind==='springtail'?.5:b.kind==='beetle'?.12:.20)*Math.min(1.5,a.size))return false;
- const q=Math.min(1-a.protein,TYPES[b.kind].food);a.protein+=q;a.returning=true;a.memory=[...a.route,a.p];a.memoryFood='protein';a.trailStrength=c.landscape?.025+.72*q:.2+.55*q;c.stats.wildPreyCaught++;c.stats.harvestProtein+=q;c.wildlife.splice(c.wildlife.indexOf(b),1);localIndex.delete(c.wildlife);c.observeInteraction?.('harvest',a,{p:b.p,type:'insects'},q);return true
+ const profile=interactionProfile(c),b=localWildlife(c,a.p).find(b=>b.kind!=='spider'&&!(b.kind==='ladybird'&&profile.protect&&c.food.some(f=>f.type==='aphids'&&f.p===b.p&&f.aphids>0)));
+ if(!b)return false;
+ const near=[a.p,...c.neighbors(a.p)].flatMap(p=>c.buckets?.[p]??[]).filter(v=>v!==a&&!v.queen&&!v.returning&&!v.cargo&&!v.material&&v.foodGoal==='protein'&&!(v.climbHeight>0));
+ const allies=profile.groupHunt?near.reduce((n,v)=>n+v.size*(1-v.injury),0):0;
+ const base=b.kind==='springtail'?.5:b.kind==='beetle'?.12:.20;
+ c.stats.huntAttempts++;
+ if(c.rand()>Math.min(.9,base*profile.hunt*Math.min(1.5,a.size)*(1+.30*allies))){
+  if(profile.groupHunt&&b.kind!=='springtail'&&allies<1&&c.rand()<.18){c.alarm[a.p]=Math.min(10,c.alarm[a.p]+.2);c.stats.huntRecruitments++}
+  return false;
+ }
+ const available=TYPES[b.kind].food,q=Math.min(1-a.protein,available);
+ if(q<=0)return false;
+ a.protein+=q;a.returning=true;a.memory=[...a.route,a.p];a.memoryFood='protein';a.trailStrength=.025+.72*q;c.stats.wildPreyCaught++;c.stats.harvestProtein+=q;
+ if(allies>0)c.stats.groupHunts++;
+ c.wildlife.splice(c.wildlife.indexOf(b),1);localIndex.delete(c.wildlife);carcass(c,b,available-q);
+ c.observeInteraction?.('harvest',a,{p:b.p,type:'insects'},q);return true
 }
-export function validWildlife(c){const seen=new Set();return Array.isArray(c.wildlife)&&c.wildlife.length<=160&&(c.landscape||!c.wildlife.length)&&c.wildlife.every(b=>b&&Object.hasOwn(TYPES,b.kind)&&Number.isSafeInteger(b.id)&&b.id>=0&&!seen.has(b.id)&&!!seen.add(b.id)&&Number.isInteger(b.p)&&c.isSurface(b.p)&&!c.soil[b.p]&&Number.isFinite(b.age)&&b.age>=0&&Number.isFinite(b.energy)&&b.energy>=0&&b.energy<=1&&(b.offspringCredit==null||Number.isFinite(b.offspringCredit)&&b.offspringCredit>=0&&b.offspringCredit<=1.5))}
+export function validWildlife(c){const seen=new Set();return Array.isArray(c.wildlife)&&c.wildlife.length<=160&&(c.landscape||!c.wildlife.length)&&c.wildlife.every(b=>b&&Object.hasOwn(TYPES,b.kind)&&Number.isSafeInteger(b.id)&&b.id>=0&&!seen.has(b.id)&&!!seen.add(b.id)&&Number.isInteger(b.p)&&c.isSurface(b.p)&&!c.soil[b.p]&&(b.health==null||Number.isFinite(b.health)&&b.health>=0&&b.health<=1)&&Number.isFinite(b.age)&&b.age>=0&&Number.isFinite(b.energy)&&b.energy>=0&&b.energy<=1&&(b.offspringCredit==null||Number.isFinite(b.offspringCredit)&&b.offspringCredit>=0&&b.offspringCredit<=1.5))}
