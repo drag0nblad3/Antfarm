@@ -1,4 +1,4 @@
-import {encounterDecision,rememberDanger} from './contextual-interactions.mjs';
+import {encounterDecision,rememberDanger,interactionProfile} from './contextual-interactions.mjs';
 import {rememberRival,rivalMemoryWeight} from './rival-learning.mjs';
 import {layersValid} from './layer-occupancy.mjs';
 import {support} from './landscape-networks.mjs';
@@ -42,7 +42,7 @@ export class World {
  removeAgent(a){const c=this.ownerOf(a);if(c)this.counts[this.colonyIndex(c)][a.p]--;this.cells.get(a.p)?.delete(a);this.owners.delete(a)}
  moveAgent(a,from,to){const counts=this.counts[this.colonyIndex(this.ownerOf(a))];counts[from]--;counts[to]++;this.cells.get(from)?.delete(a);let bucket=this.cells.get(to);if(!bucket)this.cells.set(to,bucket=new Set());bucket.add(a)}
  rivals(c,p){const out=[];if(!this.foreignNearby(c,p))return out;for(const i of [p,...c.neighbors(p)])for(const b of this.cells.get(i)??[])if(this.ownerOf(b)!==c&&b.injury<1)out.push(b);return out}
- rivalWeight(a,p,c){const memory=rivalMemoryWeight(c,a,p);if(!this.foreignNearby(c,p))return memory;let count=0;for(const i of [p,...c.neighbors(p)])for(const b of this.cells.get(i)??[])if(this.ownerOf(b)!==c&&b.injury<1)count+=threat(a,b);if(!count)return memory;return memory*(a.size>1.35?1/(1+count*.12/c.profile.settings.aggression):1/(1+count*.65/c.profile.settings.aggression))}
+ rivalWeight(a,p,c){const memory=rivalMemoryWeight(c,a,p);if(!this.foreignNearby(c,p))return memory;let count=0;for(const i of [p,...c.neighbors(p)])for(const b of this.cells.get(i)??[])if(this.ownerOf(b)!==c&&b.injury<1)count+=threat(a,b);if(!count)return memory;const caution=c.landscape?interactionProfile(c).avoid*(a.returning?1.3:1)*(1+a.injury):1;return memory*(a.size>1.35?1/(1+count*.12*caution/c.profile.settings.aggression):1/(1+count*.65*caution/c.profile.settings.aggression))}
  encounter(a,c){
  if(!c.landscape)return this.legacyEncounter(a,c);
  if(a.queen||a.injury>=1||!this.foreignNearby(c,a.p))return;
