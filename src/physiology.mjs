@@ -1,13 +1,15 @@
+import {shelterAt} from './surface-ecology.mjs';
 // Normalized water and experience budgets, local feedback only. Coefficients are hypotheses.
 const tasks=['forage','nurse','dig','clean','rest'];
 export function initPhysiology(a){a.water=.85;a.experience=[0,0,0,0,0];a.returnPulse=-100;a.returnOutcome=0;a.recentPositions=[];a.taskHistory=[];a.stall=0}
 export function waterFromFood(c,a,amount,kind){const q=Math.max(0,Math.min(1-a.water,amount));a.water+=q;c.stats[kind==='metabolic'?'waterMetabolic':'waterFood']+=q;return q}
 export function waterStep(c,a,temp,dt){
  const surface=c.isSurface(a.p),wet=c.moisture[a.p],arid=c.profile.settings.arid;
- const loss=Math.min(a.water,dt*(surface?.035+Math.max(0,.45-wet)*.20+Math.max(0,temp-24)*.006:.013+Math.max(0,.22-wet)*.05)*(arid?.65:1)*(a.task==='rest'?.65:1));
+ const sheltered=surface&&!(a.climbHeight>0)?shelterAt(c,a.p):0;
+ const loss=Math.min(a.water,dt*(1-.4*sheltered)*(surface?.035+Math.max(0,.45-wet)*.20+Math.max(0,temp-24)*.006:.013+Math.max(0,.22-wet)*.05)*(arid?.65:1)*(a.task==='rest'?.65:1));
  a.water-=loss;c.stats.waterLost+=loss;
  // Moisture is an environmental availability field, not a volumetric water model.
- const q=Math.min(1-a.water,dt*Math.max(0,wet-.15)*.32,wet*.02);
+ const q=a.climbHeight>0?0:Math.min(1-a.water,dt*Math.max(0,wet-.15)*.32,wet*.02);
  if(q>0){a.water+=q;c.moisture[a.p]=Math.max(0,wet-q*.02);c.stats.waterDrunk+=q}
  if(a.water<.25)a.energy-=dt*(.25-a.water)*.25;
 }
