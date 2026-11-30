@@ -25,7 +25,7 @@ export function wildlifeStep(c,dt){
  if(c.tick%360===0&&c.wildlife.length<80)for(const b of [...c.wildlife])if(b.energy>.7&&b.age>2&&shelterAt(c,b.p)>.2&&rand(c,b,33)<.12){if(addWildlife(c,b.kind,b.p))b.energy-=.22}
 }
 export function huntWildlife(c,a){
- if(!c.landscape||a.climbHeight>0||a.returning||a.foodGoal!=='protein'||a.protein>.6)return false;
+ if(!c.landscape||!c.isSurface(a.p)||a.climbHeight>0||a.returning||a.foodGoal!=='protein'||a.protein>.6)return false;
  const b=c.wildlife.find(b=>c.dist(a.p,b.p)<=1);if(!b||c.rand()>(b.kind==='springtail'?.5:b.kind==='beetle'?.12:.20)*Math.min(1.5,a.size))return false;
  const q=Math.min(1-a.protein,TYPES[b.kind].food);a.protein+=q;a.returning=true;a.memory=[...a.route,a.p];a.memoryFood='protein';a.trailStrength=.2+.55*q;c.stats.wildPreyCaught++;c.stats.harvestProtein+=q;c.wildlife.splice(c.wildlife.indexOf(b),1);c.observeInteraction?.('harvest',a,{p:b.p,type:'insects'},q);return true
 }
