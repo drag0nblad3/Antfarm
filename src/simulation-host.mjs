@@ -12,7 +12,7 @@ export class SimulationHost {
   const common=new Map(),transfer=[];
   const copy=source=>{if(!common.has(source)){const value=source.slice();common.set(source,value);transfer.push(value.buffer)}return common.get(source)};
   const colonies=(this.world?.colonies??[this.sim]).map(c=>({
-   ...pick(c,['w','d','h','n','seed','tick','bioMinutes','temperature','scenario','profile','genome','cap','entrance','queenCell','nestX','idBase','foundingWorkers','foundingAid','foundingRemaining','food','predators','brood','gardens','granaries','events']),
+   ...pick(c,['w','d','h','n','seed','tick','bioMinutes','temperature','rain','scenario','profile','genome','cap','entrance','queenCell','nestX','idBase','foundingWorkers','foundingAid','foundingRemaining','food','predators','brood','gardens','granaries','events']),
    ants:c.ants.map(a=>pick(a,antKeys)),summary:c.metrics(),
    ...Object.fromEntries(chosen.map(k=>[k,copy(c[k])]))
   }));

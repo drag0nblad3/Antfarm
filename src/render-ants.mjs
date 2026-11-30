@@ -1,21 +1,25 @@
 import {hash,mix} from './render-math.mjs';
 const palette={lasius:[.30,.23,.15],harvester:[.64,.22,.12],pheidole:[.48,.25,.13],atta:[.47,.18,.10],rock:[.55,.35,.17],honeypot:[.73,.42,.14],fire:[.66,.20,.095],custom:[.33,.22,.13]};
+// Visual proportions are stylized species cues, not taxonomic measurements.
+const shapes={lasius:[1,.96,1],harvester:[1.05,1.12,1.12],pheidole:[.88,1.30,.96],atta:[.92,1.24,1.05],rock:[.82,.88,.95],honeypot:[1.18,.90,1.17],fire:[.94,1.06,1.12],custom:[1,1,1]};
 const roles={forage:[.9,.72,.25],nurse:[.52,.78,.56],dig:[.81,.49,.25],clean:[.68,.55,.86],rest:[.55,.67,.79],queen:[.95,.78,.40],idle:[.65,.65,.60]};
 export function worldPosition(c,p){const [x,z,y]=c.xyz(p);return [x,y===0?-.26:-y-.23,z]}
 export function antColor(id){return palette[id]??palette.custom}
 export function antInstances(out,a,position,species,time,quality,selected,taskColors=false){
  const [x,y,z]=position.pos,angle=position.angle,s=(a.queen?1.25:a.size)*.40,base=taskColors?(roles[a.task]??roles.idle):antColor(species);
+ const [abdomen,head,length]=shapes[species]??shapes.custom;
  const tint=base.map((v,i)=>mix(v,[.75,.30,.24][i],Math.min(.48,a.infection*.48)));
- const body=(lx,ly,lz,sx,sy,sz,yaw=0,color=tint)=>{const co=Math.cos(angle),si=Math.sin(angle);out.push(x+(lx*co-lz*si)*s,y+ly*s,z+(lx*si+lz*co)*s,sx*s,sy*s,sz*s,angle+yaw,...color)};
- body(-.72,0,0,a.replete?1.02:a.queen?.86:.56,a.replete?.72:.39,a.replete?.68:.40,0,a.replete?[.83,.55,.16]:tint);
- body(0,0,0,.39,.30,.29);body(.56,.03,0,a.size>1.4&&!a.queen?.53:.39,.34,.35);
+ const body=(lx,ly,lz,sx,sy,sz,yaw=0,color=tint)=>{const co=Math.cos(angle),si=Math.sin(angle);out.push(x+(lx*length*co-lz*si)*s,y+ly*s,z+(lx*length*si+lz*co)*s,sx*s,sy*s,sz*s,angle+yaw,...color)};
+ body(-.72,0,0,a.replete?1.02:a.queen?.86:.56*abdomen,a.replete?.72:.39,a.replete?.68:.40,0,a.replete?[.83,.55,.16]:tint);
+ body(0,0,0,.39,.30,.29);body(.56,.03,0,a.size>1.4&&!a.queen?.53*head:.39*head,.34,.35*head);
  if(quality!=='low'||selected){
   const gait=position.moving?Math.sin(time*.018+a.id*1.7):0;
   for(let i=0;i<3;i++)for(const side of [-1,1]){
    const f=(i-1)*.40,phase=gait*(i%2?1:-1)*side;
    body(f+phase*.10,-.14,side*.45,.07,.085,.50,side*(.38-i*.36+phase*.38),tint.map(v=>v*.72));
   }
-  for(const side of [-1,1])body(.99,.06,side*.31,.06,.07,.40,side*(.95+.13*Math.sin(time*.006+a.id)),tint.map(v=>v*.75));
+  for(const side of [-1,1]){body(.99,.06,side*.31,.06,.07,.40,side*(.95+.13*Math.sin(time*.006+a.id)),tint.map(v=>v*.75));if(quality==='high'){body(.94,-.045,side*.17,.18,.065,.065,side*.48,tint.map(v=>v*.65));if(species==='atta')body(-.10,.32,side*.17,.075,.18,.075,0,tint.map(v=>v*.8))}}
+  if(quality==='high')body(-.35,-.025,0,.11,.15,.16);
  }
  if(a.material||a.cargo)body(1.04,.18,0,.36,.26,.32,.2,a.material?.type==='leaves'?[.24,.62,.12]:a.material?.type==='fungus'?[.78,.87,.64]:a.cargo==='infectedWaste'?[.58,.39,.64]:[.72,.48,.21]);
  if(selected)body(0,-.29,0,1.4,.045,.78,0,[.19,.85,.88]);

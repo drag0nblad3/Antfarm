@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {mkdir} from 'node:fs/promises';
 import {chromium} from 'playwright';
-const browser=await chromium.launch({headless:true});
+const browser=await chromium.launch({headless:true,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 await mkdir('validation-artifacts',{recursive:true});
 const results=[];
 try{
@@ -12,7 +12,7 @@ try{
   await page.waitForFunction(()=>document.querySelector('#perf')?.textContent.includes('seed'));
   await page.waitForFunction(()=>document.querySelector('#perf').textContent.includes('Worker ·'));
   await page.locator('#step').click();
-  const webgl=await page.locator('#view3d').isEnabled();if(webgl){await page.waitForFunction(()=>document.querySelector('#sceneStatus').textContent.includes('FPS'));await page.locator('#sceneMode').selectOption('network');await page.locator('#zoomIn').click();await page.locator('#sceneMode').selectOption('cutaway');await page.locator('#sceneCut').fill('5');await page.locator('#taskColors').check();await page.locator('#resetCamera').click();await page.screenshot({path:'validation-artifacts/renderer-'+width+'x'+height+'.png',fullPage:true})}
+  const webgl=await page.locator('#view3d').isEnabled();assert.ok(webgl,'Software WebGL initialization must succeed in CI');if(webgl){await page.waitForFunction(()=>document.querySelector('#sceneStatus').textContent.includes('FPS'));await page.locator('#sceneMode').selectOption('network');await page.locator('#zoomIn').click();await page.locator('#sceneMode').selectOption('cutaway');await page.locator('#sceneCut').fill('5');await page.locator('#taskColors').check();await page.locator('#resetCamera').click();await page.screenshot({path:'validation-artifacts/renderer-'+width+'x'+height+'.png',fullPage:true})}
   await page.locator('#view2d').click();
   await page.locator('#tool').selectOption('sugar');
   await page.locator('#surface').click({position:{x:8,y:8}});
