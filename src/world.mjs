@@ -21,7 +21,7 @@ export class World {
   // The same seeded soil is used outside the excavated founding nests.
   for(let p=0;p<a.n;p++)if(b.soil[p]===0){if(a.soil[p]!==0)a.moisture[p]=b.moisture[p];a.soil[p]=0}
   for(const f of b.food)if(!a.food.some(g=>g.p===f.p&&g.type===f.type))a.food.push(f);
-  const entrances=new Set([a.entrance,b.entrance]),features=new Map();for(const f of [...a.features,...b.features])if(!entrances.has(f.p)&&!a.soil[f.p]&&(!features.has(f.p)||f.kind==='plant'))features.set(f.p,f);a.features=[...features.values()].sort((x,y)=>x.p-y.p);a.wildlife=[...a.wildlife,...b.wildlife].filter(v=>!a.soil[v.p]).slice(0,160).map((v,id)=>({...v,id}));for(const f of a.food)if(f.elevated&&!support(featureAt(a,f.p)))delete f.elevated;
+  const entrances=new Set([a.entrance,b.entrance]),features=new Map();for(const f of [...a.features,...b.features])if(!entrances.has(f.p)&&!a.soil[f.p]&&(!features.has(f.p)||f.kind==='plant'))features.set(f.p,f);a.features=[...features.values()].sort((x,y)=>x.p-y.p);a.wildlife=[...a.wildlife,...b.wildlife].filter(v=>!a.soil[v.p]).slice(0,160).map((v,id)=>({...v,id}));for(const f of a.food)if(f.elevated&&!support(featureAt(a,f.p)))delete f.elevated;for(const v of a.wildlife)if(v.elevated&&!support(featureAt(a,v.p)))delete v.elevated;
   // Climate is a world setting, not a property of the most tropical colony.
   a.temperature=options.temperature??24;
   this.attach();
