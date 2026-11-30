@@ -1,4 +1,4 @@
-import {Colony} from './colony.mjs';
+import {Colony,HABITAT_DEPTH} from './colony.mjs';
 import {World} from './world.mjs';
 import {serializeColony,restoreColony,serializeWorld,restoreWorld} from './checkpoint.mjs';
 // The host is sole simulation authority. Render snapshots omit internal search state.
@@ -6,7 +6,7 @@ const fields=['soil','moisture','trail','proteinTrail','alarm','digScent','waste
 const antKeys=['id','p','prev','queen','nanitic','size','replete','task','foodGoal','returning','age','energy','water','experience','returnSignal','crop','protein','material','cargo','contamination','infection','injury','odor','template','thresholds','tandemRole','lastReason','recentPositions','taskHistory','stall','memory','route','carryingBrood','partner'];
 const pick=(obj,keys)=>Object.fromEntries(keys.map(k=>[k,obj[k]]));
 export class SimulationHost {
- constructor(){this.sim=new Colony(42);this.world=null;this.fieldCache=new WeakMap()}
+ constructor({depth=HABITAT_DEPTH}={}){this.depth=depth;this.sim=new Colony(42,{depth});this.world=null;this.fieldCache=new WeakMap()}
  snapshot(requestedFields=fields,{delta=false,track=false}={}){
   const chosen=Array.isArray(requestedFields)?fields.filter(k=>requestedFields.includes(k)):fields;
   const common=new Map(),transfer=[];
@@ -36,8 +36,8 @@ export class SimulationHost {
     result.steps=steps;if(msg.observeInteractions===true)result.interactions=interactions;if(msg.observeMotion===true)result.moves=moves;break;
    }
    case 'new':{
-    if(msg.shared){const w=new World(msg.seed,{scenario:msg.config.scenario,cap:msg.config.cap,foundingWorkers:msg.config.foundingWorkers,foundingAid:msg.config.foundingAid,colonies:[msg.config,{species:msg.rival}]});this.world=w;this.sim=w.colonies[0]}
-    else {const c=new Colony(msg.seed,msg.config);this.sim=c;this.world=null}
+    if(msg.shared){const w=new World(msg.seed,{depth:msg.config.depth??this.depth,scenario:msg.config.scenario,cap:msg.config.cap,foundingWorkers:msg.config.foundingWorkers,foundingAid:msg.config.foundingAid,colonies:[msg.config,{species:msg.rival}]});this.world=w;this.sim=w.colonies[0]}
+    else {const c=new Colony(msg.seed,{depth:this.depth,...msg.config});this.sim=c;this.world=null}
     result.active=0;break;
    }
    case 'add':result.ok=(this.world??this.sim).add(...msg.args);break;
@@ -70,6 +70,6 @@ export function renderView(state){
 // A 3D advance may omit fields irrelevant to the visible view. Full snapshots are returned
 // on initialization, new/load, interventions and explicit observation.
 export function mergeRenderState(previous,state){
- if(!previous||previous.shared!==state.shared||previous.colonies.length!==state.colonies.length)return state;
+ if(!previous||previous.shared!==state.shared||previous.colonies.length!==state.colonies.length||previous.colonies.some((c,i)=>c.d!==state.colonies[i].d))return state;
  return {...state,colonies:state.colonies.map((c,i)=>({...previous.colonies[i],...c}))};
 }
