@@ -1,6 +1,6 @@
 // Authoritative outdoor microhabitats. State is shared by rival colonies;
 // generation is independent of agent RNG and of renderer quality.
-import {support,canopyNeighbors,canopyPath,seasonalGrowth,rootStrength} from './landscape-networks.mjs';
+import {support,canopyPath,seasonalGrowth} from './landscape-networks.mjs';
 import {addRunoff,floodAt} from './surface-hydrology.mjs';
 import {groundElevation} from './surface-relief.mjs';
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
