@@ -2,7 +2,7 @@
 // Immutable topology shared across worlds. Transient work buffers stay outside snapshots.
 const topology=new Map(),scratch=new WeakMap();
 function buffer(c){let v=scratch.get(c);if(!v){v=new Float32Array(c.n);scratch.set(c,v)}else v.fill(0);return v}
-import {canCross,rootStrength,surfaceActivity,support} from './landscape-networks.mjs';
+import {canCross,canopyPath,rootStrength,surfaceActivity,support} from './landscape-networks.mjs';
 import {addRunoff,floodAt,runoffStep,validRunoff} from './surface-hydrology.mjs';
 import {seedWildlife,addWildlife,wildlifeStep,huntWildlife,validWildlife} from './surface-wildlife.mjs';
 import {seedFeatures,addFeature,removeFeature,featureAt,shelterAt,habitatWeight,drinkPool,foodAccessible,climbStep,ecologyStep,validateEcology} from './surface-ecology.mjs';
@@ -92,8 +92,8 @@ export class Colony {
       if(a.climbHeight>0){a.returning=true;a.trailStrength=0;return}
        if(a.trip>(this.landscape?Math.round(85+95*(a.experience?.[0]??0)):180)||(this.landscape&&nestDistanceM(this,a.p)>this.rangeM*(.75+.25*(a.experience?.[0]??0)))||(traits.arid&&a.water<.18)||(a.energy<.08&&a.foodGoal==='protein')||this.alarm[a.p]>.8){a.trailStrength=0;a.returning=true;return}
       if(a.p===this.entrance){a.route=[];a.memoryIndex=0}
-      const old=a.p;const remembered=a.memory[a.memoryIndex];if(remembered===a.p)a.memoryIndex++;const next=traits.memory&&a.memoryFood===a.foodGoal?a.memory[a.memoryIndex]:null;const scent=this.nearbyFood(a.p,4).filter(f=>f.amount>.1&&this.foodMatches(a,f)).sort((f,g)=>this.foodPreference(a,g)-this.foodPreference(a,f)||this.dist(a.p,f.p)-this.dist(a.p,g.p))[0];const target=scent?.p??(next!=null&&this.dist(next,a.p)<=2&&this.rand()<.7?next:null);
-      if(!(scent?.elevated&&this.dist(a.p,scent.p)===1&&this.move(a,scent.p)))this.walk(a,target,true);if(a.p!==old){const k=a.route.lastIndexOf(a.p);if(k>=0)a.route.length=k;else a.route.push(old);if(a.route.length>220)a.route.shift()}return
+      const old=a.p;const remembered=a.memory[a.memoryIndex];if(remembered===a.p)a.memoryIndex++;const next=traits.memory&&a.memoryFood===a.foodGoal?a.memory[a.memoryIndex]:null;const scent=this.nearbyFood(a.p,4).filter(f=>f.amount>.1&&this.foodMatches(a,f)).sort((f,g)=>this.foodPreference(a,g)-this.foodPreference(a,f)||this.dist(a.p,f.p)-this.dist(a.p,g.p))[0];const stem=scent?.elevated&&featureAt(this,scent.p)?.kind==='branch'?canopyPath(this,scent.p,p=>featureAt(this,p),p=>featureAt(this,p)?.kind==='plant',4)?.at(-1):null;const target=stem??scent?.p??(next!=null&&this.dist(next,a.p)<=2&&this.rand()<.7?next:null);
+      if(!(scent?.elevated&&target!=null&&this.dist(a.p,target)===1&&this.move(a,target)))this.walk(a,target,true);if(a.p!==old){const k=a.route.lastIndexOf(a.p);if(k>=0)a.route.length=k;else a.route.push(old);if(a.route.length>220)a.route.shift()}return
     }
     if(this.tick>=a.decision){const hungry=(a.energy<.55||a.crop<.15)&&(!a.replete||a.energy<.25);if(hungry){a.task='forage';a.foodGoal='sugar';a.decision=this.tick+25;}else if(a.protein>.06&&broodNear.some(b=>b.stage==='larva'&&b.nutrition<.9)){a.task='nurse';a.decision=this.tick+25;}else{this.chooseTask(a,near,broodNear);if(a.task==='forage'){const need=broodNear.reduce((n,b)=>n+(b.stage==='larva'?1-b.nutrition:0),0);a.foodGoal=!traits.fungus&&a.protein<.2&&a.energy>.6&&this.rand()<Math.min(.5,.13+need*.12)?'protein':'sugar';}}}
     if(traits.hygiene&&a.infection>.55&&!a.cargo&&!a.material&&a.carryingBrood==null&&!this.isSurface(a.p)&&a.task!=='forage'&&a.crop>.18){a.task='clean';this.stats.isolatingTicks++;const sites=this.neighbors(a.p).filter(p=>!this.soil[p]&&!this.isSurface(p)&&this.occ[p]<3);const risk=p=>this.localBroodCount(p)*.4+this.occ[p]*.3+Math.max(0,4-this.dist(p,this.queenCell))*.15;sites.sort((p,q)=>risk(p)-risk(q));if(sites.length&&risk(sites[0])<risk(a.p)){this.move(a,sites[0]);return}}
