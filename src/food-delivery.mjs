@@ -22,12 +22,13 @@ export function deliveryStep(c,a,near){
  const d=a.delivery,loaded=a.crop>.24||a.protein>.12,elapsed=c.tick-d.entered;
  const hungry=near.filter(b=>b.crop/c.cropMax(b)<.45||b.energy<.5||a.protein>.15&&b.protein<.15);
  const queen=near.find(b=>b.queen);
- if(loaded&&elapsed<180){
+ const hasDonatable=a.crop>.22||a.protein>.18;
+ if(loaded&&elapsed<(d.shared>.18?60:120)){
   // Stop near actual recipients long enough for contact transfer. Loaded
   // returners deeper in the nest are not all required to crowd the queen.
-  if((hungry.length||queen&&queen.crop<.65)&&c.rand()<.65)return true;
-  if(queen&&c.rand()<.7)return true;
-  if(c.dist(a.p,c.entrance)>3&&d.shared>.18&&a.crop<.42&&a.protein<.15){finishDelivery(c,a);a.returning=false;a.task='idle';a.trip=0;a.decision=c.tick;return true}
+  if(hasDonatable&&(hungry.length||queen&&queen.crop<.45)&&c.rand()<.42)return true;
+  if(queen&&queen.crop<.35&&hasDonatable&&c.rand()<.45)return true;
+  if(c.dist(a.p,c.entrance)>3&&d.shared>.12&&a.crop<.42&&a.protein<.15){finishDelivery(c,a);a.returning=false;a.task='idle';a.trip=0;a.decision=c.tick;return true}
   if(!followTunnel(c,a,c.queenCell))c.walk(a,c.queenCell,false,true);
   return true;
  }
