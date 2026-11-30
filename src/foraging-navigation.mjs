@@ -12,21 +12,58 @@ export function localPath(c,start,goal,{radius=8,limit=128,surface=c.isSurface(s
  }
  return null;
 }
+// Plans live on the individual, and are checkpointed. Consume one step at a
+// time, rechecking local obstacles; failed searches have a short cooldown.
+function usable(c,a,plan,kind,target){
+ if(!plan||plan.kind!==kind||plan.target!==target||plan.expires<c.tick||!plan.path.length)return false;
+ const q=plan.path[0];return c.dist(a.p,q)===1&&!c.soil[q]&&canEnterLayer(c,q)&&(!c.isSurface(q)||floodAt(c,q)<1.8)
+}
+export function consumeNavigation(c,a,kind,target){
+ const plan=a.navPlan;if(!usable(c,a,plan,kind,target)){if(plan?.kind===kind)delete a.navPlan;return null}
+ const step=plan.path[0];
+ if(!c.move(a,step)){delete a.navPlan;return null}
+ plan.path.shift();
+ if(!plan.path.length){
+  if(kind==='return'){const idx=a.route.lastIndexOf(a.p);if(idx>=0)a.route.length=idx;else if(a.p===c.entrance)a.route=[];c.stats.routeRecoveries++}
+  else c.stats.nestDetours++;
+  delete a.navPlan;
+ }
+ return step;
+}
 export function knownReturnDetour(c,a){
- // Recover the nearest reachable section of the worker's own breadcrumbs.
- const indices=new Map();for(let i=Math.max(0,a.route.length-32);i<a.route.length;i++)if(a.route[i]!==a.p)indices.set(a.route[i],i);
- if(!indices.size&&c.dist(a.p,c.entrance)>7)return null;
+ const indices=new Map(),distance=c.dist(a.p,c.entrance);
+ // Favor forward progress, not the immediately abandoned breadcrumb.
+ for(let i=Math.max(0,a.route.length-32);i<a.route.length;i++){const p=a.route[i];if(p!==a.p&&c.isSurface(p)&&c.dist(p,c.entrance)<distance)indices.set(p,i)}
+ if(!indices.size&&distance>7)return null;
  const path=localPath(c,a.p,p=>indices.has(p)||p===c.entrance,{radius:7,limit:96,surface:true});
  if(!path||path.length<2)return null;
- return {step:path[1],destination:path.at(-1),index:indices.get(path.at(-1))??-1};
+ return {step:path[1],path:path.slice(1),destination:path.at(-1),index:indices.get(path.at(-1))??-1};
+}
+export function returnDetourStep(c,a){
+ const target=c.entrance;
+ if(consumeNavigation(c,a,'return',target)!=null)return true;
+ if((a.returnRetry??0)>c.tick)return false;
+ a.returnRetry=c.tick+5; c.stats.returnSearches++;
+ const d=knownReturnDetour(c,a);if(!d)return false;
+ a.navPlan={kind:'return',target,path:d.path,expires:c.tick+12};return consumeNavigation(c,a,'return',target)!=null
 }
 export function nestApproach(c,a,target){
  if(c.isSurface(a.p)||c.isSurface(target)&&target!==c.entrance)return null;
  const d=c.dist(a.p,target);if(d<2)return null;
- // A small local search around obstacles or congestion; do not pre-plan a
- // perfect global route. Only the first adjacent step is ever executed.
  const path=localPath(c,a.p,p=>c.dist(p,target)<=1,{radius:Math.min(12,d+3),limit:160,surface:false,allowEntrance:target===c.entrance});
- return path?.[1]??null;
+ return path?.slice(1)??null;
+}
+export function nestDetourStep(c,a,target){
+ if(consumeNavigation(c,a,'nest',target)!=null)return true;
+ if(a.stall<3||(a.nestRetry??0)>c.tick)return false;
+ a.nestRetry=c.tick+8;c.stats.nestSearches++;
+ const path=nestApproach(c,a,target);if(!path?.length)return false;
+ a.navPlan={kind:'nest',target,path,expires:c.tick+20};return consumeNavigation(c,a,'nest',target)!=null
+}
+export function validNavigation(c,a){
+ for(const k of ['returnRetry','nestRetry'])if(a[k]!=null&&(!Number.isSafeInteger(a[k])||a[k]<0||a[k]>c.tick+20))return false;
+ const v=a.navPlan;if(v==null)return true;
+ return ['return','nest'].includes(v.kind)&&Number.isInteger(v.target)&&v.target>=0&&v.target<c.n&&Number.isSafeInteger(v.expires)&&v.expires>=0&&v.expires<=c.tick+20&&Array.isArray(v.path)&&v.path.length>0&&v.path.length<=12&&v.path.every((p,i)=>Number.isInteger(p)&&p>=0&&p<c.n&&(i===0||c.dist(v.path[i-1],p)===1))
 }
 export function recipientNeed(c,a,b){
  const shortage=Math.max(0,.72-b.crop/c.cropMax(b)),energy=Math.max(0,.65-b.energy);
