@@ -8,7 +8,7 @@ import {addRunoff,runoffStep,floodAt} from '../src/surface-hydrology.mjs';
 import {addWildlife,wildlifeStep,huntWildlife} from '../src/surface-wildlife.mjs';
 import {serializeColony,restoreColony,serializeWorld,restoreWorld} from '../src/checkpoint.mjs';
 function vacant(c,p){return !c.soil[p]&&!c.occ[p]&&!featureAt(c,p)&&!c.protectedCell(p)&&!c.food.some(f=>f.p===p)}
-function pair(c){for(let z=2;z<c.d-2;z++)for(let x=2;x<c.w-2;x++){const p=c.id(x,z,0),q=c.id(x+1,z,0);if(vacant(c,p)&&vacant(c,q))return [p,q]}throw Error('No free pair')}
+function pair(c){for(let z=2;z<c.d-2;z++)for(let x=2;x<c.w-2;x++){const p=c.id(x,z,0),q=c.id(x+1,z,0);if(vacant(c,p)&&vacant(c,q)&&c.neighbors(q).every(k=>!featureAt(c,k)))return [p,q]}throw Error('No free pair')}
 test('connected branch resource requires ascent, crossing, harvesting and return to stem',()=>{
  const c=new Colony(42,{landscape:true,depth:33}),[p,q]=pair(c),a=c.ants[1];
  assert.ok(addFeature(c,'plant',p,20));assert.ok(addFeature(c,'branch',q,20));assert.ok(canopyNeighbors(c,p,k=>featureAt(c,k)).includes(q));
@@ -19,7 +19,7 @@ test('connected branch resource requires ascent, crossing, harvesting and return
  assert.equal(a.p,p);assert.equal(a.climbHeight,0);assert.equal(c.stats.canopyCrossings,2);assert.equal(c.invariant(),true);
 });
 test('root resistance follows nearby live plants and seasonal/daily activity is bounded',()=>{
- const c=new Colony(42,{landscape:true,depth:33}),[p]=pair(c),[x,z]=c.xyz(p);addFeature(c,'plant',p,20);
+ const c=new Colony(42,{landscape:true,depth:33}),[p]=pair(c),[x,z]=c.xyz(p);assert.ok(addFeature(c,'plant',p,20));
  assert.ok(rootStrength(c,c.id(x,z,1),k=>featureAt(c,k))>0);assert.equal(rootStrength(c,c.id(x,z,8),k=>featureAt(c,k)),0);
  c.tick=0;assert.equal(daylight(c),0);const night=surfaceActivity(c,{}),winter=seasonalGrowth(c);c.tick=180;assert.ok(daylight(c)>.99);assert.ok(surfaceActivity(c,{})>night);c.tick=170*360;assert.ok(seasonalGrowth(c)>winter);
 });
