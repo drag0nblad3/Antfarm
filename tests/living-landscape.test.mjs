@@ -11,7 +11,7 @@ function vacant(c,p){return !c.soil[p]&&!c.occ[p]&&!featureAt(c,p)&&!c.protected
 function pair(c){for(let z=2;z<c.d-2;z++)for(let x=2;x<c.w-2;x++){const p=c.id(x,z,0),q=c.id(x+1,z,0);if(vacant(c,p)&&vacant(c,q)&&c.neighbors(q).every(k=>!featureAt(c,k)))return [p,q]}throw Error('No free pair')}
 test('connected branch resource requires ascent, crossing, harvesting and return to stem',()=>{
  const c=new Colony(42,{landscape:true,depth:33}),[p,q]=pair(c),a=c.ants[1];
- assert.ok(addFeature(c,'plant',p,20));assert.ok(addFeature(c,'branch',q,20));assert.ok(canopyNeighbors(c,p,k=>featureAt(c,k)).includes(q));
+ assert.ok(addFeature(c,'plant',p,20));assert.ok(addFeature(c,'branch',q,20,p));assert.ok(canopyNeighbors(c,p,k=>featureAt(c,k)).includes(q));
  assert.ok(c.add('sugar',...c.xyz(q),20));const f=c.food.at(-1);assert.ok(f.elevated);c.move(a,p);a.task='forage';a.crop=.15;a.foodGoal='sugar';a.water=.9;a.energy=.9;a.returning=false;
  for(let i=0;i<10&&!foodAccessible(c,a,f);i++)assert.ok(climbStep(c,a));
  assert.equal(a.p,q);assert.ok(foodAccessible(c,a,f));assert.equal(c.stats.canopyCrossings,1);assert.equal(removeFeature(c,p),false);
