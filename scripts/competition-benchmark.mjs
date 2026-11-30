@@ -1,3 +1,4 @@
+import {forageDiagnostics} from '../src/forage-diagnostics.mjs';
 // Shared environments are measured as ecosystems, not as two separate food maps.
 import assert from 'node:assert/strict';
 import {performance} from 'node:perf_hooks';
@@ -15,7 +16,7 @@ for(const seed of [42,73]){
   for(const [j,c] of w.colonies.entries()){peak[j]=Math.max(peak[j],c.ants.length);if(queenLostDay[j]==null&&!c.ants.some(a=>a.queen))queenLostDay[j]=w.tick/360}
   if(w.tick%3600===0||i===ticks-1){
    assert.equal(w.invariant(),true);
-   samples.push({seed,day:w.tick/360,inventory:resourceInventory(w.colonies[0]),wildlife:w.colonies[0].wildlife.length,colonies:w.colonies.map(c=>{const q=c.ants.find(a=>a.queen);return {...c.metrics(),queenEnergy:q?.energy??null,queenCrop:q?.crop??null,queenNutritionSignal:q?.nutritionSignal??null}})});
+   samples.push({seed,day:w.tick/360,inventory:resourceInventory(w.colonies[0]),wildlife:w.colonies[0].wildlife.length,colonies:w.colonies.map(c=>{const q=c.ants.find(a=>a.queen);return {...c.metrics(),forage:forageDiagnostics(c),queenEnergy:q?.energy??null,queenCrop:q?.crop??null,queenNutritionSignal:q?.nutritionSignal??null}})});
   }
  }
  const elapsedMs=performance.now()-begin,saved=serializeWorld(w);
