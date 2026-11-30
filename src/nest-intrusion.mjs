@@ -6,7 +6,7 @@ export function intrusionStep(c,a){
  if(!c.landscape||!c.world||a.queen||a.climbHeight>0||a.cargo||a.material||a.carryingBrood!=null||a.tandemRole)return false;
  let r=a.intrusion;
  if(!r){
-  if(!c.isSurface(a.p)||a.returning||a.foodGoal!=='protein'||a.protein>.45||a.energy<.55||a.injury>.15||c.profile.settings.aggression<=1)return false;
+  if(!c.isSurface(a.p)||a.task!=='forage'||a.returning||a.foodGoal!=='protein'||a.protein>.45||a.energy<.55||a.injury>.15||c.profile.settings.aggression<=1)return false;
   const rival=c.world.colonies.find(other=>other!==c&&c.dist(a.p,other.entrance)<=1);
   if(!rival||c.rand()>.045)return false;
   if(a.p!==rival.entrance){const from=a.p;if(!c.move(a,rival.entrance))return false;a.route.push(from);if(a.route.length>220)a.route.shift()}
@@ -15,7 +15,7 @@ export function intrusionStep(c,a){
  }
  const other=c.world.colonies.find(v=>v.idBase===r.other);
  if(!other){delete a.intrusion;return false}
- if(a.injury>.2||a.energy<.40||c.tick-r.started>36||r.trace.length>=14||c.world.rivals(c,a.p).length>=2)r.leaving=true;
+ if(a.danger?.kind==='retreat'&&a.danger.until>c.tick||a.injury>.2||a.energy<.40||c.tick-r.started>36||r.trace.length>=14||c.world.rivals(c,a.p).length>=2)r.leaving=true;
  if(!r.leaving&&!c.isSurface(a.p)){
   const victim=other.localBrood(a.p).find(b=>!other.ants.some(v=>v.carryingBrood===b.id));
   if(victim&&c.rand()<.30){
