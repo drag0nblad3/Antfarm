@@ -50,6 +50,7 @@ function suitableBrood(c,a,broodNear){
 }
 function release(c,a,b,delivered){
  if(b){c.moveBrood(b,a.p);c.observeInteraction?.('dropBrood',a,b)}
+ if(delivered&&a.nestTransfer){const j=a.nestTransfer;remember(c,a,j.p,j.path)}
  a.carryingBrood=null;delete a.nestTransfer;
  a.returning=c.isSurface(a.p);a.trailStrength=0;a.task=a.returning?'forage':'nurse';a.decision=c.tick+8;
  c.stats[delivered?'secondaryBroodDelivered':'secondaryBroodAborted']++;
@@ -71,7 +72,7 @@ function followSurface(c,a,b,j){
  }
  const target=path[i+(j.back?-1:1)];
  if(target==null)return false;
- if(c.soil[target]){j.back=true;j.blocked++;return true}
+ if(c.soil[target]||c.alarm[target]>.8){j.back=true;j.blocked++;return true}
  const old=a.p;c.move(a,target);
  if(a.p!==old){c.moveBrood(b,a.p);c.stats.secondaryBroodSteps++;j.blocked=0}else j.blocked++;
  return true;

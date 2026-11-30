@@ -1,0 +1,127 @@
+// Secondary nursery duty is an individual, revocable assignment. Food stays
+// in real workers' crops/protein stores; no satellite inventory is created.
+import {secondaryReady,secondaryLocalStep} from './secondary-nests.mjs';
+import {assessNestSite} from './nest-sites.mjs';
+const age=(c,t)=>(c.tick-t)*c.bioMinutes;
+const ground=(c,a)=>c.isSurface(a.p)&&!(a.climbHeight>0);
+const siteAt=(c,p)=>c.secondaryNests.find(s=>s.p===p);
+const pathValid=(c,p,path)=>Array.isArray(path)&&path.length>=2&&path.length<=220&&path[0]===c.entrance&&path.at(-1)===p&&new Set(path).size===path.length&&path.every((q,i)=>Number.isInteger(q)&&c.isSurface(q)&&(!i||c.dist(path[i-1],q)===1));
+const atSite=(s,a)=>s.cells.includes(a.p);
+const safeCell=(c,p)=>!c.soil[p]&&c.moisture[p]<.86&&c.pathogen[p]<.5&&c.alarm[p]<.65;
+function entranceSafe(c,s){
+ const v=assessNestSite(c,s.p);return !!v&&v.water<=.35&&v.pressure<=.25&&c.alarm[s.p]<=.5&&secondaryReady(c,s);
+}
+function routeMove(c,a,j,forward){
+ const i=j.path.indexOf(a.p);
+ const q=i<0?c.neighbors(a.p).find(q=>j.path.includes(q)&&!c.soil[q]&&c.isSurface(q)):j.path[i+(forward?1:-1)];
+ if(q==null||c.soil[q]||c.alarm[q]>.8){j.blocked++;return false}
+ if(!c.move(a,q)){j.blocked++;return false}
+ j.blocked=0;c.stats.satelliteRouteSteps++;return true;
+}
+function transition(c,j,phase){j.phase=phase;j.since=c.tick;j.blocked=0}
+function finish(c,a,aborted=false){
+ delete a.satelliteDuty;
+ a.trailStrength=0;a.returning=c.isSurface(a.p);a.task=a.returning?'forage':'idle';a.decision=c.tick;
+ if(aborted)c.stats.satelliteDepartures++;
+}
+function abandonSurface(c,a){
+ // Resume ordinary learned/home return if the duty path is unusable.
+ a.route=[];finish(c,a,true);
+}
+function beginReturn(c,a,j,retire=false){
+ if(retire)j.retire=true;
+ transition(c,j,'home');a.returning=true;a.trailStrength=0;a.task='forage';
+}
+export function satelliteDutyStep(c,a,near=[],broodNear=[],existingOnly=false){
+ let j=a.satelliteDuty,s=j&&siteAt(c,j.p);
+ if(!j){
+  if(existingOnly||!c.landscape||a.queen||a.replete||c.isSurface(a.p)||a.cargo||a.material||a.nestTransfer||a.secondaryWork||a.tandemRole||a.carryingBrood!=null||a.energy<.45||a.water<.35||a.injury>.2)return false;
+  s=c.secondaryNests.find(v=>atSite(v,a));
+  const l=a.nestLink;
+  if(!s||!l||l.p!==s.p||!pathValid(c,s.p,l.path)||!safeCell(c,a.p)||!broodNear.some(b=>s.cells.includes(b.p)))return false;
+  // A local nurse can stay; seeing another two nurses is enough to leave.
+  if(near.filter(b=>b.satelliteDuty?.p===s.p&&b.satelliteDuty.phase==='resident'&&b.injury<1).length>=2)return false;
+  j=a.satelliteDuty={p:s.p,path:[...l.path],phase:'resident',since:c.tick,blocked:0,retire:false};
+  a.task='nurse';a.returning=false;a.trailStrength=0;c.stats.satelliteResidents++;
+ }
+ if(!s){finish(c,a,true);return false}
+ if(j.phase==='resident'){
+  if(!atSite(s,a)){beginReturn(c,a,j,true);return true}
+  const brood=broodNear.filter(b=>s.cells.includes(b.p));
+  if(!safeCell(c,a.p)||a.injury>.35||a.energy<.3||a.water<.22){beginReturn(c,a,j,true);return true}
+  if(a.crop<.18||a.energy<.5||a.water<.4||brood.some(b=>b.stage==='larva'&&b.nutrition<.7)&&a.protein<.12){
+   beginReturn(c,a,j);c.stats.satelliteSupplyTrips++;return true
+  }
+  a.task='nurse';a.returning=false;
+  if(!brood.length){
+   const q=s.cells.at(-1);
+   if(a.p!==q&&safeCell(c,q)){secondaryLocalStep(c,a,s,q);return true}
+   if(age(c,j.since)>180){beginReturn(c,a,j,true);return true}
+  }else j.since=c.tick;
+  // Ordinary feed() already performs local food exchange and larval feeding.
+  // A resident stays with the nursery rather than being forced to exit.
+  c.stats.satelliteNurseTicks++;return true
+ }
+ if(j.phase==='home'){
+  if(atSite(s,a)){
+   if(!secondaryLocalStep(c,a,s,s.p))j.blocked++;
+   return true
+  }
+  if(ground(c,a)){
+   if(a.p===c.entrance){
+    const [x,z]=c.xyz(a.p);if(c.move(a,c.id(x,z,1))){transition(c,j,'resupply');a.returning=false;a.task='idle'}return true
+   }
+   if(!routeMove(c,a,j,false)&&j.blocked>=12)abandonSurface(c,a);
+   return true
+  }
+  // Reached original nest through an adjacent move, never a teleport.
+  transition(c,j,'resupply');a.returning=false;a.task='idle';return true
+ }
+ if(j.phase==='resupply'){
+  if(j.retire){finish(c,a,true);return true}
+  if(ground(c,a)){beginReturn(c,a,j);return true}
+  if(a.energy>.65&&a.water>.45&&a.crop>.48){
+   transition(c,j,'outbound');a.returning=false;a.task='forage';return true
+  }
+  if(age(c,j.since)>360||a.energy<.22||a.water<.15){finish(c,a,true);return true}
+  // Contact feeding at the original nest uses the ordinary food economy.
+  const donor=near.find(b=>b.crop>a.crop+.15&&b.energy>.55);
+  if(!donor&&c.dist(a.p,c.queenCell)>2)c.walk(a,c.queenCell);
+  return true
+ }
+ if(j.phase==='outbound'){
+  if(a.energy<.4||a.water<.25||a.injury>.35||age(c,j.since)>480){
+   beginReturn(c,a,j,true);return true
+  }
+  if(atSite(s,a)){transition(c,j,'resident');a.task='nurse';a.returning=false;c.stats.satelliteSupplyArrivals++;return true}
+  if(!ground(c,a)){c.walk(a,c.entrance);return true}
+  if(a.p===s.p){
+   if(!entranceSafe(c,s)){beginReturn(c,a,j,true);return true}
+   if(c.move(a,s.cells[0])){transition(c,j,'deliver');a.task='nurse'}
+   return true
+  }
+  if(!routeMove(c,a,j,true)&&j.blocked>=12)beginReturn(c,a,j,true);
+  return true
+ }
+ if(j.phase==='deliver'){
+  if(!atSite(s,a)||!safeCell(c,a.p)||a.energy<.3||a.water<.2||age(c,j.since)>120){beginReturn(c,a,j,true);return true}
+  const q=s.cells.at(-1);
+  if(a.p!==q){secondaryLocalStep(c,a,s,q);return true}
+  transition(c,j,'resident');a.task='nurse';a.returning=false;c.stats.satelliteSupplyArrivals++;return true
+ }
+ return false
+}
+// Called only from actual ordinary trophallaxis / protein transfer; this
+// measures movement of food, never adds or consumes a second inventory.
+export function trackSatelliteFood(c,a,b,q,protein=false){
+ if(!c.landscape||!c.secondaryNests.length||!(q>0))return;
+ const j=a.satelliteDuty;if(!j||!['resident','deliver'].includes(j.phase))return;
+ const s=siteAt(c,j.p);
+ if(!s||!atSite(s,a)||!atSite(s,b))return;
+ c.stats[protein?'satelliteProteinShared':'satelliteCropShared']+=q;
+}
+export function validSatellite(c,a){
+ const j=a.satelliteDuty;
+ if(j==null)return true;
+ return c.landscape&&!a.queen&&!!siteAt(c,j.p)&&pathValid(c,j.p,j.path)&&['resident','home','resupply','outbound','deliver'].includes(j.phase)&&Number.isSafeInteger(j.since)&&j.since>=0&&j.since<=c.tick&&Number.isSafeInteger(j.blocked)&&j.blocked>=0&&typeof j.retire==='boolean'&&!a.nestTransfer&&!a.secondaryWork&&!a.cargo&&!a.material&&a.carryingBrood==null;
+}
