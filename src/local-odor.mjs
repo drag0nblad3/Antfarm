@@ -38,7 +38,7 @@ export class LocalOdorSampler{
  }
 }
 export function odorCue(c,a,sampler){
- if(!c.landscape||!c.isSurface(a.p)||a.returning||a.cargo||a.material||a.tandemRole||a.climbHeight>0)return null;
+ if(!c.landscape||c.odorCues===false||!c.isSurface(a.p)||a.returning||a.cargo||a.material||a.tandemRole||a.climbHeight>0)return null;
  if(!a.scout&&a.memory.length>2&&a.memoryFood===a.foodGoal)return null;
  const mask=odorMask(c,a);if(!mask)return null;
  sampler??=new LocalOdorSampler(c);
