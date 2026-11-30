@@ -1,3 +1,4 @@
+import {groundElevation} from './surface-relief.mjs';
 import {hash} from './render-math.mjs';
 import {worldPosition} from './render-ants.mjs';
 const add=(out,p,s,color,yaw=0)=>out.push(...p,...s,yaw,...color);
@@ -61,6 +62,7 @@ export function surfaceDecor(c,quality='medium',entrances=[c.entrance]){
    }
   }
  }
+ if(c.landscape)for(let i=0;i<out.length;i+=10)out[i+1]+=groundElevation(c,out[i],out[i+2]);
  return out;
 }
 export function entranceInstances(out,c,quality){
@@ -71,9 +73,9 @@ export function entranceInstances(out,c,quality){
 }
 // Actual user-placed obstacles retain their lattice collision footprint.
 export function surfaceRockInstances(out,c,quality){
- for(let p=0;p<c.surfaceCount;p++){if(!c.soil[p])continue;const [x,z]=c.xyz(p),r=hash(x,c.seed??0,z);
-  add(out,[x,-.03,z],[.48,.47,.47],[.43+r*.08,.45+r*.05,.41+r*.05],r*6);
-  if(quality!=='low')add(out,[x-.15,.06,z+.13],[.29,.34,.28],[.50,.49,.43],r*9);
+ for(let p=0;p<c.surfaceCount;p++){if(!c.soil[p])continue;const [x,z]=c.xyz(p),r=hash(x,c.seed??0,z),ground=groundElevation(c,x,z);
+  add(out,[x,-.03+ground,z],[.48,.47,.47],[.43+r*.08,.45+r*.05,.41+r*.05],r*6);
+  if(quality!=='low')add(out,[x-.15,.06+ground,z+.13],[.29,.34,.28],[.50,.49,.43],r*9);
  }
 }
 // Object geometry is tied to actual quantities and locations, rather than generic colored balls.
