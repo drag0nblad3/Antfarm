@@ -28,5 +28,5 @@ test('detour survives save and resumes without another search',()=>{
 test('hungry individual changes food goal and only rejoins nearby known trail',()=>{
  const c=new Colony(17,{landscape:true,depth:33,species:'pheidole'}),[p,q,r]=spot(c),a=c.ants[1];c.move(a,q);a.foodGoal='protein';a.crop=.1;a.energy=.8;a.returning=false;
  assert.ok(adaptFoodGoal(c,a,[]));assert.equal(a.foodGoal,'sugar');assert.equal(c.stats.foodGoalSwitches,1);
- a.memory=[p,q,r];a.memoryFood='sugar';a.memoryIndex=0;assert.equal(rejoinMemory(c,a),r);assert.equal(a.memoryIndex,2);
+ assert.ok(c.add('sugar',...c.xyz(r),20));a.memory=[p,q,r];a.memoryFood='sugar';a.memoryIndex=0;assert.equal(rejoinMemory(c,a),r);assert.equal(a.memoryIndex,2);
 });
