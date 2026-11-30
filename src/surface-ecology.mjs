@@ -31,7 +31,7 @@ export function seedFeatures(c){
    if(!featureAt(c,f.p))addFeature(c,'plant',f.p,20+30*hash(f.p,c.terrainSeed+7));
    if(featureAt(c,f.p)?.kind==='plant')f.elevated=true;
   }
-  for(const f of [...c.features])if(f.kind==='plant'&&hash(f.p,c.terrainSeed+66)<.5){const q=c.neighbors(f.p).find(q=>c.isSurface(q)&&!featureAt(c,q)&&!c.food.some(v=>v.p===q)&&!c.protectedCell(q));if(q!=null)addFeature(c,'branch',q,20)}
+  for(const f of [...c.features])if(f.kind==='plant'&&hash(f.p,c.terrainSeed+66)<.5){const q=c.neighbors(f.p).find(q=>c.isSurface(q)&&!featureAt(c,q)&&!c.food.some(v=>v.p===q)&&!c.protectedCell(q));if(q!=null&&addFeature(c,'branch',q,20)&&hash(q,c.terrainSeed+37)<.7){const source=c.food.find(v=>v.p===f.p&&v.elevated);if(source){source.p=q;source.elevated=true}}}
   for(let z=c.minZ+4;z<c.minZ+c.surfaceD-4;z+=12)for(let x=c.minX+4;x<c.minX+c.surfaceW-4;x+=12){
    const p=c.id(x,z,0),r=hash(p,c.terrainSeed+31);
    if(c.dist(p,c.entrance)<9||c.food.some(f=>f.p===p)||r>.32)continue;
@@ -62,7 +62,7 @@ export function climbStep(c,a){
  if(h<=0&&(!path||plant.kind!=='plant'))return false;
  if(path&&h>=plant.size-.001){
   if(path.length===1)return false;
-  if(c.move(a,path[1],true)){c.stats.canopyCrossings++;return true}return true;
+  if(c.move(a,path[1],true)){c.stats.canopyCrossings++;return true}if((a.stall??0)>8)a.returning=true;return true;
  }
  // After collecting or abandoning food, use a nearby stem to descend.
  if(!path&&plant.kind==='branch'&&h>=plant.size-.001){const exit=canopyPath(c,a.p,at,p=>at(p)?.kind==='plant',8);if(exit?.length>1){if(c.move(a,exit[1],true))c.stats.canopyCrossings++;return true}}
