@@ -43,3 +43,18 @@ test('blocked destination reverses transport without moving the pupa remotely',(
  c.soil[path[2]]=255;const old=a.p;assert.ok(secondaryTransportStep(c,a,[],true));assert.equal(a.p,old);assert.equal(b.p,old);assert.ok(a.nestTransfer.back);
  assert.ok(secondaryTransportStep(c,a,[],true));assert.equal(a.p,c.entrance);assert.equal(b.p,a.p);
 });
+
+test('dependent brood requires a present nurse at the secondary destination',()=>{
+ const {c,a,s,path}=fixture();assert.ok(c.move(a,s.cells.at(-1)));
+ const b={id:c.nextId++,p:a.p,stage:'larva',progress:.2,nutrition:.8};c.brood.push(b);a.carryingBrood=b.id;
+ a.nestTransfer={p:s.p,path,started:c.tick,back:false,blocked:0};a.energy=.9;a.water=.9;a.crop=.5;a.injury=0;
+ assert.ok(secondaryTransportStep(c,a,[],true));assert.equal(c.stats.secondaryBroodDelivered,0);assert.ok(a.nestTransfer.back);
+});
+test('a healthy resident with protein accepts a carried larva',()=>{
+ const {c,a,b:nurse,s,path}=fixture();const p=s.cells.at(-1);
+ assert.ok(c.move(a,p));assert.ok(c.move(nurse,s.cells.at(-2)));
+ nurse.satelliteDuty={p:s.p,path,phase:'resident',since:c.tick,blocked:0,retire:false};nurse.energy=.9;nurse.protein=.4;nurse.injury=0;
+ const b={id:c.nextId++,p,stage:'larva',progress:.2,nutrition:.8};c.brood.push(b);a.carryingBrood=b.id;
+ a.nestTransfer={p:s.p,path,started:c.tick,back:false,blocked:0};a.energy=.9;a.water=.9;a.crop=.5;a.injury=0;
+ assert.ok(secondaryTransportStep(c,a,[],true));assert.equal(a.carryingBrood,null);assert.equal(c.stats.secondaryLarvaeDelivered,1);assert.equal(b.p,p);
+});
