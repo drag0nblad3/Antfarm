@@ -31,12 +31,16 @@ export function seedHabitat(c){
  // Local founding nest moisture gradient, not permanent environmental assistance.
  for(let p=0;p<c.n;p++)if(!c.soil[p]&&!c.isSurface(p)&&c.dist(p,c.queenCell)<=5)
   c.moisture[p]=Math.min(.9,Math.max(.1,t.humidity+(c.moisture[p]-t.humidity)*.25));
- if(t.arid)for(let p=0;p<c.w*c.d;p++)c.moisture[p]=.12;
+ if(t.arid)for(let p=0;p<c.surfaceCount;p++)c.moisture[p]=.12;
  if(c.scenario==='productive'){
   // Fixed landscape productivity, not a population-responsive rescue. Additional patches remain discoverable.
   for(const [dx,z] of [[4,3],[9,11],[14,5],[18,10],[23,7]])for(const sign of [-1,1]){const x=c.nestX+sign*dx;if(x<0||x>=c.w)continue;put('sugar',x,z,55,true);put('insects',x,Math.min(14,z+2),38);if(t.seed)put('seeds',x,Math.max(0,z-2),65);if(t.fungus)put('leaves',x,z,75);if(t.aphids)put('aphids',x,Math.max(0,z-1),20)}
  }
- if(c.scenario==='distant')for(const f of c.food){const [x,z]=c.xyz(f.p),dir=x===c.nestX?side:Math.sign(x-c.nestX);f.p=c.id(Math.max(0,Math.min(c.w-1,x+dir*10)),z,0)}
+ if(c.landscape&&['baseline','common','distant','poor_habitat','climate_stress','productive'].includes(c.scenario)){
+  // Outer resources are finite, discoverable, and not signaled to individual ants.
+  const radii=[.27,.40,.44];for(let j=0;j<6;j++){const u=((c.seed%97)/97+j/6)*Math.PI*2,r=radii[j%3]*c.surfaceW,x=Math.round(c.nestX+Math.cos(u)*r),z=Math.round(Math.floor(c.d/2)+Math.sin(u)*r);if(!c.valid(x,z,0))continue;const type=j%3===0?'sugar':t.fungus?'leaves':t.seed?'seeds':'insects';c.add(type,x,z,0,j%3===0?35:24);if(type==='sugar')c.food.at(-1).capacity=35}
+ }
+ if(c.scenario==='distant')for(const f of c.food){const [x,z]=c.xyz(f.p),dir=x===c.nestX?side:Math.sign(x-c.nestX);f.p=c.id(Math.max(c.minX,Math.min(c.minX+c.surfaceW-1,x+dir*10)),z,0)}
  if(c.scenario==='poor_habitat')for(const f of c.food){f.amount*=.35;f.capacity*=.35;f.aphids*=.35}
  if(c.scenario==='climate_stress'){c.temperature=Math.min(42,t.temp+8);for(let p=0;p<c.n;p++)if(!c.soil[p]&&!c.isSurface(p)&&c.dist(p,c.queenCell)<=5)c.moisture[p]=t.arid?.75:.20}
 }
