@@ -1,0 +1,51 @@
+name: Living landscape survival and performance
+on:
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'scripts/landscape-benchmark.mjs'
+      - '.github/workflows/living-landscape.yml'
+  workflow_dispatch:
+jobs:
+  landscape:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - species: lasius
+            days: 180
+            scenario: baseline
+          - species: harvester
+            days: 90
+            scenario: baseline
+          - species: pheidole
+            days: 90
+            scenario: baseline
+          - species: fire
+            days: 90
+            scenario: baseline
+          - species: honeypot
+            days: 90
+            scenario: baseline
+          - species: rock
+            days: 90
+            scenario: baseline
+          - species: atta
+            days: 180
+            scenario: productive
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run landscape experiment
+        run: |
+          mkdir -p validation-artifacts
+          node scripts/landscape-benchmark.mjs "${{ matrix.species }}" "${{ matrix.days }}" "${{ matrix.scenario }}" | tee validation-artifacts/landscape.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: landscape-${{ matrix.species }}
+          path: validation-artifacts/

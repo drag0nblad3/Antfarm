@@ -1,3 +1,4 @@
+import {groundElevation,groundNormal} from './surface-relief.mjs';
 import {hash,unit} from './render-math.mjs';
 // Mesh only faces bordering air, visible cut plane or exterior. Each 8^3 chunk owns its faces.
 export const CHUNK=8;
@@ -24,7 +25,7 @@ export function buildChunk(c,cx,cz,cy,cut,mode,rounded=true){
   if(y===0){
    if(mode==='network'||mode==='overview')continue;
    if(!n&&c.soil[c.id(x,z,1)]){const v=hash(x,0,z),patch=hash(Math.floor(x/5),2,Math.floor(z/4)),arid=c.profile.settings.arid,color=arid?[.44+v*.07,.36+patch*.08,.19+v*.06]:[.17+v*.07,.27+patch*.16+v*.04,.105+v*.045];face(x,z,0,F[2][0],F[2][1].map(q=>[q[0],-.5,q[2]]),color)}
-   else if(n)for(const [normal,points] of F)face(x,z,0,normal,points,[.34,.35,.32]);
+   // Surface obstacles are rendered as instanced rounded rocks, retaining their original collision cells.
    continue;
   }
   if(!visibleSoil(c,x,z,y,cut,mode))continue;
@@ -66,4 +67,15 @@ export function terrainCorner(c,p,cut,mode,rounded=true){
  const normal=unit(g),magnitude=Math.abs(solid-4),round=flat?0:-(4-solid)*.058;
  const pos=p.map((v,i)=>v+normal[i]*round+(flat?0:(hash(Math.round(x*2)+i*113,Math.round(y*2),Math.round(z*2))-.5)*.07));
  return {pos,normal,flat,ao:flat?1:1-Math.max(0,solid-4)*.065+(solid===1?.025:0)};
+}
+
+// Broad surface uses independent chunks rather than filling the underlying soil volume.
+export function buildExteriorChunk(c,chunk){
+ const out=[],arid=c.profile.settings.arid;
+ for(let z=chunk.z;z<chunk.z+chunk.d;z++)for(let x=chunk.x;x<chunk.x+chunk.w;x++){
+  if(c.valid(x,z,1))continue; // detailed core mesh already covers this area
+  const v=hash(x,0,z),patch=hash(Math.floor(x/5),2,Math.floor(z/4)),color=arid?[.44+v*.07,.36+patch*.08,.19+v*.06]:[.17+v*.07,.27+patch*.16+v*.04,.105+v*.045];
+  for(const i of corners){const q=F[2][1][i];const xx=x+q[0],zz=z+q[2];out.push(xx,-.5+groundElevation(c,xx,zz),zz,...groundNormal(c,xx,zz),...color)}
+ }
+ return new Float32Array(out);
 }

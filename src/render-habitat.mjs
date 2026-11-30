@@ -1,15 +1,17 @@
+import {groundElevation} from './surface-relief.mjs';
 import {hash} from './render-math.mjs';
 import {worldPosition} from './render-ants.mjs';
 const add=(out,p,s,color,yaw=0)=>out.push(...p,...s,yaw,...color);
 // Decorative plants are deterministic and do not contribute food, water or obstacles.
 // The position of an actual food source or entrance is never obscured by tall decor.
-export function surfaceDecor(c,quality='medium'){
+export function surfaceDecor(c,quality='medium',entrances=[c.entrance]){
  const out=[],arid=!!c.profile.settings.arid,tropical=!!c.profile.settings.fungus,low=quality==='low',high=quality==='high';
- const forbidden=new Set([c.entrance,...c.food.map(f=>f.p)]);
+ const forbidden=new Set([...entrances,...c.food.map(f=>f.p),...(c.features??[]).map(f=>f.p)]);
  const seed=(c.seed??0)%65521;
- for(let z=0;z<c.d;z++)for(let x=0;x<c.w;x++){
+ const scatterStep=c.landscape&&low?3:c.landscape?2:1;
+ for(let z=c.minZ;z<c.minZ+c.surfaceD;z+=scatterStep)for(let x=c.minX;x<c.minX+c.surfaceW;x+=scatterStep){
   const p=c.id(x,z,0),r=hash(x+seed,12,z),patch=hash(Math.floor(x/4)+seed,18,Math.floor(z/3));
-  if(c.soil[p]||forbidden.has(p)||!c.soil[c.id(x,z,1)]||r>(arid?.10:tropical?.27:.18)*(patch>.35?1.5:.50))continue;
+  if(c.soil[p]||forbidden.has(p)||(c.valid(x,z,1)&&!c.soil[c.id(x,z,1)])||r>(arid?.10:tropical?.27:.18)*(patch>.35?1.5:.50))continue;
   const ox=(hash(x,21,z)-.5)*.5,oz=(hash(x,22,z)-.5)*.5,xx=x+ox,zz=z+oz,y=-.46,rot=r*67;
   if(r<.026){ // rounded weathered pebble cluster
    const s=.13+hash(x,16,z)*.15;add(out,[xx,y+s*.34,zz],[s,s*.56,s*.78],[.42,.42,.37],rot);
@@ -27,7 +29,54 @@ export function surfaceDecor(c,quality='medium'){
    if(tropical&&!low)add(out,[xx+.07,y+h*.8,zz],[.26,.045,.10],[.29,.52,.15],rot);
   }
  }
+ // Larger three-dimensional landmarks, sparse enough that the tiny ants remain visible.
+ const protectedSites=[...forbidden].map(p=>c.xyz(p));
+ const safe=(x,z,r=2)=>protectedSites.every(([a,b])=>Math.hypot(x-a,z-b)>r);
+ const landmarkStep=c.landscape&&low?8:c.landscape?6:4;
+ for(let z=c.minZ+2;z<c.minZ+c.surfaceD-2;z+=landmarkStep)for(let x=c.minX+2;x<c.minX+c.surfaceW-2;x+=landmarkStep){
+  const r=hash(x+seed,81,z),p=c.id(x,z,0);
+  if(r>.46||c.soil[p]||(c.valid(x,z,1)&&!c.soil[c.id(x,z,1)])||!safe(x,z,2.8))continue;
+  const u=hash(x+seed,82,z)*Math.PI*2,sc=.65+hash(x+seed,83,z)*.65,y=-.49;
+  if(r<.13){ // layered boulders, lichen and gravel
+   const rock=[.39,.40,.36],s=sc*.65;
+   add(out,[x,y+s*.42,z],[s,s*.58,s*.78],rock,u);
+   add(out,[x+s*.56,y+s*.19,z-s*.39],[s*.47,s*.31,s*.36],[.46,.45,.39],u+1);
+   if(!low){add(out,[x-s*.23,y+s*.73,z],[s*.31,s*.055,s*.27],arid?[.55,.51,.34]:[.43,.53,.26],u);add(out,[x-s*.55,y+.09,z+s*.3],[.13,.10,.15],[.51,.48,.43])}
+  }else if(r<.24){ // fallen woody debris, exposed grain and branch knots
+   const L=1.05*sc,dx=Math.cos(u),dz=Math.sin(u);
+   add(out,[x,y+.19*sc,z],[L,.22*sc,.24*sc],[.30,.21,.12],u);
+   add(out,[x+dx*L*.88,y+.19*sc,z+dz*L*.88],[.11*sc,.17*sc,.19*sc],[.62,.44,.23],u);
+   if(!low){for(const side of [-1,1])add(out,[x+dx*.25+dz*side*.25,y+.25,z+dz*.25-dx*side*.25],[.43*sc,.09,.08],[.38,.26,.14],u+side*.8)}
+  }else if(!arid&&r<.32){ // mushrooms, varying stems and domed caps
+   for(let k=0;k<(low?1:3);k++){const a=u+k*2.4,h=sc*(.40+.19*hash(x,k,z)),xx=x+.32*Math.cos(a),zz=z+.32*Math.sin(a);
+    add(out,[xx,y+h*.5,zz],[.065,h*.5,.065],[.76,.68,.50]);add(out,[xx,y+h,zz],[h*.53,.15*sc,h*.49],[.61,.31,.20],a);
+    if(!low)add(out,[xx,y+h-.06,zz],[h*.45,.045,h*.42],[.83,.73,.53],a);
+   }
+  }else{ // taller clusters of native-looking plants; decorative only
+   const h=sc*(arid?.6:tropical?1.8:1.15),n=low?3:6;
+   for(let k=0;k<n;k++){const a=u+k*2.399,hh=h*(.55+.45*hash(x,k+90,z)),xx=x+Math.cos(a)*.16,zz=z+Math.sin(a)*.16;
+    add(out,[xx,y+hh*.49,zz],[.035,hh*.50,.035],arid?[.51,.45,.22]:[.24,.43,.14]);
+    const color=arid?[.58,.51,.26]:[.25+.03*(k%3),.49+.04*(k%3),.15];
+    add(out,[xx+Math.cos(a)*.22*sc,y+hh*.79,zz+Math.sin(a)*.22*sc],[sc*(tropical?.45:.29),.065*sc,sc*.11],color,a);
+    if(!low)add(out,[xx-Math.cos(a)*.16*sc,y+hh*.48,zz-Math.sin(a)*.16*sc],[sc*.24,.04,sc*.10],color,a+Math.PI);
+   }
+  }
+ }
+ if(c.landscape)for(let i=0;i<out.length;i+=10)out[i+1]+=groundElevation(c,out[i],out[i+2]);
  return out;
+}
+export function entranceInstances(out,c,quality){
+ const [x,z]=c.xyz(c.entrance),y=-.49,n=quality==='low'?8:16;
+ // Low broken ring of soil at the lip. Do not fill the actual opening.
+ for(let i=0;i<n;i++){const a=i*2*Math.PI/n,r=.69+.08*hash(c.entrance,i,13),s=.16+.09*hash(c.entrance,i,16);
+  add(out,[x+Math.cos(a)*r,y+.055,z+Math.sin(a)*r],[s,.09,s*.76],[.43+.09*hash(i,9,c.entrance),.28,.13],a)}
+}
+// Actual user-placed obstacles retain their lattice collision footprint.
+export function surfaceRockInstances(out,c,quality){
+ for(let p=0;p<c.surfaceCount;p++){if(!c.soil[p])continue;const [x,z]=c.xyz(p),r=hash(x,c.seed??0,z),ground=groundElevation(c,x,z);
+  add(out,[x,-.03+ground,z],[.48,.47,.47],[.43+r*.08,.45+r*.05,.41+r*.05],r*6);
+  if(quality!=='low')add(out,[x-.15,.06+ground,z+.13],[.29,.34,.28],[.50,.49,.43],r*9);
+ }
 }
 // Object geometry is tied to actual quantities and locations, rather than generic colored balls.
 export function gardenInstances(out,c,g,quality){
@@ -52,4 +101,10 @@ export function broodInstances(out,c,b,quality){
  if(b.stage==='pupa'){add(out,p,[.18,.09,.085],[.78,.57,.41],u);if(quality!=='low')add(out,[p[0]+Math.cos(u)*.08,p[1]+.018,p[2]+Math.sin(u)*.08],[.075,.06,.07],[.69,.48,.35],u);return}
  const n=quality==='low'?1:3,scale=.75+.25*Math.max(0,Math.min(1,b.nutrition));
  for(let i=0;i<n;i++){const offset=(i-(n-1)/2)*.095;add(out,[p[0]+Math.cos(u)*offset,p[1]+.015*Math.sin(i),p[2]+Math.sin(u)*offset],[.093*scale,.074*scale,.078*scale],[.91-.025*i,.84-.025*i,.64],u)}
+}
+
+// Roots are inferred from the same plants that influence soil resistance.
+export function rootInstances(out,c,mode,cut,quality){
+ if(mode==='surface'||mode==='network')return;
+ for(const f of c.features??[]){if(f.kind!=='plant')continue;const [x,z]=c.xyz(f.p);for(let y=1;y<=Math.ceil(f.size*2);y++){if(!c.valid(x,z,y)||mode==='cutaway'&&z<cut)continue;const p=c.id(x,z,y);if(mode==='overview'&&c.soil[p]&&c.neighbors(p).every(q=>c.soil[q]))continue;add(out,[x,-y+.1,z],[.07+(1-y/8)*.09,.52,.08],[.43,.29,.13]);if(quality!=='low'&&y%2===0)add(out,[x+.21,-y+.1,z],[.29,.06,.07],[.45,.30,.14],y*1.7)}}
 }

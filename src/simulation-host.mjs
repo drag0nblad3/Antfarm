@@ -1,18 +1,18 @@
-import {Colony} from './colony.mjs';
+import {Colony,LEGACY_DEPTH} from './colony.mjs';
 import {World} from './world.mjs';
 import {serializeColony,restoreColony,serializeWorld,restoreWorld} from './checkpoint.mjs';
 // The host is sole simulation authority. Render snapshots omit internal search state.
 const fields=['soil','moisture','trail','proteinTrail','alarm','digScent','waste','toilet','pathogen','mound'];
-const antKeys=['id','p','prev','queen','nanitic','size','replete','task','foodGoal','returning','age','energy','water','experience','returnSignal','crop','protein','material','cargo','contamination','infection','odor','template','thresholds','tandemRole','lastReason','recentPositions','taskHistory','stall','memory','route','carryingBrood','partner'];
+const antKeys=['id','p','prev','queen','nanitic','size','replete','task','foodGoal','returning','age','energy','water','experience','returnSignal','crop','protein','material','cargo','contamination','infection','injury','odor','template','thresholds','tandemRole','lastReason','recentPositions','taskHistory','stall','memory','route','carryingBrood','partner','climbHeight','nutritionSignal','rivalMemory','delivery','tunnelMemory','scout','scoutHistory','danger','preySignal','parasite','flyAvoidUntil','intrusion'];
 const pick=(obj,keys)=>Object.fromEntries(keys.map(k=>[k,obj[k]]));
 export class SimulationHost {
- constructor(){this.sim=new Colony(42);this.world=null;this.fieldCache=new WeakMap()}
+ constructor({depth=LEGACY_DEPTH,landscape=false}={}){this.depth=depth;this.landscape=landscape;this.sim=new Colony(42,{depth,landscape});this.world=null;this.fieldCache=new WeakMap()}
  snapshot(requestedFields=fields,{delta=false,track=false}={}){
   const chosen=Array.isArray(requestedFields)?fields.filter(k=>requestedFields.includes(k)):fields;
   const common=new Map(),transfer=[];
   const copy=(source,key)=>{if(!common.has(source)){const cacheable=key==='soil'||key==='mound',prior=cacheable?this.fieldCache.get(source):null;if(delta&&prior&&prior.length===source.length&&source.every((v,i)=>v===prior[i])){common.set(source,undefined);return undefined}const value=source.slice();if(track&&cacheable)this.fieldCache.set(source,value.slice());common.set(source,value);transfer.push(value.buffer)}return common.get(source)};
   const colonies=(this.world?.colonies??[this.sim]).map(c=>({
-   ...pick(c,['w','d','h','n','seed','tick','bioMinutes','temperature','rain','scenario','profile','genome','cap','entrance','queenCell','nestX','idBase','foundingWorkers','foundingAid','foundingRemaining','food','predators','brood','gardens','granaries','events']),
+   ...pick(c,['w','d','h','n','surfaceW','surfaceD','surfaceCount','minX','minZ','surfaceSide','landscape','rangeM','surfaceTravel','worldRadiusM','surfaceScaleM','terrainSeed','climateSeasonal','seed','tick','bioMinutes','temperature','rain','scenario','profile','genome','cap','entrance','queenCell','nestX','nestZ','idBase','foundingWorkers','foundingAid','foundingRemaining','food','predators','features','runoff','wildlife','territory','rivalRecords','brood','gardens','granaries','events']),
    ants:c.ants.map(a=>pick(a,antKeys)),summary:c.metrics(),
    ...Object.fromEntries(chosen.map(k=>[k,copy(c[k],k)]).filter(([,v])=>v!==undefined))
   }));
@@ -30,14 +30,14 @@ export class SimulationHost {
    case 'advance':{
     if(!Number.isInteger(msg.steps)||msg.steps<1||msg.steps>60)throw Error('Invalid batch size');
     const begin=clock();let steps=0;const interactions=[],moves=[],colonies=this.world?.colonies??[this.sim];
-    if(msg.observeInteractions===true)for(const c of colonies)c.observeInteraction=(kind,a,b,amount=0)=>{if(interactions.length>=96)return;interactions.push({kind,tick:c.tick,actor:a.id,target:Number.isSafeInteger(b?.id)?b.id:null,from:a.p,to:b?.p??a.p,amount})};
+    if(msg.observeInteractions===true)for(const c of colonies)c.observeInteraction=(kind,a,b,amount=0)=>{if(interactions.length>=96){if(!['infection','injured','birth','egg','recovery','replete','harvest','death'].includes(kind))return;const i=interactions.findIndex(e=>!['infection','injured','birth','egg','recovery','replete','harvest','death'].includes(e.kind));if(i<0)return;interactions.splice(i,1)}interactions.push({kind,tick:c.tick,actor:a.id,target:Number.isSafeInteger(b?.id)?b.id:null,from:a.p,to:b?.p??a.p,amount,resource:b?.type??null})};
     if(msg.observeMotion===true)for(const c of colonies)c.observeMotion=(id,from,to)=>moves.push({id,from,to});
     try{do{(this.world??this.sim).step();steps++}while(steps<msg.steps&&clock()-begin<18)}finally{for(const c of colonies){delete c.observeInteraction;delete c.observeMotion}}
     result.steps=steps;if(msg.observeInteractions===true)result.interactions=interactions;if(msg.observeMotion===true)result.moves=moves;break;
    }
    case 'new':{
-    if(msg.shared){const w=new World(msg.seed,{scenario:msg.config.scenario,cap:msg.config.cap,foundingWorkers:msg.config.foundingWorkers,foundingAid:msg.config.foundingAid,colonies:[msg.config,{species:msg.rival}]});this.world=w;this.sim=w.colonies[0]}
-    else {const c=new Colony(msg.seed,msg.config);this.sim=c;this.world=null}
+    if(msg.shared){const w=new World(msg.seed,{landscape:this.landscape,depth:msg.config.depth??this.depth,scenario:msg.config.scenario,cap:msg.config.cap,foundingWorkers:msg.config.foundingWorkers,foundingAid:msg.config.foundingAid,colonies:[msg.config,...(msg.rivals??[msg.rival]).map(species=>({species}))]});this.world=w;this.sim=w.colonies[0]}
+    else {const c=new Colony(msg.seed,{depth:this.depth,landscape:this.landscape,...msg.config});this.sim=c;this.world=null}
     result.active=0;break;
    }
    case 'add':result.ok=(this.world??this.sim).add(...msg.args);break;
@@ -70,6 +70,6 @@ export function renderView(state){
 // A 3D advance may omit fields irrelevant to the visible view. Full snapshots are returned
 // on initialization, new/load, interventions and explicit observation.
 export function mergeRenderState(previous,state){
- if(!previous||previous.shared!==state.shared||previous.colonies.length!==state.colonies.length)return state;
+ if(!previous||previous.shared!==state.shared||previous.colonies.length!==state.colonies.length||previous.colonies.some((c,i)=>c.d!==state.colonies[i].d||c.surfaceW!==state.colonies[i].surfaceW))return state;
  return {...state,colonies:state.colonies.map((c,i)=>({...previous.colonies[i],...c}))};
 }
