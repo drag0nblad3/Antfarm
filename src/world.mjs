@@ -9,7 +9,7 @@ export class World {
  constructor(seed=42,options={}){
   const profiles=options.colonies??[{species:'lasius'},{species:'harvester'}];
   if(!Array.isArray(profiles)||profiles.length!==2)throw Error('Two colonies required');
-  this.colonies=profiles.map((p,i)=>new Colony((seed+i*0x9e3779b9)>>>0,{...p,scenario:options.scenario??'baseline',cap:p.cap??options.cap??999,bioMinutes:options.bioMinutes??4,foundingWorkers:p.foundingWorkers??options.foundingWorkers,foundingAid:p.foundingAid??options.foundingAid,nestX:i?48:16,idBase:i*1000000}));
+  this.colonies=profiles.map((p,i)=>new Colony((seed+i*0x9e3779b9)>>>0,{...p,depth:options.depth??p.depth,scenario:options.scenario??'baseline',cap:p.cap??options.cap??999,bioMinutes:options.bioMinutes??4,foundingWorkers:p.foundingWorkers??options.foundingWorkers,foundingAid:p.foundingAid??options.foundingAid,nestX:i?48:16,idBase:i*1000000}));
   const [a,b]=this.colonies;
   // The same seeded soil is used outside the excavated founding nests.
   for(let p=0;p<a.n;p++)if(b.soil[p]===0){if(a.soil[p]!==0)a.moisture[p]=b.moisture[p];a.soil[p]=0}
@@ -18,7 +18,7 @@ export class World {
   a.temperature=options.temperature??24;
   this.attach();
  }
- static restore(colonies){const w=Object.create(World.prototype);w.colonies=colonies;if(!Array.isArray(colonies)||colonies.length!==2)throw Error('Invalid world colonies');const [a,b]=colonies;if(a.tick!==b.tick||a.bioMinutes!==b.bioMinutes||a.scenario!==b.scenario||a.nestX!==16||b.nestX!==48||a.idBase!==0||b.idBase!==1000000)throw Error('Invalid world identity');w.attach();const ok=w.invariant();if(ok!==true)throw Error(ok);return w}
+ static restore(colonies){const w=Object.create(World.prototype);w.colonies=colonies;if(!Array.isArray(colonies)||colonies.length!==2)throw Error('Invalid world colonies');const [a,b]=colonies;if(a.d!==b.d||a.tick!==b.tick||a.bioMinutes!==b.bioMinutes||a.scenario!==b.scenario||a.nestX!==16||b.nestX!==48||a.idBase!==0||b.idBase!==1000000)throw Error('Invalid world identity');w.attach();const ok=w.invariant();if(ok!==true)throw Error(ok);return w}
  attach(){const [a,b]=this.colonies;for(const k of SHARED_FIELDS.concat(SHARED_LISTS))b[k]=a[k];const occ=new Uint8Array(a.n);for(const c of this.colonies){c.occ=occ;c.rain=a.rain;c.temperature=a.temperature;Object.defineProperty(c,'world',{value:this,configurable:true,writable:true,enumerable:false});for(const ant of c.ants)occ[ant.p]++}this.reindex()}
  get tick(){return this.colonies[0].tick}
  get scenario(){return this.colonies[0].scenario}
