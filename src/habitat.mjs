@@ -15,8 +15,8 @@ export function seedHabitat(c){
  }
  // Independent deterministic placement, does not consume the behavioral RNG.
  const side=(c.seed&1)?-1:1, jitter=(c.seed>>>1)%3;
- const near=(type,dx,z,amount,renewable=false)=>put(type,c.nestX+side*dx,z,amount,renewable);
- const far=(type,dx,z,amount,renewable=false)=>put(type,c.nestX-side*dx,z,amount,renewable);
+ const near=(type,dx,z,amount,renewable=false)=>put(type,c.nestX+side*dx,z+(c.nestZ-Math.floor(c.d/2)),amount,renewable);
+ const far=(type,dx,z,amount,renewable=false)=>put(type,c.nestX-side*dx,z+(c.nestZ-Math.floor(c.d/2)),amount,renewable);
  // Every start has finite prey and renewable plant sugars, not a pantry in the nest.
  near('sugar',5+jitter,5,24,true);far('sugar',10,9,32,true);
  near('insects',6,10,20);
@@ -34,11 +34,11 @@ export function seedHabitat(c){
  if(t.arid)for(let p=0;p<c.surfaceCount;p++)c.moisture[p]=.12;
  if(c.scenario==='productive'){
   // Fixed landscape productivity, not a population-responsive rescue. Additional patches remain discoverable.
-  for(const [dx,z] of [[4,3],[9,11],[14,5],[18,10],[23,7]])for(const sign of [-1,1]){const x=c.nestX+sign*dx;if(x<0||x>=c.w)continue;put('sugar',x,z,55,true);put('insects',x,Math.min(14,z+2),38);if(t.seed)put('seeds',x,Math.max(0,z-2),65);if(t.fungus)put('leaves',x,z,75);if(t.aphids)put('aphids',x,Math.max(0,z-1),20)}
+  for(const [dx,z] of [[4,3],[9,11],[14,5],[18,10],[23,7]])for(const sign of [-1,1]){const x=c.nestX+sign*dx;if(x<0||x>=c.w)continue;const dz=c.nestZ-Math.floor(c.d/2);put('sugar',x,z+dz,55,true);put('insects',x,Math.min(14,z+2)+dz,38);if(t.seed)put('seeds',x,Math.max(0,z-2)+dz,65);if(t.fungus)put('leaves',x,z+dz,75);if(t.aphids)put('aphids',x,Math.max(0,z-1)+dz,20)}
  }
  if(c.landscape&&['baseline','common','distant','poor_habitat','climate_stress','productive','insect_meadow','aphid_meadow','canopy_meadow','parasitoid_habitat'].includes(c.scenario)){
   // Outer resources are finite, discoverable, and not signaled to individual ants.
-  const radii=[.27,.40,.44];for(let j=0;j<6;j++){const u=((c.seed%97)/97+j/6)*Math.PI*2,r=radii[j%3]*c.surfaceW,x=Math.round(c.nestX+Math.cos(u)*r),z=Math.round(Math.floor(c.d/2)+Math.sin(u)*r);if(!c.valid(x,z,0))continue;const type=j%3===0?'sugar':t.fungus?'leaves':t.seed?'seeds':'insects';c.add(type,x,z,0,j%3===0?35:24);if(type==='sugar')c.food.at(-1).capacity=35}
+  const radii=[.27,.40,.44];for(let j=0;j<6;j++){const u=((c.seed%97)/97+j/6)*Math.PI*2,r=radii[j%3]*c.surfaceW,x=Math.round(c.nestX+Math.cos(u)*r),z=Math.round(c.nestZ+Math.sin(u)*r);if(!c.valid(x,z,0))continue;const type=j%3===0?'sugar':t.fungus?'leaves':t.seed?'seeds':'insects';c.add(type,x,z,0,j%3===0?35:24);if(type==='sugar')c.food.at(-1).capacity=35}
  }
  if(c.landscape&&c.scenario==='insect_meadow')for(const [dx,z] of [[4,3],[8,11],[14,6]]){near('insects',dx,z,14);far('insects',dx,z,14)}
  if(c.landscape&&['aphid_meadow','canopy_meadow'].includes(c.scenario))for(const [dx,z] of [[4,4],[6,9],[9,6]]){near('aphids',dx,z,14);far('aphids',dx,z,14)}

@@ -7,7 +7,7 @@ const shapes={lasius:[1,.96,1],harvester:[1.05,1.12,1.12],pheidole:[.88,1.30,.96
 const roles={forage:[.9,.72,.25],nurse:[.52,.78,.56],dig:[.81,.49,.25],clean:[.68,.55,.86],rest:[.55,.67,.79],queen:[.95,.78,.40],idle:[.65,.65,.60]};
 export function worldPosition(c,p){const [x,z,y]=c.xyz(p);return [x,y===0?-.26+groundElevation(c,x,z):-y-.23,z]}
 export function antColor(id){return palette[id]??palette.custom}
-export function antInstances(out,a,position,species,time,quality,selected,taskColors=false){
+export function antInstances(out,a,position,species,time,quality,selected,taskColors=false,colonyColor=null){
  const [x,y,z]=position.pos,angle=position.angle,s=(a.queen?1.25:a.size)*.40,base=taskColors?(roles[a.task]??roles.idle):antColor(species);
  const [abdomen,head,length]=shapes[species]??shapes.custom;
  const tint=base.map((v,i)=>mix(v,[.75,.30,.24][i],Math.min(.48,a.infection*.48)));
@@ -25,6 +25,7 @@ export function antInstances(out,a,position,species,time,quality,selected,taskCo
  }
  if(a.carryingBrood!=null)body(1.05,.17,0,.23,.15,.13,.2,[.96,.88,.70]);
  if(a.material||a.cargo){const leaf=a.material?.type==='leaves',fungus=a.material?.type==='fungus';body(1.04,.18,0,leaf?.52:.36,leaf?.065:.26,leaf?.35:.32,.2,leaf?[.24,.62,.12]:fungus?[.78,.87,.64]:a.cargo==='infectedWaste'?[.58,.39,.64]:[.72,.48,.21]);if(leaf&&quality==='high')body(1.02,.25,0,.43,.024,.028,.2,[.51,.73,.28]);if(fungus&&quality==='high')for(let i=0;i<3;i++)body(1.04+(i-1)*.13,.34,(i-1)*.12,.13,.11,.12,i,[.84,.87,.67])}
+ if(colonyColor)body(-.72,.37,0,.20,.065,.24,0,colonyColor);
  if(selected)body(0,-.29,0,1.4,.045,.78,0,[.19,.85,.88]);
 }
 export function resourceInstances(c,out,quality='medium'){
