@@ -28,8 +28,9 @@ export function broodRisk(c,p){return c.profile.settings.hygiene?c.pathogen[p]*1
 export function localHygiene(c,a,near,broodNear){
  // Clean workers near threatened brood deposit a local excavation cue into lower-risk soil.
  // Ordinary excavation carries every grain away; no automatic chamber creation or wall filling.
- if(!c.profile.settings.hygiene||a.task!=='nurse'&&a.task!=='clean'&&a.task!=='dig'||a.infection>.55||!broodNear.length||Math.max(c.pathogen[a.p],...broodNear.map(b=>c.pathogen[b.p]))<.18||a.cargo||a.material||a.carryingBrood!=null)return false;
- const sites=c.neighbors(a.p).filter(p=>!c.isSurface(p)&&c.soil[p]>0&&c.soil[p]<255&&c.pathogen[p]<Math.max(c.pathogen[a.p],...broodNear.map(b=>c.pathogen[b.p]))-.08);
+ if(!c.profile.settings.hygiene||a.task!=='nurse'&&a.task!=='clean'&&a.task!=='dig'||a.infection>.55||!broodNear.length||a.cargo||a.material||a.carryingBrood!=null)return false;
+ const risk=broodNear.reduce((r,b)=>Math.max(r,c.pathogen[b.p]),c.pathogen[a.p]);if(risk<.18)return false;
+ const sites=c.neighbors(a.p).filter(p=>!c.isSurface(p)&&c.soil[p]>0&&c.soil[p]<255&&c.pathogen[p]<risk-.08);
  if(!sites.length||c.rand()>=.12)return false;
  sites.sort((p,q)=>broodRisk(c,p)-broodRisk(c,q)||p-q);const p=sites[0];
  c.digScent[p]=Math.min(10,c.digScent[p]+2);c.stats.hygieneExcavations++;
