@@ -42,11 +42,12 @@ export function shareNestLink(c,a,near){
  a.nestLink={p:l.p,path:[...l.path],tick:l.tick,source:b.id};c.stats.secondaryRouteReports++;return true;
 }
 function suitableBrood(c,a,broodNear){
- // Only pupae, which do not need feeding, are moved during this pilot.
+ // Move pupae first. Other stages require actual nurses at the destination.
  // Never remove the entire nursery in a single operation.
  if(c.profile.settings.fungus||c.brood.length<3)return null;
  if(c.moisture[a.p]<.78&&c.pathogen[a.p]<.35&&c.alarm[a.p]<.65)return null;
- return broodNear.find(b=>b.stage==='pupa'&&c.dist(a.p,b.p)<=1&&!c.ants.some(v=>v.carryingBrood===b.id)&&!c.secondaryNests.some(s=>s.cells.includes(b.p)));
+ const local=broodNear.filter(b=>c.dist(a.p,b.p)<=1&&!c.ants.some(v=>v.carryingBrood===b.id)&&!c.secondaryNests.some(s=>s.cells.includes(b.p)));
+ return local.find(b=>b.stage==='pupa')??local.find(b=>b.stage==='egg'||b.stage==='larva'&&b.nutrition>=.55);
 }
 function release(c,a,b,delivered){
  if(b){c.moveBrood(b,a.p);c.observeInteraction?.('dropBrood',a,b)}
@@ -54,6 +55,8 @@ function release(c,a,b,delivered){
  a.carryingBrood=null;delete a.nestTransfer;
  a.returning=c.isSurface(a.p);a.trailStrength=0;a.task=a.returning?'forage':'nurse';a.decision=c.tick+8;
  c.stats[delivered?'secondaryBroodDelivered':'secondaryBroodAborted']++;
+ if(delivered&&b?.stage==='egg')c.stats.secondaryEggsDelivered++;
+ if(delivered&&b?.stage==='larva')c.stats.secondaryLarvaeDelivered++;
 }
 function advance(c,a,b,target){
  const old=a.p;
@@ -95,7 +98,8 @@ export function secondaryTransportStep(c,a,broodNear=[],existingOnly=false){
   if(s?.cells.includes(a.p)){
    if(!j.back&&!secondaryReady(c,s))j.back=true;
    if(!j.back&&a.p===s.cells.at(-1)){
-    if(c.moisture[a.p]>.86||c.pathogen[a.p]>.35||c.localBroodCount(a.p)>4)j.back=true;
+    const nurse=c.ants.some(v=>v!==a&&v.satelliteDuty?.p===s.p&&v.satelliteDuty.phase==='resident'&&c.dist(v.p,a.p)<=1&&v.energy>.45&&v.injury<.35&&(b.stage!=='larva'||v.protein>.12));
+    if(c.moisture[a.p]>.86||c.pathogen[a.p]>.35||c.localBroodCount(a.p)>4||b.stage!=='pupa'&&!nurse)j.back=true;
     else {release(c,a,b,true);return true}
    }
    const old=a.p;

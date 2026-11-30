@@ -3,6 +3,7 @@
 import {secondaryReady,secondaryLocalStep} from './secondary-nests.mjs';
 import {assessNestSite} from './nest-sites.mjs';
 import {localSanitation} from './social-immunity.mjs';
+import {startSatelliteForage,satelliteForageStep,storeSatelliteSeeds,validSatelliteForage} from './satellite-foraging.mjs';
 const age=(c,t)=>(c.tick-t)*c.bioMinutes;
 const ground=(c,a)=>c.isSurface(a.p)&&!(a.climbHeight>0);
 const siteAt=(c,p)=>c.secondaryNests.find(s=>s.p===p);
@@ -27,7 +28,7 @@ function finish(c,a,aborted=false){
 }
 function arrived(c,a,j){
  transition(c,j,'resident');a.task='nurse';a.returning=false;
- if(j.cleaning){delete j.cleaning;c.stats.satelliteCleanReturns++}else c.stats.satelliteSupplyArrivals++;
+ if(j.cleaning){delete j.cleaning;c.stats.satelliteCleanReturns++}else if(j.localReturn){delete j.localReturn}else c.stats.satelliteSupplyArrivals++;
 }
 function abandonSurface(c,a){
  // Resume ordinary learned/home return if the duty path is unusable.
@@ -50,11 +51,13 @@ export function satelliteDutyStep(c,a,near=[],broodNear=[],existingOnly=false){
   a.task='nurse';a.returning=false;a.trailStrength=0;c.stats.satelliteResidents++;
  }
  if(!s){finish(c,a,true);return false}
+ if(j.phase==='localForage')return satelliteForageStep(c,a,s,j);
  if(j.phase==='resident'){
   if(!atSite(s,a)){beginReturn(c,a,j,true);return true}
   const brood=broodNear.filter(b=>s.cells.includes(b.p));
   if(!safeCell(c,a.p)||a.injury>.35||a.energy<.3||a.water<.22){beginReturn(c,a,j,true);return true}
   if(a.crop<.18||a.energy<.5||a.water<.4||brood.some(b=>b.stage==='larva'&&b.nutrition<.7)&&a.protein<.12){
+   if(startSatelliteForage(c,a,s,j,near,brood))return true;
    j.needProtein=brood.some(b=>b.stage==='larva'&&b.nutrition<.7)&&a.protein<.12;
    beginReturn(c,a,j);c.stats.satelliteSupplyTrips++;return true
   }
@@ -103,6 +106,7 @@ export function satelliteDutyStep(c,a,near=[],broodNear=[],existingOnly=false){
   transition(c,j,'resupply');a.returning=false;a.task='idle';return true
  }
  if(j.phase==='resupply'){
+  if(a.material?.type==='seeds'){finish(c,a,true);return true}
   if(j.retire){finish(c,a,true);return true}
   if(ground(c,a)){beginReturn(c,a,j);return true}
   if(a.energy>.65&&a.water>.45&&a.crop>.48&&(!j.needProtein||a.protein>=.12)){
@@ -129,9 +133,11 @@ export function satelliteDutyStep(c,a,near=[],broodNear=[],existingOnly=false){
   return true
  }
  if(j.phase==='deliver'){
+  if(a.material?.type==='seeds'&&storeSatelliteSeeds(c,a,s))return true;
   if(!atSite(s,a)||!safeCell(c,a.p)||a.energy<.3||a.water<.2||age(c,j.since)>120){beginReturn(c,a,j,true);return true}
   const q=s.cells.at(-1);
   if(a.p!==q){secondaryLocalStep(c,a,s,q);return true}
+  if(a.material?.type==='seeds'){beginReturn(c,a,j,true);return true}
   arrived(c,a,j);return true
  }
  return false
@@ -148,5 +154,5 @@ export function trackSatelliteFood(c,a,b,q,protein=false){
 export function validSatellite(c,a){
  const j=a.satelliteDuty;
  if(j==null)return true;
- return c.landscape&&!a.queen&&!!siteAt(c,j.p)&&pathValid(c,j.p,j.path)&&['resident','home','resupply','outbound','deliver','refuse'].includes(j.phase)&&Number.isSafeInteger(j.since)&&j.since>=0&&j.since<=c.tick&&Number.isSafeInteger(j.blocked)&&j.blocked>=0&&typeof j.retire==='boolean'&&!a.nestTransfer&&!a.secondaryWork&&(j.phase==='refuse'?a.cargo==='infectedWaste'&&j.cleaning===true:!a.cargo)&&!a.material&&a.carryingBrood==null&&(j.cleaning==null||j.cleaning===true)&&(j.needProtein==null||typeof j.needProtein==='boolean');
+ return c.landscape&&!a.queen&&!!siteAt(c,j.p)&&pathValid(c,j.p,j.path)&&['resident','home','resupply','outbound','deliver','refuse','localForage'].includes(j.phase)&&Number.isSafeInteger(j.since)&&j.since>=0&&j.since<=c.tick&&Number.isSafeInteger(j.blocked)&&j.blocked>=0&&typeof j.retire==='boolean'&&!a.nestTransfer&&!a.secondaryWork&&(j.phase==='refuse'?a.cargo==='infectedWaste'&&j.cleaning===true:!a.cargo)&&(!a.material||a.material.type==='seeds'&&['localForage','deliver','home','resupply'].includes(j.phase))&&a.carryingBrood==null&&(j.phase==='localForage'?validSatelliteForage(c,siteAt(c,j.p),j.forage):j.forage==null)&&(j.localReturn==null||j.localReturn===true)&&(j.cleaning==null||j.cleaning===true)&&(j.needProtein==null||typeof j.needProtein==='boolean');
 }
