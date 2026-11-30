@@ -16,6 +16,14 @@ try{
   await page.locator('#surface').click({position:{x:8,y:8}});
   await page.waitForFunction(()=>document.querySelector('#feedback').textContent.includes('Intervention applied'));
   await page.locator('#overlay').selectOption('pathogen');
+  await page.locator('#nextAnt').click();
+  await page.waitForFunction(()=>document.querySelector('#inspect').textContent.includes('Hydration'));
+  assert.match(await page.locator('#inspect').textContent(),/Learned route/);
+  await page.locator('#followAnt').click();assert.equal(await page.locator('#followAnt').getAttribute('aria-pressed'),'true');
+  await page.locator('#followAnt').click();assert.equal(await page.locator('#followAnt').getAttribute('aria-pressed'),'false');
+  await page.locator('#traceAnt').click();assert.equal(await page.locator('#traceAnt').getAttribute('aria-pressed'),'false');
+  await page.locator('#traceAnt').click();assert.equal(await page.locator('#traceAnt').getAttribute('aria-pressed'),'true');
+
   await page.locator('#slice').fill('6');
   await page.locator('#save').click();
   await page.waitForFunction(()=>document.querySelector('#feedback').textContent.includes('checkpoint saved'));
