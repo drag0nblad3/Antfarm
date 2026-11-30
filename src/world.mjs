@@ -1,10 +1,11 @@
+import {support} from './landscape-networks.mjs';
 import {featureAt} from './surface-ecology.mjs';
 import {landscapeProfile} from './landscape.mjs';
 import {Colony} from './colony.mjs';
 import {threat} from './recognition.mjs';
 import {applyScenario,SCENARIOS} from './scenarios.mjs';
 export const SHARED_FIELDS=['soil','moisture','waste','toilet','pathogen','mound'];
-export const SHARED_LISTS=['food','predators','disturbances','features'];
+export const SHARED_LISTS=['food','predators','disturbances','features','runoff','wildlife'];
 export const COLONY_COLORS=['#8fd1e8','#edab75'];
 // One habitat, separate colony-local memories and signals. Two colonies for now.
 export class World {
@@ -17,7 +18,7 @@ export class World {
   // The same seeded soil is used outside the excavated founding nests.
   for(let p=0;p<a.n;p++)if(b.soil[p]===0){if(a.soil[p]!==0)a.moisture[p]=b.moisture[p];a.soil[p]=0}
   for(const f of b.food)if(!a.food.some(g=>g.p===f.p&&g.type===f.type))a.food.push(f);
-  const entrances=new Set([a.entrance,b.entrance]),features=new Map();for(const f of [...a.features,...b.features])if(!entrances.has(f.p)&&!a.soil[f.p]&&(!features.has(f.p)||f.kind==='plant'))features.set(f.p,f);a.features=[...features.values()].sort((x,y)=>x.p-y.p);for(const f of a.food)if(f.elevated&&featureAt(a,f.p)?.kind!=='plant')delete f.elevated;
+  const entrances=new Set([a.entrance,b.entrance]),features=new Map();for(const f of [...a.features,...b.features])if(!entrances.has(f.p)&&!a.soil[f.p]&&(!features.has(f.p)||f.kind==='plant'))features.set(f.p,f);a.features=[...features.values()].sort((x,y)=>x.p-y.p);a.wildlife=[...a.wildlife,...b.wildlife].filter(v=>!a.soil[v.p]).slice(0,160).map((v,id)=>({...v,id}));for(const f of a.food)if(f.elevated&&!support(featureAt(a,f.p)))delete f.elevated;
   // Climate is a world setting, not a property of the most tropical colony.
   a.temperature=options.temperature??24;
   this.attach();
