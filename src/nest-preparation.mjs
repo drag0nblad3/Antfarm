@@ -3,6 +3,7 @@
 import {assessNestSite} from './nest-sites.mjs';
 import {rememberedStress} from './nest-scouting.mjs';
 import {nestDistanceM} from './landscape.mjs';
+import {registerSecondary,foreignProjectAt} from './secondary-nests.mjs';
 const elapsed=(c,t)=>(c.tick-t)*c.bioMinutes;
 const ground=(c,a)=>c.isSurface(a.p)&&!(a.climbHeight>0);
 const direct=(c,a,p)=>a.nestObservations?.find(v=>v.p===p&&v.quality>=.32&&elapsed(c,v.tick)<=120);
@@ -57,14 +58,14 @@ export function nestPreparationStep(c,a,near=[]){
  const site=assessNestSite(c,p);
  if(!site||site.quality<.32||site.water>.35||site.pressure>.25||c.alarm[p]>.5)return false;
  const [x,z]=c.xyz(p),below=c.id(x,z,1);
- if(c.soil[below]===255||!c.soil[below]||c.protectedCell(below))return false;
+ if(c.soil[below]===255||!c.soil[below]||c.protectedCell(below)||foreignProjectAt(c,p)||foreignProjectAt(c,below))return false;
  if(localNestQuorum(c,a,near,p)<nestQuorumThreshold(c))return true;
  // First excavation phase: only the first cell below the candidate entrance.
  // Each successful action removes one real soil granule. The ordinary death
  // ledger still accounts for any worker lost while carrying that granule.
  c.soil[below]--;c.stats.dug++;c.stats.nestQuorumDigs++;a.cargo='soil';a.nestPilot={p};
  a.scout.goal=p;a.scout.nestVisit=true;
- if(!c.soil[below])c.stats.nestPilotOpenings++;
+ if(!c.soil[below]){c.stats.nestPilotOpenings++;registerSecondary(c,p)}
  c.digScent[below]+=1;c.observeInteraction?.('dig',a,{p:below});return true;
 }
 // Deliberate inspections use the existing ground movement and route trace.
