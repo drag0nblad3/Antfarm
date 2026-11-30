@@ -1,6 +1,6 @@
 import {mix} from './render-math.mjs';
 export const DEFAULT_WATCH_RATE=1, HIGH_RATE=30, WATCH_RATES=[.5,1,2,4];
-export const watchDuration=rate=>880/rate;
+export const watchDuration=rate=>1000/rate;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const yaw=(a,b,fallback)=>Math.abs(b[0]-a[0])+Math.abs(b[1]-a[1])>0?Math.atan2(b[1]-a[1],b[0]-a[0]):fallback;
 const turn=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
@@ -9,15 +9,15 @@ export function formatBioClock(tick,bioMinutes){const minutes=Math.floor(tick*bi
 export function sampleMotion(v,now){
  const t=v.duration>0?clamp((now-v.start)/v.duration,0,1):1,segments=v.path.length-1;
  if(!segments)return {grid:v.path[0],pos:gridToWorld(v.path[0]),angle:v.angle,moving:false,progress:1};
- const f=t*segments,i=Math.min(segments-1,Math.floor(f)),local=f-i;
- // A steady walk with eased starts/stops; no straight line between nonadjacent cells.
- const eased=local*local*(3-2*local),a=v.path[i],b=v.path[i+1],grid=a.map((x,j)=>mix(x,b[j],eased));
+ const distances=v.distances??Array.from({length:segments+1},(_,i)=>i),distance=t*distances[segments];let i=0;while(i<segments-1&&distance>=distances[i+1])i++;const local=(distance-distances[i])/Math.max(1e-9,distances[i+1]-distances[i]);
+ // Constant speed through adjacent cells, including intermediate turns.
+ const a=v.path[i],b=v.path[i+1],grid=a.map((x,j)=>mix(x,b[j],local));
  const heading=v.headings[i],before=i===0?v.angle:v.headings[i-1];
- return {grid,pos:gridToWorld(grid),angle:before+turn(before,heading)*Math.min(1,local*3),moving:t<1,progress:t};
+ return {grid,pos:gridToWorld(grid),angle:before+turn(before,heading)*Math.min(1,local*3),moving:t<1,progress:t,segment:i};
 }
 export class MotionTracker{
  constructor(){this.ants=new Map();this.tick=null}
- update(c,world,now,{reset=false,animate=true,duration=880,moves=[]}={}){
+ update(c,world,now,{reset=false,animate=true,duration=1000,moves=[]}={}){
   if(reset||this.tick!=null&&c.tick<this.tick){this.ants.clear();this.tick=null}
   const oldTick=this.tick,paths=new Map();for(const m of moves){let path=paths.get(m.id);if(!path){path=[m.from];paths.set(m.id,path)}if(path.at(-1)!==m.from)path.push(m.from);path.push(m.to)}
   const present=new Set();for(const col of world?.colonies??[c])for(const a of col.ants){
@@ -28,9 +28,12 @@ export class MotionTracker{
    if(!cells&&old&&oldTick===c.tick-1&&col.dist(old.cell,a.p)===1)cells=[old.cell,a.p];
    // Trace validation: every segment must actually be adjacent and terminate at the new cell.
    if(!animate||!old||!cells||cells[0]!==old.cell||cells.at(-1)!==a.p||cells.some((p,i)=>i>0&&col.dist(cells[i-1],p)!==1))cells=[a.p];
-   const path=cells.map(p=>col.xyz(p)),headings=[];let heading=angle;
-   for(let i=1;i<path.length;i++){heading=yaw(path[i-1],path[i],heading);headings.push(heading)}
-   this.ants.set(a.id,{a,species,cell:a.p,path,headings,angle:path.length>1?angle:yaw(col.xyz(a.prev),target,angle),start:now,duration:path.length>1?Math.max(1,duration):0});
+   if(animate&&old&&prior?.moving&&old.cell===a.p&&cells.length===1){old.a=a;old.species=species;continue}
+   const path=cells.map(p=>col.xyz(p));
+   if(animate&&old&&prior?.moving&&cells.length>1&&duration>=200){const tail=[prior.grid,...old.path.slice(prior.segment+1)];path.splice(0,1,...tail)}
+   const headings=[],distances=[0];let heading=angle;
+   for(let i=1;i<path.length;i++){heading=yaw(path[i-1],path[i],heading);headings.push(heading);distances.push(distances.at(-1)+Math.hypot(...path[i].map((v,j)=>v-path[i-1][j])))}
+   this.ants.set(a.id,{a,species,cell:a.p,path,headings,distances,angle:path.length>1?angle:yaw(col.xyz(a.prev),target,angle),start:now,duration:path.length>1?Math.max(1,duration):0});
   }
   for(const id of this.ants.keys())if(!present.has(id))this.ants.delete(id);this.tick=c.tick;
  }
