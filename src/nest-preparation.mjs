@@ -3,6 +3,7 @@
 import {assessNestSite} from './nest-sites.mjs';
 import {rememberedStress} from './nest-scouting.mjs';
 import {nestDistanceM} from './landscape.mjs';
+import {registerSecondary} from './secondary-nests.mjs';
 const elapsed=(c,t)=>(c.tick-t)*c.bioMinutes;
 const ground=(c,a)=>c.isSurface(a.p)&&!(a.climbHeight>0);
 const direct=(c,a,p)=>a.nestObservations?.find(v=>v.p===p&&v.quality>=.32&&elapsed(c,v.tick)<=120);
@@ -64,7 +65,7 @@ export function nestPreparationStep(c,a,near=[]){
  // ledger still accounts for any worker lost while carrying that granule.
  c.soil[below]--;c.stats.dug++;c.stats.nestQuorumDigs++;a.cargo='soil';a.nestPilot={p};
  a.scout.goal=p;a.scout.nestVisit=true;
- if(!c.soil[below])c.stats.nestPilotOpenings++;
+ if(!c.soil[below]){c.stats.nestPilotOpenings++;registerSecondary(c,p)}
  c.digScent[below]+=1;c.observeInteraction?.('dig',a,{p:below});return true;
 }
 // Deliberate inspections use the existing ground movement and route trace.
