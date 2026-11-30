@@ -1,3 +1,4 @@
+import {recordForageOutcome,trailConfidence,rejoinMemory} from '../src/foraging-navigation.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Colony} from '../src/colony.mjs';
@@ -31,4 +32,10 @@ test('reserve protects a depleted worker without providing new crop',()=>{
  const c=new Colony(17,{depth:33,landscape:true}),a=c.ants[1],b=c.ants[2];a.crop=.24;a.energy=.3;b.crop=0;b.energy=.1;c.rand=()=>0;
  assert.equal(reserveSharing(c,a,b),.22);const initial=a.crop+b.crop+a.energy;c.feed(a,[b],[]);
  assert.ok(a.crop>=.22-1e-9);assert.ok(Math.abs(initial-a.crop-b.crop-a.energy)<1e-9);
+});
+
+test('empty trips change trail confidence, remote food is not magically revealed',()=>{
+ const c=new Colony(42,{depth:33,landscape:true}),a=c.ants[1],p=c.entrance;
+ recordForageOutcome(c,a,false);recordForageOutcome(c,a,false);assert.ok(trailConfidence(c,a)<1);assert.equal(c.stats.explorationTrips,1);
+ recordForageOutcome(c,a,true);assert.equal(trailConfidence(c,a),1);assert.equal(a.emptyTrips,0);
 });
