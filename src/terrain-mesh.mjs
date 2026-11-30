@@ -1,3 +1,4 @@
+import {groundElevation,groundNormal} from './surface-relief.mjs';
 import {hash,unit} from './render-math.mjs';
 // Mesh only faces bordering air, visible cut plane or exterior. Each 8^3 chunk owns its faces.
 export const CHUNK=8;
@@ -74,7 +75,7 @@ export function buildExteriorChunk(c,chunk){
  for(let z=chunk.z;z<chunk.z+chunk.d;z++)for(let x=chunk.x;x<chunk.x+chunk.w;x++){
   if(c.valid(x,z,1))continue; // detailed core mesh already covers this area
   const v=hash(x,0,z),patch=hash(Math.floor(x/5),2,Math.floor(z/4)),color=arid?[.44+v*.07,.36+patch*.08,.19+v*.06]:[.17+v*.07,.27+patch*.16+v*.04,.105+v*.045];
-  for(const i of corners){const q=F[2][1][i];out.push(x+q[0],-.5,z+q[2],0,1,0,...color)}
+  for(const i of corners){const q=F[2][1][i];const xx=x+q[0],zz=z+q[2];out.push(xx,-.5+groundElevation(c,xx,zz),zz,...groundNormal(c,xx,zz),...color)}
  }
  return new Float32Array(out);
 }
