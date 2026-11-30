@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Colony} from '../src/colony.mjs';
 import {buildChunk,dirtyChunks} from '../src/terrain-mesh.mjs';
-import {lookAt,ortho,mul,project,sphere,planeCell} from '../src/render-math.mjs';
+import {lookAt,ortho,mul,project,sphere,planeCell,occludedBySoil} from '../src/render-math.mjs';
 import {antInstances,worldPosition} from '../src/render-ants.mjs';
 import {SimulationHost,mergeRenderState,renderView} from '../src/simulation-host.mjs';
 test('chunk dirtiness tracks changed cells and neighbors without changing simulation',()=>{const c=new Colony(42),prior=c.soil.slice();assert.equal(dirtyChunks(c,prior).size,0);const p=c.id(8,8,8);c.soil[p]=c.soil[p]?0:1;const d=dirtyChunks(c,prior);assert.ok(d.has('1,1,1'));assert.ok(d.has('0,1,1'));assert.ok(d.has('1,0,1'));assert.ok(d.has('1,1,0'));const mesh=buildChunk(c,1,1,1,7,'cutaway');assert.equal(mesh.length%27,0);assert.ok(mesh.every(Number.isFinite))});
@@ -16,3 +16,5 @@ test('3D chemical overlays are bounded, exact-field derived and mode clipped',()
 
 import {terrainCorner} from '../src/terrain-mesh.mjs';
 test('rounded corners are deterministic, bounded and preserve the exact cut plane',()=>{const c=new Colony(42),p=[20.5,-8.5,7.5];const a=terrainCorner(c,p,8,'cutaway');assert.deepEqual(a.pos,p);const q=[20.5,-8.5,9.5],b=terrainCorner(c,q,5,'cutaway'),d=terrainCorner(c,q,5,'cutaway');assert.deepEqual(b,d);assert.ok(b.pos.every((v,i)=>Math.abs(v-q[i])<.3));assert.ok(b.normal.every(Number.isFinite));const low=terrainCorner(c,q,5,'cutaway',false);assert.deepEqual(low.pos,q)});
+
+test('opaque soil blocks ant picking while network mode reveals ants',()=>{const c=new Colony(42),[x,z,y]=c.xyz(c.queenCell),p=[x,-y,z],cam={direction:[0,0,1]};const q=c.id(x,z-1,y);c.soil[q]=2;assert.equal(occludedBySoil(c,cam,p,'cutaway',0),true);assert.equal(occludedBySoil(c,cam,p,'network',0),false);assert.equal(occludedBySoil(c,cam,p,'cutaway',z),false)});

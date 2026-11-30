@@ -26,3 +26,21 @@ export function planeCell(c,camera,px,py,mode,cut){
  }
  hits.sort((a,b)=>a.t-b.t);return hits[0]?.cell??null;
 }
+
+ // Test the authoritative volume between camera and a point, rather than selecting
+ // ants through the cutaway's opaque back wall. Network view intentionally exposes floors.
+export function occludedBySoil(c,camera,p,mode,cut){
+ if(!camera||mode==='network')return false;
+ const dir=camera.direction;
+ // Walk toward the camera from the ant position in sub-cell steps.
+ // Outside the habitat volume is empty, so a bounded world diagonal is sufficient.
+ const max=Math.hypot(c.w,c.d,c.h)+2;
+ for(let t=.35;t<=max;t+=.25){
+  const x=Math.round(p[0]-dir[0]*t),y=Math.round(-p[1]+dir[1]*t),z=Math.round(p[2]-dir[2]*t);
+  if(x<0||x>=c.w||z<0||z>=c.d||y<0||y>=c.h)continue;
+  if(y===0){if(c.soil[c.id(x,z,y)])return true;continue}
+  if(mode==='surface'&&y!==1||mode==='cutaway'&&z<cut)continue;
+  if(c.soil[c.id(x,z,y)])return true;
+ }
+ return false;
+}
