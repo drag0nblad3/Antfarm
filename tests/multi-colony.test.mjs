@@ -28,6 +28,7 @@ test('third and fourth colonies see all foreign ants and independent territorial
  assert.deepEqual(new Set(w.rivals(c,p).map(v=>w.ownerOf(v))),new Set([a,d]));
  const x=d.ants[1];x.returning=true;x.trailStrength=.5;for(let i=0;i<10;i++)markTerritory(d,x,q);
  assert.ok(territoryAt(d,q)>.5);assert.equal(territoryAt(a,q),0);assert.ok(territoryWeight(a,a.ants[1],q)<1);
+ w.recordRival(a,c,'encounters');w.recordRival(a,d,'encounters');w.recordRival(a,d,'retreats');assert.equal(a.rivalRecords.length,2);assert.equal(a.rivalRecords.find(r=>r.other===d.idBase).retreats,1);assert.deepEqual(restoreWorld(serializeWorld(w)).world.colonies[0].rivalRecords,a.rivalRecords);
  assert.equal(w.invariant(),true);
 });
 test('worker host creates three colonies and preserves selected focus on load',()=>{
