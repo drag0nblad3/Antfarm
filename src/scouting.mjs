@@ -13,7 +13,7 @@ export function scoutStart(c,a){
  const reach=c.rangeM/c.surfaceScaleM*(.75+.25*(a.experience?.[0]??0)),rad=reach*clamp(.28+.12*failures+.12*c.rand(),.25,.96);
  const x=clamp(Math.round(ex+dx*rad),c.minX,c.minX+c.surfaceW-1),z=clamp(Math.round(ez+dz*rad),c.minZ,c.minZ+c.surfaceD-1);
  a.scout={sector,goal:c.id(x,z,0),phase:0,started:c.tick};
- c.stats.scoutTrips++;
+ c.stats.scoutTrips++;c.observeInteraction?.('scout',a);
 }
 export function scoutGoal(c,a){
  if(!c.landscape||!a.scout||a.returning||a.tandemRole)return null;
