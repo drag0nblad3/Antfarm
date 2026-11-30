@@ -13,7 +13,7 @@ export function antInstances(out,a,position,species,time,quality,selected,taskCo
  body(-.72,0,0,a.replete?1.02:a.queen?.86:.56*abdomen,a.replete?.72:.39,a.replete?.68:.40,0,a.replete?[.83,.55,.16]:tint);
  body(0,0,0,.39,.30,.29);body(.56,.03,0,a.size>1.4&&!a.queen?.53*head:.39*head,.34,.35*head);
  if(quality!=='low'||selected){
-  const gait=position.moving?Math.sin(time*.018+a.id*1.7):0,activity=a.task==='clean'||a.task==='nurse'?Math.sin(time*.009+a.id):0;
+  const gait=position.moving?Math.sin(time*.018+a.id*1.7):0,activity=position.event?Math.sin(time*.035+a.id)*1.7:a.task==='clean'||a.task==='nurse'?Math.sin(time*.009+a.id)*.45:0;
   for(let i=0;i<3;i++)for(const side of [-1,1]){
    const f=(i-1)*.40,phase=gait*(i%2?1:-1)*side;
    if(quality==='high'){const sweep=.38-i*.36+phase*.38;body(f+phase*.11,-.10,side*.32,.07,.065,.34,side*sweep,tint.map(v=>v*.76));body(f+phase*.22+Math.sin(sweep)*.18,-.28,side*.74,.045,.055,.32,side*(sweep*.65+phase*.17),tint.map(v=>v*.62));body(f+phase*.25,-.37,side*.97,.034,.035,.12,side*sweep,tint.map(v=>v*.57))}else body(f+phase*.10,-.14,side*.45,.07,.085,.50,side*(.38-i*.36+phase*.38),tint.map(v=>v*.72));
@@ -21,6 +21,7 @@ export function antInstances(out,a,position,species,time,quality,selected,taskCo
   for(const side of [-1,1]){body(.99,.06,side*.31,.06,.07,.40,side*(.95+.13*Math.sin(time*.006+a.id)+activity*.16),tint.map(v=>v*.75));if(quality==='high'){body(.94,-.045,side*.17,.18,.065,.065,side*.48,tint.map(v=>v*.65));if(species==='atta')body(-.10,.32,side*.17,.075,.18,.075,0,tint.map(v=>v*.8))}}
   if(quality==='high'){body(-.35,-.025,0,.11,.15,.16);for(const side of [-1,1])body(.58,.13,side*.26,.12,.12,.095,0,[.085,.055,.035]);if(['pheidole','fire','harvester'].includes(species))body(-.49,-.01,0,.12,.14,.14)}
  }
+ if(a.carryingBrood!=null)body(1.05,.17,0,.23,.15,.13,.2,[.96,.88,.70]);
  if(a.material||a.cargo){const leaf=a.material?.type==='leaves',fungus=a.material?.type==='fungus';body(1.04,.18,0,leaf?.52:.36,leaf?.065:.26,leaf?.35:.32,.2,leaf?[.24,.62,.12]:fungus?[.78,.87,.64]:a.cargo==='infectedWaste'?[.58,.39,.64]:[.72,.48,.21]);if(leaf&&quality==='high')body(1.02,.25,0,.43,.024,.028,.2,[.51,.73,.28]);if(fungus&&quality==='high')for(let i=0;i<3;i++)body(1.04+(i-1)*.13,.34,(i-1)*.12,.13,.11,.12,i,[.84,.87,.67])}
  if(selected)body(0,-.29,0,1.4,.045,.78,0,[.19,.85,.88]);
 }

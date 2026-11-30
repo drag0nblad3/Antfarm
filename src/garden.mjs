@@ -12,7 +12,7 @@ export function deliverLeaves(c,a){
  const candidates=c.gardens.filter(g=>g.biomass>.01&&c.dist(a.p,g.p)<=4);
  candidates.sort((g,h)=>(g.substrate/Math.max(1,g.biomass)+c.dist(a.p,g.p)*.35)-(h.substrate/Math.max(1,h.biomass)+c.dist(a.p,h.p)*.35)||g.p-h.p);
  const g=candidates[0];
- if(g&&c.dist(a.p,g.p)<=1){g.substrate+=a.material.amount;a.material=null;a.returning=false;a.task='idle';a.decision=c.tick+5;return true}
+ if(g&&c.dist(a.p,g.p)<=1){g.substrate+=a.material.amount;c.observeInteraction?.('garden',a,g,a.material.amount);a.material=null;a.returning=false;a.task='idle';a.decision=c.tick+5;return true}
  if(!g&&c.dist(a.p,c.queenCell)<=2){c.waste[a.p]+=a.material.amount;a.material=null;a.returning=false;a.task='idle';return true}
  c.walk(a,g?.p??c.queenCell);return true;
 }
@@ -22,7 +22,7 @@ export function gardenWork(c,a,near,broodNear){
   if(c.dist(a.p,m.target)<=1&&suitable(c,m.target)){
    let g=c.gardens.find(g=>g.p===m.target);
    if(!g){g={p:m.target,biomass:0,substrate:0,health:m.health};c.gardens.push(g);c.stats.gardenSplits++;c.note('fungus garden established',m.target)}
-   const accepted=Math.min(m.amount,100-g.biomass);g.biomass+=accepted;if(accepted<m.amount){c.waste[m.target]+=m.amount-accepted;c.stats.fungusLostInTransit+=m.amount-accepted}c.stats.fungusMoved+=accepted;
+   const accepted=Math.min(m.amount,100-g.biomass);g.biomass+=accepted;if(accepted<m.amount){c.waste[m.target]+=m.amount-accepted;c.stats.fungusLostInTransit+=m.amount-accepted}c.stats.fungusMoved+=accepted;c.observeInteraction?.('garden',a,g,accepted);
    a.material=null;a.returning=false;a.task='nurse';
    for(const p of c.neighbors(g.p))if(c.soil[p]>0&&c.soil[p]<255)c.digScent[p]+=1;
    return true;

@@ -3,7 +3,7 @@ import {World} from './world.mjs';
 import {serializeColony,restoreColony,serializeWorld,restoreWorld} from './checkpoint.mjs';
 // The host is sole simulation authority. Render snapshots omit internal search state.
 const fields=['soil','moisture','trail','proteinTrail','alarm','digScent','waste','toilet','pathogen','mound'];
-const antKeys=['id','p','prev','queen','nanitic','size','replete','task','foodGoal','returning','age','energy','water','experience','returnSignal','crop','protein','material','cargo','contamination','infection','odor','template','thresholds','tandemRole','lastReason','recentPositions','taskHistory','stall','memory','route'];
+const antKeys=['id','p','prev','queen','nanitic','size','replete','task','foodGoal','returning','age','energy','water','experience','returnSignal','crop','protein','material','cargo','contamination','infection','odor','template','thresholds','tandemRole','lastReason','recentPositions','taskHistory','stall','memory','route','carryingBrood','partner'];
 const pick=(obj,keys)=>Object.fromEntries(keys.map(k=>[k,obj[k]]));
 export class SimulationHost {
  constructor(){this.sim=new Colony(42);this.world=null;this.fieldCache=new WeakMap()}
@@ -24,9 +24,10 @@ export class SimulationHost {
    case 'init':case 'observe':break;
    case 'advance':{
     if(!Number.isInteger(msg.steps)||msg.steps<1||msg.steps>60)throw Error('Invalid batch size');
-    const begin=clock();let steps=0;
-    do{(this.world??this.sim).step();steps++}while(steps<msg.steps&&clock()-begin<18);
-    result.steps=steps;break;
+    const begin=clock();let steps=0;const interactions=[],colonies=this.world?.colonies??[this.sim];
+    if(msg.observeInteractions===true)for(const c of colonies)c.observeInteraction=(kind,a,b,amount=0)=>{if(interactions.length>=96)return;interactions.push({kind,tick:c.tick,actor:a.id,target:Number.isSafeInteger(b?.id)?b.id:null,from:a.p,to:b?.p??a.p,amount})};
+    try{do{(this.world??this.sim).step();steps++}while(steps<msg.steps&&clock()-begin<18)}finally{for(const c of colonies)delete c.observeInteraction}
+    result.steps=steps;if(msg.observeInteractions===true)result.interactions=interactions;break;
    }
    case 'new':{
     if(msg.shared){const w=new World(msg.seed,{scenario:msg.config.scenario,cap:msg.config.cap,foundingWorkers:msg.config.foundingWorkers,foundingAid:msg.config.foundingAid,colonies:[msg.config,{species:msg.rival}]});this.world=w;this.sim=w.colonies[0]}
