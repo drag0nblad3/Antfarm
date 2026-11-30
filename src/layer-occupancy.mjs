@@ -3,6 +3,9 @@
 export function layerOccupancy(c,p,elevated=false){
  if(!c.isSurface(p)||!c.landscape)return c.occ[p]??0;
  if(!c.occ[p])return 0;
+ // Most surface cells have no support and hence no elevated occupants.
+ // The fast path avoids scanning buckets for ordinary ground traffic.
+ 
  const local=c.world?.cells?.get(p)??(c.world?[]:c.buckets?c.buckets[p]??[]:c.ants.filter(a=>a.p===p));
  let n=0;for(const a of local)if(a.p===p&&Boolean(a.climbHeight>0)===elevated)n++;
  return n;
