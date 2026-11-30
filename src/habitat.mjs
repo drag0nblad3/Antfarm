@@ -2,7 +2,10 @@
 export function seedHabitat(c){
  const t=c.profile.settings,common=c.scenario==='common';
  const put=(type,x,z,amount,renewable=false)=>{if(c.add(type,x,z+Math.floor(c.d/2)-7,0,amount)&&renewable)c.food.at(-1).capacity=amount};
- put('sugar',13,4,40);put('protein',39,11,20);put('insects',41,10,25);put('insects',24,11,18);
+ const broad=c.d>15&&['baseline','common','distant','poor_habitat','climate_stress','productive'].includes(c.scenario);
+ // Redistribute distant background patches into the new margins, keeping the original
+ // quantities, nearby founding resources and scripted intervention fixtures intact.
+ put('sugar',13,broad?-3:4,40);put('protein',39,broad?19:11,20);put('insects',41,broad?-2:10,25);put('insects',24,broad?17:11,18);
  // Preserve the original intervention fixtures; adapt only the standard habitat and its control.
  if(!['baseline','common','distant','poor_habitat','climate_stress','productive'].includes(c.scenario)){
   if(t.aphids){put('aphids',47,3,12);put('aphids',25,4,12)}
