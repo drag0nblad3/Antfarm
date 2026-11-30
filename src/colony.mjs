@@ -83,7 +83,7 @@ export class Colony {
     const traits=this.profile.settings;
     if(climbStep(this,a))return;
     if(tandemStep(this,a,near))return;
-    if(defenseStep(this,a))return;
+    if(defenseStep(this,a,near))return;
     if(this.landscape&&!a.tandemRole&&a.water<.65&&drinkPool(this,a))return;
     if(traits.replete&&!a.replete&&!a.nanitic&&!this.isSurface(a.p)&&!a.returning&&!a.cargo&&!a.material&&a.carryingBrood==null&&a.crop>.78&&a.energy>.75&&this.dist(a.p,this.queenCell)<=4&&near.some(b=>b.crop>.75)&&!near.some(b=>b.replete)&&this.rand()<this.bioMinutes/1440*.2){a.replete=true;this.stats.repleteTransitions++;this.observeInteraction?.('replete',a);this.note('living food store developed',a.p)}
     if(a.replete&&!this.isSurface(a.p)&&a.energy>.25&&!a.cargo&&!a.material&&a.carryingBrood==null){a.task='rest';a.returning=false;if(this.dist(a.p,this.queenCell)>2)this.walk(a,this.queenCell);return}
