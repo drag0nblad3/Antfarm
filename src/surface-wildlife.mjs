@@ -10,7 +10,10 @@ function localWildlife(c,p){let cache=localIndex.get(c.wildlife);if(!cache||cach
 const rand=(c,b,s=0)=>{let n=Math.imul(c.terrainSeed+31,73856093)^Math.imul(b.id+17,19349663)^Math.imul(c.tick+s+113,83492791);n=Math.imul(n^(n>>>13),1274126177);return (n>>>0)/4294967295};
 export function addWildlife(c,kind,p){if(!c.landscape||!Object.hasOwn(TYPES,kind)||!c.isSurface(p)||c.soil[p]||c.wildlife.length>=160)return false;
  const id=c.wildlife.reduce((n,b)=>Math.max(n,b.id+1),c.tick*256);c.wildlife.push({id,p,kind,age:0,energy:1,offspringCredit:0,health:1});return true}
-export function seedWildlife(c){if(!c.landscape)return;for(const f of c.features){if(c.wildlife.length>=28)break;if(f.kind==='log')addWildlife(c,'springtail',f.p);else if(f.kind==='plant'&&f.p%3===0)addWildlife(c,'cricket',f.p);if(f.kind==='log'&&f.p%2===0)addWildlife(c,'beetle',f.p);if(f.kind==='log'&&f.p%7===0)addWildlife(c,'spider',f.p)}}
+export function seedWildlife(c){if(!c.landscape)return;for(const f of c.features){if(c.wildlife.length>=28)break;if(f.kind==='log')addWildlife(c,'springtail',f.p);else if(f.kind==='plant'&&f.p%3===0)addWildlife(c,'cricket',f.p);if(f.kind==='log'&&f.p%2===0)addWildlife(c,'beetle',f.p);if(f.kind==='log'&&f.p%7===0)addWildlife(c,'spider',f.p)}
+ if(c.scenario==='aphid_meadow')for(const f of c.food.filter(f=>f.type==='aphids'&&!f.elevated)){addWildlife(c,'ladybird',f.p);if(f.p%2===0)addWildlife(c,'cricket',f.p)}
+ if(c.scenario==='insect_meadow')for(const f of c.food.filter(f=>f.type==='insects'&&c.dist(f.p,c.entrance)<20)){addWildlife(c,'cricket',f.p);addWildlife(c,'beetle',f.p);if(f.p%3===0)addWildlife(c,'spider',f.p)}
+}
 function carcass(c,b,remaining=TYPES[b.kind].food){const q=remaining;if(q<=0)return;let f=c.food.find(f=>f.p===b.p&&f.type==='insects'&&!f.elevated);if(!f){f={p:b.p,type:'insects',amount:0,capacity:0,aphids:0};c.food.push(f)}f.amount+=q}
 // Habitat quality is local and independent of ant demand. Moist leaf litter
 // provides a small background diet even outside the handful of visible logs.
