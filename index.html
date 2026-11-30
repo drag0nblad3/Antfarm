@@ -80,9 +80,9 @@ function baseMap(kind,z,S){
  for(let yy=0;yy<h;yy++)for(let xx=0;xx<w;xx++){
   const n=soil[yy*w+xx],sx=xx*S,sy=yy*S;
   if(isSurface){const v=((xx+sim.minX)*19+(yy+sim.minZ)*13)%15;ctx.fillStyle=n?'#666459':'rgb('+(45+v)+','+(61+v)+','+(38+v)+')'}
-  else{const y=yy+1,v=(xx*11+y*7+z*19)%19;ctx.fillStyle=n===255?'#77746b':n?'rgb('+(76+v+n*4)+','+(53+v+n*3)+','+(36+v+n*2)+')':'#191e19'}
+  else{const y=yy+1,v=(xx*11+y*7+z*19)%19;ctx.fillStyle=n===255?'#96928a':n?'rgb('+(100+v+n*4)+','+(72+v+n*3)+','+(49+v+n*2)+')':'#42483e'}
   ctx.fillRect(sx,sy,S,S);
-  if(!isSurface&&n&&n!==255){ctx.fillStyle='#4d392b';for(let k=0;k<n;k++)ctx.fillRect(sx+2+(k*7+xx)%9,sy+2+(k*5+yy+1)%9,1.7,1.7)}
+  if(!isSurface&&n&&n!==255){ctx.fillStyle='#6c4d35';for(let k=0;k<n;k++)ctx.fillRect(sx+2+(k*7+xx)%9,sy+2+(k*5+yy+1)%9,1.7,1.7)}
  }
  mapBackgrounds.set(kind,{key,canvas,soil,ids});return canvas;
 }
