@@ -30,7 +30,7 @@ test('outer surface accepts resources and obstacles, preserves saves and advance
 });
 test('surface travel yields multiple adjacent observations without extra biological aging',()=>{
  const c=new Colony(42,{depth:33,landscape:true});const a=c.ants[1];c.move(a,c.id(c.minX+5,c.minZ+5,0));
- const start=a.age,events=[];c.observeMotion=(id,from,to)=>{if(id===a.id)events.push([from,to])};
+ a.returning=true;const start=a.age,events=[];c.observeMotion=(id,from,to)=>{if(id===a.id)events.push([from,to])};
  c.worker=(worker)=>{if(worker===a){const [x,z]=c.xyz(a.p);c.move(a,c.id(x+1,z,0))}};
  c.step();assert.equal(events.length,c.surfaceTravel);assert.ok(events.every(([from,to])=>c.dist(from,to)===1));
  assert.ok(Math.abs(a.age-start-c.bioMinutes/1440)<1e-9);
