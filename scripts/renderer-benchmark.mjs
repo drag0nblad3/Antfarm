@@ -6,11 +6,9 @@ await mkdir('validation-artifacts',{recursive:true});
 try{
  const page=await browser.newPage({viewport:{width:1280,height:800},deviceScaleFactor:1});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
- await page.goto('http://127.0.0.1:8000',{waitUntil:'networkidle'});
- await page.locator('#pause').click();await page.locator('#view2d').click();
+ await page.goto('http://127.0.0.1:8000/scripts/renderer-benchmark.html',{waitUntil:'networkidle'});
  const results=await page.evaluate(async()=>{
   const {Renderer3D}=await import('/src/renderer3d.mjs'),{Colony}=await import('/src/colony.mjs');
-  document.body.innerHTML='<canvas id="bench" style="display:block;width:960px;height:600px;touch-action:none"></canvas>';
   const canvas=document.querySelector('#bench'),renderer=new Renderer3D(canvas),c=new Colony(42,{cap:999,species:'atta',scenario:'productive'});
   const rows=[];const cells=[];for(let p=c.w*c.d;p<c.n;p++)if(!c.soil[p])cells.push(p);
   renderer.setOptions({mode:'network'});
