@@ -1,19 +1,20 @@
+import {groundElevation} from './surface-relief.mjs';
 import {mix} from './render-math.mjs';
 export const DEFAULT_WATCH_RATE=1, HIGH_RATE=30, WATCH_RATES=[.5,1,2,4];
 export const watchDuration=rate=>1000/rate;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const yaw=(a,b,fallback)=>Math.abs(b[0]-a[0])+Math.abs(b[1]-a[1])>0?Math.atan2(b[1]-a[1],b[0]-a[0]):fallback;
 const turn=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
-export function gridToWorld([x,z,y]){return [x,-y-.23-.03*Math.max(0,1-y),z]}
+export function gridToWorld([x,z,y],terrain){return [x,-y-.23-.03*Math.max(0,1-y)+groundElevation(terrain,x,z)*Math.max(0,1-y),z]}
 export function formatBioClock(tick,bioMinutes){const minutes=Math.floor(tick*bioMinutes),day=Math.floor(minutes/1440)+1,h=Math.floor(minutes%1440/60),m=minutes%60;return 'Day '+day+' · '+String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')}
 export function sampleMotion(v,now){
  const t=v.duration>0?clamp((now-v.start)/v.duration,0,1):1,segments=v.path.length-1;
- if(!segments)return {grid:v.path[0],pos:gridToWorld(v.path[0]),angle:v.angle,moving:false,progress:1};
+ if(!segments)return {grid:v.path[0],pos:gridToWorld(v.path[0],v.terrain),angle:v.angle,moving:false,progress:1};
  const distances=v.distances??Array.from({length:segments+1},(_,i)=>i),distance=t*distances[segments];let i=0;while(i<segments-1&&distance>=distances[i+1])i++;const local=(distance-distances[i])/Math.max(1e-9,distances[i+1]-distances[i]);
  // Constant speed through adjacent cells, including intermediate turns.
  const a=v.path[i],b=v.path[i+1],grid=a.map((x,j)=>mix(x,b[j],local));
  const heading=v.headings[i],before=i===0?v.angle:v.headings[i-1];
- return {grid,pos:gridToWorld(grid),angle:before+turn(before,heading)*Math.min(1,local*3),moving:t<1,progress:t,segment:i};
+ return {grid,pos:gridToWorld(grid,v.terrain),angle:before+turn(before,heading)*Math.min(1,local*3),moving:t<1,progress:t,segment:i};
 }
 export class MotionTracker{
  constructor(){this.ants=new Map();this.tick=null}
@@ -33,7 +34,7 @@ export class MotionTracker{
    if(animate&&old&&prior?.moving&&cells.length>1&&duration>=200){const tail=[prior.grid,...old.path.slice(prior.segment+1)];path.splice(0,1,...tail)}
    const headings=[],distances=[0];let heading=angle;
    for(let i=1;i<path.length;i++){heading=yaw(path[i-1],path[i],heading);headings.push(heading);distances.push(distances.at(-1)+Math.hypot(...path[i].map((v,j)=>v-path[i-1][j])))}
-   this.ants.set(a.id,{a,species,cell:a.p,path,headings,distances,angle:path.length>1?angle:yaw(col.xyz(a.prev),target,angle),start:now,duration:path.length>1?Math.max(1,duration):0});
+   this.ants.set(a.id,{a,species,terrain:col.landscape?{landscape:true,w:col.w,d:col.d,terrainSeed:col.terrainSeed}:null,cell:a.p,path,headings,distances,angle:path.length>1?angle:yaw(col.xyz(a.prev),target,angle),start:now,duration:path.length>1?Math.max(1,duration):0});
   }
   for(const id of this.ants.keys())if(!present.has(id))this.ants.delete(id);this.tick=c.tick;
  }
