@@ -1,6 +1,9 @@
 name: Signed Android APK
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['android/app/build.gradle']
 permissions:
   contents: read
 jobs:

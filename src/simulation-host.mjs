@@ -22,6 +22,11 @@ export class SimulationHost {
   let result={},snapshot=true;
   switch(msg.type){
    case 'init':case 'observe':break;
+   case 'advanceHour':{
+    // Jump processing bypasses the normal wall-clock batch budget, never biological ticks.
+    const minutes=this.sim.bioMinutes,steps=60/minutes;if(!Number.isSafeInteger(steps)||steps<1||steps>60)throw Error('Unsupported simulation hour');
+    for(let i=0;i<steps;i++)(this.world??this.sim).step();result.steps=steps;break;
+   }
    case 'advance':{
     if(!Number.isInteger(msg.steps)||msg.steps<1||msg.steps>60)throw Error('Invalid batch size');
     const begin=clock();let steps=0;const interactions=[],colonies=this.world?.colonies??[this.sim];
@@ -49,7 +54,7 @@ export class SimulationHost {
    default:throw Error('Unknown simulation command');
   }
   if(!snapshot)return {result,transfer:[]};
-  const view=this.snapshot(msg.type==='advance'?msg.viewFields:fields,{delta:msg.type==='advance'&&msg.deltaTerrain===true,track:true});return {result:{...result,state:view.state},transfer:view.transfer};
+  const view=this.snapshot(msg.type==='advance'||msg.type==='advanceHour'?msg.viewFields:fields,{delta:(msg.type==='advance'||msg.type==='advanceHour')&&msg.deltaTerrain===true,track:true});return {result:{...result,state:view.state},transfer:view.transfer};
  }
 }
 // Prototype supplies only existing pure coordinate helpers to rendering consumers.
