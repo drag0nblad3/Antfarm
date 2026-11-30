@@ -34,7 +34,7 @@ export function buildChunk(c,cx,cz,cy,cut,mode,rounded=true){
    const nx=x+normal[0],nz=z+normal[2],ny=y-normal[1];
    if(mode==='overview'){
     // Real excavated cavity boundaries, including vertical shafts and ceilings.
-    if(nx<0||nx>=c.w||nz<0||nz>=c.d||ny<0||ny>=c.h||c.soil[c.id(nx,nz,ny)]||ny===0&&normal[1]!==1)continue;
+    if(nx<0||nx>=c.w||nz<0||nz>=c.d||ny<1||ny>=c.h||c.soil[c.id(nx,nz,ny)])continue;
     const depth=ny/(c.h-1),floor=normal[1]===1;
     face(x,z,y,normal,points,floor?[.70-depth*.25,.48+depth*.12,.23+depth*.22]:[.56-depth*.21,.38+depth*.18,.20+depth*.24]);continue;
    }else if(mode==='network'){

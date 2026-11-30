@@ -47,3 +47,7 @@ export function occludedBySoil(c,camera,p,mode,cut){
 
 // Orthographic landscape framing: project the actual ground footprint at the camera angle.
 export function fitSurface(w,d,yaw,pitch,aspect){const co=Math.abs(Math.cos(yaw)),si=Math.abs(Math.sin(yaw)),s=Math.sin(pitch);const horizontal=(w*co+d*si)/2,vertical=(w*si+d*co)*s/2;return Math.max(horizontal/Math.max(.1,aspect),vertical+2.5)*1.08}
+
+// Frame the actual underground cavities rather than a mostly empty young habitat.
+export function cavityBounds(c){const min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];const include=(p)=>{const [x,z,y]=c.xyz(p),q=[x,-y,z];for(let i=0;i<3;i++){min[i]=Math.min(min[i],q[i]-.5);max[i]=Math.max(max[i],q[i]+.5)}};for(let p=c.w*c.d;p<c.n;p++)if(!c.soil[p])include(p);if(!Number.isFinite(min[0]))include(c.entrance);return {min,max,center:min.map((v,i)=>(v+max[i])/2),half:min.map((v,i)=>Math.max(1.5,(max[i]-v)/2))}}
+export function fitCavities(bounds,yaw,pitch,aspect){const [x,y,z]=bounds.half,co=Math.abs(Math.cos(yaw)),si=Math.abs(Math.sin(yaw)),sp=Math.abs(Math.sin(pitch)),cp=Math.abs(Math.cos(pitch));return Math.max((x*co+z*si+1.8)/Math.max(.1,aspect),y*cp+(x*si+z*co)*sp+1.8)*1.10}
