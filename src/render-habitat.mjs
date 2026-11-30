@@ -102,3 +102,9 @@ export function broodInstances(out,c,b,quality){
  const n=quality==='low'?1:3,scale=.75+.25*Math.max(0,Math.min(1,b.nutrition));
  for(let i=0;i<n;i++){const offset=(i-(n-1)/2)*.095;add(out,[p[0]+Math.cos(u)*offset,p[1]+.015*Math.sin(i),p[2]+Math.sin(u)*offset],[.093*scale,.074*scale,.078*scale],[.91-.025*i,.84-.025*i,.64],u)}
 }
+
+// Roots are inferred from the same plants that influence soil resistance.
+export function rootInstances(out,c,mode,cut,quality){
+ if(mode==='surface'||mode==='network')return;
+ for(const f of c.features??[]){if(f.kind!=='plant')continue;const [x,z]=c.xyz(f.p);for(let y=1;y<=Math.ceil(f.size*2);y++){if(!c.valid(x,z,y)||mode==='cutaway'&&z<cut)continue;const p=c.id(x,z,y);if(mode==='overview'&&c.soil[p]&&c.neighbors(p).every(q=>c.soil[q]))continue;add(out,[x,-y+.1,z],[.07+(1-y/8)*.09,.52,.08],[.43,.29,.13]);if(quality!=='low'&&y%2===0)add(out,[x+.21,-y+.1,z],[.29,.06,.07],[.45,.30,.14],y*1.7)}}
+}
