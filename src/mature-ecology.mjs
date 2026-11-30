@@ -27,10 +27,10 @@ export function localForageDrive(c,a,near){
  return clamp(.8+1.8*shortage+Math.max(0,.55-a.energy),.75,1.65);
 }
 export function resourceProductivity(c,f){
- const [x,z]=c.xyz(f.p),wet=c.moisture[f.p],temp=c.effectiveTemperature();
+ const wet=c.moisture[f.p],temp=c.effectiveTemperature();
  const plant=f.elevated?featureAt(c,f.p):null;
  const health=plant?.health??1,season=seasonalGrowth(c);
- const suitability=clamp(1-Math.abs(wet-(c.profile.settings.arid?.23:.42))*.65-Math.max(0,temp-35)*.025,.20,1);
+ const suitability=clamp(1-Math.abs(wet-(c.temperature>=29?.23:.42))*.65-Math.max(0,temp-35)*.025,.20,1);
  const rate=f.type==='sugar'?.12:f.type==='seeds'?.055:f.type==='leaves'?.075:.10;
  return rate*health*suitability*(f.type==='insects'?.65+.35*season:.32+.68*season);
 }
