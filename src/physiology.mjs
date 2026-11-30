@@ -1,6 +1,6 @@
 // Normalized water and experience budgets, local feedback only. Coefficients are hypotheses.
 const tasks=['forage','nurse','dig','clean','rest'];
-export function initPhysiology(a){a.water=.85;a.experience=[0,0,0,0,0];a.returnPulse=-100;a.returnOutcome=0}
+export function initPhysiology(a){a.water=.85;a.experience=[0,0,0,0,0];a.returnPulse=-100;a.returnOutcome=0;a.recentPositions=[];a.taskHistory=[];a.stall=0}
 export function waterFromFood(c,a,amount,kind){const q=Math.max(0,Math.min(1-a.water,amount));a.water+=q;c.stats[kind==='metabolic'?'waterMetabolic':'waterFood']+=q;return q}
 export function waterStep(c,a,temp,dt){
  const surface=c.isSurface(a.p),wet=c.moisture[a.p],arid=c.profile.settings.arid;
@@ -19,7 +19,7 @@ export function observeReturn(c,a){
  c.stats[a.returnOutcome===1?'successfulReturns':'failedReturns']++;
 }
 export function recordTask(c,a,previous,dt){
- if(a.task!==previous)c.stats.taskSwitches++;
+ if(a.task!==previous){c.stats.taskSwitches++;a.taskHistory.push({tick:c.tick,task:a.task});if(a.taskHistory.length>12)a.taskHistory.shift()}
  const chosen=tasks.indexOf(a.task);
  for(let i=0;i<5;i++)a.experience[i]=c.clamp(a.experience[i]+dt*(i===chosen?.20*(1-a.experience[i]):-a.experience[i]*.04));
 }
@@ -28,11 +28,11 @@ export function broodRisk(c,p){return c.profile.settings.hygiene?c.pathogen[p]*1
 export function localHygiene(c,a,near,broodNear){
  // Clean workers near threatened brood deposit a local excavation cue into lower-risk soil.
  // Ordinary excavation carries every grain away; no automatic chamber creation or wall filling.
- if(!c.profile.settings.hygiene||a.task!=='nurse'&&a.task!=='clean'||a.infection>.35||!broodNear.length||c.pathogen[a.p]<.28||a.cargo||a.material||a.carryingBrood!=null)return false;
- const sites=c.neighbors(a.p).filter(p=>!c.isSurface(p)&&c.soil[p]>0&&c.soil[p]<255&&c.pathogen[p]<c.pathogen[a.p]-.12);
- if(!sites.length||c.rand()>=.08)return false;
+ if(!c.profile.settings.hygiene||a.task!=='nurse'&&a.task!=='clean'&&a.task!=='dig'||a.infection>.55||!broodNear.length||Math.max(c.pathogen[a.p],...broodNear.map(b=>c.pathogen[b.p]))<.18||a.cargo||a.material||a.carryingBrood!=null)return false;
+ const sites=c.neighbors(a.p).filter(p=>!c.isSurface(p)&&c.soil[p]>0&&c.soil[p]<255&&c.pathogen[p]<Math.max(c.pathogen[a.p],...broodNear.map(b=>c.pathogen[b.p]))-.08);
+ if(!sites.length||c.rand()>=.12)return false;
  sites.sort((p,q)=>broodRisk(c,p)-broodRisk(c,q)||p-q);const p=sites[0];
- c.digScent[p]=Math.min(10,c.digScent[p]+1);c.stats.hygieneExcavations++;
+ c.digScent[p]=Math.min(10,c.digScent[p]+2);c.stats.hygieneExcavations++;
  a.task='dig';a.decision=c.tick+16;
  return false;
 }
