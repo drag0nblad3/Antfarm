@@ -11,7 +11,7 @@ export function antInstances(out,a,position,species,time,quality,selected,taskCo
  const [x,y,z]=position.pos,angle=position.angle,s=(a.queen?1.25:a.size)*.40,base=taskColors?(roles[a.task]??roles.idle):antColor(species);
  const [abdomen,head,length]=shapes[species]??shapes.custom;
  const tint=base.map((v,i)=>mix(v,[.75,.30,.24][i],Math.min(.48,a.infection*.48)));
- const body=(lx,ly,lz,sx,sy,sz,yaw=0,color=tint)=>{const co=Math.cos(angle),si=Math.sin(angle),climb=Math.min(1,(position.lift??0)*4),along=lx*length*(1-climb)-ly*climb,up=ly*(1-climb)+lx*length*climb;out.push(x+(along*co-lz*si)*s+.13*climb,y+up*s,z+(along*si+lz*co)*s,mix(sx,sy,climb)*s,mix(sy,sx,climb)*s,sz*s,angle+yaw,...color)};
+ const body=(lx,ly,lz,sx,sy,sz,yaw=0,color=tint)=>{const co=Math.cos(angle),si=Math.sin(angle),climb=position.climbing===false?0:Math.min(1,(position.lift??0)*4),along=lx*length*(1-climb)-ly*climb,up=ly*(1-climb)+lx*length*climb;out.push(x+(along*co-lz*si)*s+.13*climb,y+up*s,z+(along*si+lz*co)*s,mix(sx,sy,climb)*s,mix(sy,sx,climb)*s,sz*s,angle+yaw,...color)};
  body(-.72,0,0,a.replete?1.02:a.queen?.86:.56*abdomen,a.replete?.72:.39,a.replete?.68:.40,0,a.replete?[.83,.55,.16]:tint);
  body(0,0,0,.39,.30,.29);body(.56,.03,0,a.size>1.4&&!a.queen?.53*head:.39*head,.34,.35*head);
  if(quality!=='low'||selected){
