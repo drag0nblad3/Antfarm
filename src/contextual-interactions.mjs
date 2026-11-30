@@ -1,5 +1,6 @@
 // Trait-derived interactions; coefficients are provisional, not measured rates.
 import {threat} from './recognition.mjs';
+import {sitePressure} from './nest-sites.mjs';
 const clamp=(x,lo=0,hi=1)=>Math.max(lo,Math.min(hi,x));
 export function interactionProfile(c){
  const t=c.profile.settings;
@@ -19,7 +20,7 @@ export function localStrength(c,a,p=a.p){
  return {friends,rivals};
 }
 export function encounterDecision(c,a,other,b){
- const profile=interactionProfile(c),risk=threat(a,b),home=c.dist(a.p,c.entrance)<=5||!c.isSurface(a.p);
+ const profile=interactionProfile(c),risk=threat(a,b),home=c.dist(a.p,c.entrance)<=5||!c.isSurface(a.p)&&!a.intrusion;
  const {friends,rivals}=localStrength(c,a),balance=(friends+.5)/(rivals+.5);
  const hunger=clamp(1-a.crop/c.cropMax(a)),fragile=clamp(a.injury+Math.max(0,.45-a.energy));
  const load=a.returning||a.material||a.cargo;
@@ -48,6 +49,12 @@ export function defenseStep(c,a,near=[]){
  if(a.returning||a.energy<.35||a.crop<.12||a.injury>.5||a.task==='forage'&&!major)return false;
  // Nearby retreating workers relay only an alarm they personally experienced.
  if(near.some(b=>b.danger?.kind==='retreat'&&b.danger.until>c.tick)&&c.dist(a.p,c.entrance)<=7)c.alarm[a.p]=Math.min(10,c.alarm[a.p]+.12);
+ // Guards encountering foreign odor near their own entrance relay a
+ // modest alarm, even without a direct fight; it decays normally.
+ if(c.isSurface(a.p)&&c.dist(a.p,c.entrance)<=3&&(c.tick+a.id)%12===0){
+  const pressure=sitePressure(c,a.p);
+  if(pressure>.25)c.alarm[a.p]=Math.min(10,c.alarm[a.p]+.10*pressure);
+ }
  const ns=[a.p,...c.neighbors(a.p)].filter(p=>!c.soil[p]);
  const target=ns.reduce((p,q)=>c.alarm[q]>c.alarm[p]?q:p,a.p);
  if(c.alarm[target]<.38||c.dist(a.p,c.entrance)>7||c.rand()>(major?.45:.10)*profile.defense)return false;

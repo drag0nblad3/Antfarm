@@ -1,6 +1,6 @@
 // Pure annotation policy; no changes to simulation decisions or random streams.
 const types={
- huntCall:['Calling hunting partners','#e9bc82',2],retreat:['Retreating','#f2ac79',3],guard:['Defending','#f0c675',3],aphidTend:['Tending aphids','#a5e5a2',2],aphidPredation:['Aphid prey collected','#e6c08b',3],aphidDefense:['Protecting aphids','#a5e5a2',3],scout:['Exploring new area','#86d9ed',2],climb:['Climbing plant','#a4df92',3],descend:['Back on ground','#a4df92',2],drink:['Drinking water','#8bd8f5',3],
+ intrusion:['Probing rival nest','#ebac80',3],broodRaid:['Rival brood captured','#efac77',4],parasitized:['Parasitoid attack','#e4a5ef',5],huntCall:['Calling hunting partners','#e9bc82',2],retreat:['Retreating','#f2ac79',3],guard:['Defending','#f0c675',3],aphidTend:['Tending aphids','#a5e5a2',2],aphidPredation:['Aphid prey collected','#e6c08b',3],aphidDefense:['Protecting aphids','#a5e5a2',3],scout:['Exploring new area','#86d9ed',2],climb:['Climbing plant','#a4df92',3],descend:['Back on ground','#a4df92',2],drink:['Drinking water','#8bd8f5',3],
  harvest:['Food collected','#b8ed87',3],share:['Food shared','#f7d68c',1],feedBrood:['Fed brood','#f7d68c',2],
  carryBrood:['Brood picked up','#ffe6b0',3],dropBrood:['Brood placed','#ffe6b0',2],
  dig:['Excavated','#d8ad7a',1],dump:['Material deposited','#d8ad7a',1],clean:['Waste collected','#c2b2ed',2],
@@ -12,6 +12,7 @@ const types={
 export const EVENT_LIFETIME=1600,MAX_LABELS=18;
 export function eventInfo(kind){return types[kind]??null}
 export function statusInfo(a){
+ if(a.parasite)return {color:'#e4a5ef',label:'Parasitized'};
  if(a.infection>.1)return {color:'#d891f3',label:'Infected'};
  if(a.injury>=.15)return {color:'#ff987d',label:'Injured'};
  if(a.water<.2||a.energy<.2)return {color:'#f5a75c',label:'Needs resources'};
@@ -20,6 +21,7 @@ export function statusInfo(a){
  if(a.material)return {color:'#b8ed87',label:'Carrying food'};
  if(a.returning&&a.task==='forage')return {color:'#b8ed87',label:'Returning'};
  if(a.cargo)return {color:'#c49b77',label:'Transporting material'};
+ if(a.intrusion)return {color:'#ebac80',label:a.intrusion.leaving?'Leaving rival nest':'Probing rival nest'};
  if(a.danger?.kind==='retreat')return {color:'#f2ac79',label:'Retreating'};
  if(a.danger?.kind==='guard')return {color:'#f0c675',label:'Defending'};
  if(a.scout&&!a.returning)return {color:'#86d9ed',label:'Scouting'};
