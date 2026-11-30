@@ -27,7 +27,7 @@ export function antInstances(out,a,position,species,time,quality,selected,taskCo
 }
 export function resourceInstances(c,out,quality='medium'){
  const add=(x,y,z,sx,sy,sz,angle,color)=>out.push(x,y,z,sx,sy,sz,angle,...color);
- for(let z=0;z<c.d;z++)for(let x=0;x<c.w;x++){const p=c.id(x,z,0),m=c.mound[p];if(m>0){const r=Math.min(.75,.16+Math.sqrt(m)*.08);add(x,-.43+r*.20,z,r,r*.30,r,.3,[.52,.36,.20])}}
+ for(let p=0;p<c.surfaceCount;p++){const [x,z]=c.xyz(p),m=c.mound[p];if(m>0){const r=Math.min(.75,.16+Math.sqrt(m)*.08);add(x,-.43+r*.20,z,r,r*.30,r,.3,[.52,.36,.20])}}
  for(const f of c.food){if(f.amount<=.01&&!f.aphids)continue;const [x,z]=c.xyz(f.p),r=Math.min(.62,.17+Math.sqrt(f.amount)*.048);
   const color={sugar:[.91,.72,.24],protein:[.60,.26,.14],insects:[.35,.20,.12],aphids:[.40,.74,.19],seeds:[.74,.54,.30],leaves:[.23,.55,.13]}[f.type]??[.7,.6,.3];
   const n=quality==='low'?2:5;
