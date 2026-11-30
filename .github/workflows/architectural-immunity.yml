@@ -1,12 +1,5 @@
 name: Architectural immunity experiments
 on:
-  pull_request:
-    paths:
-      - 'src/physiology.mjs'
-      - 'src/colony.mjs'
-      - 'experiments/architectural-immunity.mjs'
-      - 'experiments/nest-topology.mjs'
-      - '.github/workflows/architectural-immunity.yml'
   workflow_dispatch:
     inputs:
       days:

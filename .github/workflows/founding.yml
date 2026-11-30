@@ -1,9 +1,5 @@
 name: Founding size and resource experiments
 on:
-  pull_request:
-    paths:
-      - 'experiments/founding.mjs'
-      - '.github/workflows/founding.yml'
   workflow_dispatch:
     inputs:
       days:
