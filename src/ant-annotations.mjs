@@ -1,5 +1,6 @@
 // Pure annotation policy; no changes to simulation decisions or random streams.
 const types={
+ climb:['Climbing plant','#a4df92',3],descend:['Back on ground','#a4df92',2],drink:['Drinking water','#8bd8f5',3],
  harvest:['Food collected','#b8ed87',3],share:['Food shared','#f7d68c',1],feedBrood:['Fed brood','#f7d68c',2],
  carryBrood:['Brood picked up','#ffe6b0',3],dropBrood:['Brood placed','#ffe6b0',2],
  dig:['Excavated','#d8ad7a',1],dump:['Material deposited','#d8ad7a',1],clean:['Waste collected','#c2b2ed',2],
@@ -15,6 +16,7 @@ export function statusInfo(a){
  if(a.injury>=.15)return {color:'#ff987d',label:'Injured'};
  if(a.water<.2||a.energy<.2)return {color:'#f5a75c',label:'Needs resources'};
  if(a.carryingBrood!=null)return {color:'#ffe5ad',label:'Carrying brood'};
+ if(a.climbHeight>0)return {color:'#9ddd8c',label:'Climbing plant'};
  if(a.material)return {color:'#b8ed87',label:'Carrying food'};
  if(a.returning&&a.task==='forage')return {color:'#b8ed87',label:'Returning'};
  if(a.cargo)return {color:'#c49b77',label:'Transporting material'};
