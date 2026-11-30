@@ -52,3 +52,7 @@ Additional experimental species: rock ant, honeypot ant and fire ant. Chemical r
 New founding settings: 999 total individuals per colony by default, 6/8/10 first workers, no aid/finite queen reserves/local experimental cache. `node experiments/founding.mjs 50 4` compares all nine combinations with matched seeds. Full queen-only founding is not yet modeled; current starts begin after nanitics emerge.
 
 Standard colony: eight first-generation workers, six brood, a queen with finite residual reserves, and a 999-individual ceiling. Fungus growers begin with a small inherited living garden. Older saves retain their original founding configuration.
+
+## Wider outdoor habitat
+
+New browser and Android colonies use 64 × 33 × 38 cells (formerly 64 × 15 × 38). The founding nest and scripted events are centered in the new depth. Distant background resources are distributed into the margins without increasing their quantities. Existing checkpoints retain their recorded depth, or 15 for older records. Headless experiments retain the legacy depth unless constructed with `{depth:33}`; `SimulationHost({depth:33})` matches the new app. New geometry for vegetation, logs, mushrooms, boulders and entrances is deterministic visual scenery; it does not change collision, food, or random streams. User-placed rocks keep their collision cells. The wider lattice has 2.2 times the field cells, so mature-colony phone performance and survival rates require remeasurement.
