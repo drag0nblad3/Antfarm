@@ -1,0 +1,22 @@
+name: Natural nest relocation groundwork
+on:
+  workflow_dispatch:
+jobs:
+  matched-runs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        species: [rock, lasius, atta]
+        seed: [42, 73]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/nest-relocation-benchmark.mjs ${{ matrix.species }} 14 ${{ matrix.seed }} > results.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nest-relocation-${{ matrix.species }}-${{ matrix.seed }}
+          path: results.json
