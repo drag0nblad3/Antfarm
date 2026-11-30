@@ -24,7 +24,7 @@ export class World {
   this.attach();
  }
  static restore(colonies){const w=Object.create(World.prototype);w.colonies=colonies;if(!Array.isArray(colonies)||colonies.length!==2)throw Error('Invalid world colonies');const [a,b]=colonies;if(a.d!==b.d||a.surfaceW!==b.surfaceW||a.surfaceD!==b.surfaceD||a.tick!==b.tick||a.bioMinutes!==b.bioMinutes||a.scenario!==b.scenario||a.nestX!==16||b.nestX!==48||a.idBase!==0||b.idBase!==1000000)throw Error('Invalid world identity');if(a.landscape){const radius=Math.max(a.worldRadiusM,b.worldRadiusM,a.rangeM,b.rangeM);for(const c of colonies){c.worldRadiusM=radius;c.surfaceScaleM=2*radius/c.surfaceW;c.terrainSeed=a.terrainSeed}}w.attach();const ok=w.invariant();if(ok!==true)throw Error(ok);return w}
- attach(){const [a,b]=this.colonies;for(const k of SHARED_FIELDS.concat(SHARED_LISTS))b[k]=a[k];const occ=new Uint8Array(a.n);for(const c of this.colonies){c.occ=occ;c.rain=a.rain;c.temperature=a.temperature;Object.defineProperty(c,'world',{value:this,configurable:true,writable:true,enumerable:false});for(const ant of c.ants)occ[ant.p]++}this.reindex()}
+ attach(){const [a,b]=this.colonies;for(const k of SHARED_FIELDS.concat(SHARED_LISTS))b[k]=a[k];const occ=new Uint8Array(a.n);for(const c of this.colonies){c.occ=occ;c.climateSeasonal=a.climateSeasonal;c.rain=a.rain;c.temperature=a.temperature;Object.defineProperty(c,'world',{value:this,configurable:true,writable:true,enumerable:false});for(const ant of c.ants)occ[ant.p]++}this.reindex()}
  get tick(){return this.colonies[0].tick}
  get scenario(){return this.colonies[0].scenario}
  get ants(){return this.colonies.flatMap(c=>c.ants)}
