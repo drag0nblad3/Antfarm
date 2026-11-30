@@ -1,7 +1,7 @@
 // Initial habitat only. No intervention, resource rescue, or worker memory writes.
 export function seedHabitat(c){
  const t=c.profile.settings,common=c.scenario==='common';
- const put=(type,x,z,amount,renewable=false)=>{if(c.add(type,x,z,0,amount)&&renewable)c.food.at(-1).capacity=amount};
+ const put=(type,x,z,amount,renewable=false)=>{if(c.add(type,x,z+Math.floor(c.d/2)-7,0,amount)&&renewable)c.food.at(-1).capacity=amount};
  put('sugar',13,4,40);put('protein',39,11,20);put('insects',41,10,25);put('insects',24,11,18);
  // Preserve the original intervention fixtures; adapt only the standard habitat and its control.
  if(!['baseline','common','distant','poor_habitat','climate_stress','productive'].includes(c.scenario)){
