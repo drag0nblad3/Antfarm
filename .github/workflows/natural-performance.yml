@@ -1,0 +1,42 @@
+name: Naturally grown colony performance
+on:
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'experiments/natural-performance.mjs'
+      - '.github/workflows/natural-performance.yml'
+  workflow_dispatch:
+    inputs:
+      days:
+        default: '270'
+        required: true
+      seeds:
+        default: '2'
+        required: true
+permissions:
+  contents: read
+jobs:
+  natural:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 7
+      matrix:
+        species: [lasius, harvester, pheidole, atta, rock, honeypot, fire]
+        habitat: [baseline, productive]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Grow from eight workers, record actual scaling
+        env:
+          DAYS: ${{ inputs.days || '270' }}
+          SEEDS: ${{ inputs.seeds || '2' }}
+        run: node experiments/natural-performance.mjs "${{ matrix.species }}" "${{ matrix.habitat }}" "$DAYS" "$SEEDS"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: natural-${{ matrix.species }}-${{ matrix.habitat }}
+          path: validation-artifacts/

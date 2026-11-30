@@ -50,3 +50,5 @@ Ecosystem growth and scaling: `node experiments/ecosystem.mjs 50` runs paired ga
 Additional experimental species: rock ant, honeypot ant and fire ant. Chemical recognition uses individual learned templates and local contact, with tandem recruitment for rock ants. Single-colony schemas 3–5 and shared-world checkpoints are supported; older records initialize newly introduced recognition fields deterministically.
 
 New founding settings: 999 total individuals per colony by default, 6/8/10 first workers, no aid/finite queen reserves/local experimental cache. `node experiments/founding.mjs 50 4` compares all nine combinations with matched seeds. Full queen-only founding is not yet modeled; current starts begin after nanitics emerge.
+
+Standard colony: eight first-generation workers, six brood, a queen with finite residual reserves, and a 999-individual ceiling. Fungus growers begin with a small inherited living garden. Older saves retain their original founding configuration.

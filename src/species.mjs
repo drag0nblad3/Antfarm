@@ -6,14 +6,14 @@ export const TRAITS=Object.freeze({
  aphids:trait('Aphid husbandry','Collect renewable honeydew and tend nearby aphid patches.',{aphids:true}),
  seed:trait('Seed processing','Carry seeds to the nest and process them into carbohydrate and protein.',{seed:true}),
  fungus:trait('Fungus cultivation','Carry vegetation, process it into substrate, and tend a living fungal garden.',{fungus:true}),
- majors:trait('Major workers','Larger workers have different thresholds and defensive strength.',{majorChance:.16}),
+ majors:trait('Major workers','Larger workers have different thresholds and defensive strength.',{majorChance:.16,majorNutrition:.78}),
  polymorphic:trait('Size polymorphism','Worker sizes vary across a continuous range.',{polymorphic:true}),
- arid:trait('Dry climate physiology','Dry surface conditions constrain departures; moderate dehydration costs.',{arid:true,temp:30,humidity:.28}),
+ arid:trait('Dry climate physiology','Individual water reserves, dry-air losses and local hydration-sensitive departures.',{arid:true,temp:30,humidity:.28}),
  tropical:trait('Tropical physiology','Warmer development and higher preferred nest moisture.',{temp:28,humidity:.68}),
  temperate:trait('Temperate physiology','Moderate temperatures and seasonal slowdown.',{temp:24,humidity:.55,seasonal:true}),
  memory:trait('Route memory','Workers can reuse learned routes.',{memory:true}),
  hygiene:trait('Social immunity','Grooming and refuse transport respond to contamination.',{hygiene:true}),
- tandem:trait('Tandem recruitment','A knowledgeable worker leads one follower that learns the route by walking.',{tandem:true}),
+ tandem:trait('Tandem recruitment','A knowledgeable worker leads one follower that learns the route by walking.',{tandem:true,eggRate:1.5}),
  aggressive:trait('Strong defensive response','Local threat increases attack likelihood and reduces avoidance.',{aggression:2.2}),
  replete:trait('Living food storage','Some workers develop enlarged crop capacity and tend to stay underground.',{replete:true}),
 });
@@ -33,7 +33,7 @@ export function resolveSpecies(id='lasius',custom){
  const p=SPECIES[id],ids=id==='custom'?(custom??p.traits):p.traits;
  if(!Array.isArray(ids)||ids.length>Object.keys(TRAITS).length||new Set(ids).size!==ids.length||ids.some(t=>!Object.hasOwn(TRAITS,t)))throw Error('Invalid trait collection');
  if(ids.filter(t=>['arid','tropical','temperate'].includes(t)).length>1)throw Error('Choose at most one climate physiology');
- const settings={trail:0,encounter:0,aphids:false,seed:false,fungus:false,majorChance:0,polymorphic:false,arid:false,temp:24,humidity:.55,seasonal:false,memory:false,hygiene:false,replete:false,tandem:false,aggression:1};
+ const settings={trail:0,encounter:0,aphids:false,seed:false,fungus:false,majorChance:0,majorNutrition:.78,eggRate:3.5,polymorphic:false,arid:false,temp:24,humidity:.55,seasonal:false,memory:false,hygiene:false,replete:false,tandem:false,aggression:1};
  // Canonical trait order preserves deterministic custom profile identity.
  const traits=Object.keys(TRAITS).filter(t=>ids.includes(t));for(const t of traits)Object.assign(settings,TRAITS[t].settings);
  return {id,name:p.name,scientific:p.scientific,traits,settings};

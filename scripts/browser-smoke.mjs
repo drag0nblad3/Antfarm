@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {mkdir} from 'node:fs/promises';
 import {chromium} from 'playwright';
-const browser=await chromium.launch({headless:true});
+const browser=await chromium.launch({headless:true,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 await mkdir('validation-artifacts',{recursive:true});
 const results=[];
 try{
@@ -10,26 +10,37 @@ try{
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto('http://127.0.0.1:8000',{waitUntil:'networkidle'});
   await page.waitForFunction(()=>document.querySelector('#perf')?.textContent.includes('seed'));
+  await page.waitForFunction(()=>document.querySelector('#perf').textContent.includes('Worker ·'));
   await page.locator('#step').click();
+  const webgl=await page.locator('#view3d').isEnabled();assert.ok(webgl,'Software WebGL initialization must succeed in CI');if(webgl){await page.waitForFunction(()=>document.querySelector('#sceneStatus').textContent.includes('FPS'));await page.locator('#sceneMode').selectOption('network');await page.locator('#zoomIn').click();await page.locator('#sceneMode').selectOption('cutaway');await page.locator('#sceneCut').fill('5');await page.locator('#taskColors').check();await page.locator('#sceneOverlay').selectOption('pathogen');await page.locator('#expandScene').click();assert.equal(await page.locator('#expandScene').getAttribute('aria-pressed'),'true');await page.locator('#expandScene').click();await page.locator('#resetCamera').click();await page.screenshot({path:'validation-artifacts/renderer-'+width+'x'+height+'.png',fullPage:true})}
+  await page.locator('#view2d').click();
   await page.locator('#tool').selectOption('sugar');
   await page.locator('#surface').click({position:{x:8,y:8}});
-  assert.match(await page.locator('#feedback').textContent(),/Intervention applied/);
+  await page.waitForFunction(()=>document.querySelector('#feedback').textContent.includes('Intervention applied'));
   await page.locator('#overlay').selectOption('pathogen');
+  await page.locator('#nextAnt').click();
+  await page.waitForFunction(()=>document.querySelector('#inspect').textContent.includes('Hydration'));
+  assert.match(await page.locator('#inspect').textContent(),/Learned route/);
+  await page.locator('#followAnt').click();assert.equal(await page.locator('#followAnt').getAttribute('aria-pressed'),'true');
+  await page.locator('#followAnt').click();assert.equal(await page.locator('#followAnt').getAttribute('aria-pressed'),'false');
+  await page.locator('#traceAnt').click();assert.equal(await page.locator('#traceAnt').getAttribute('aria-pressed'),'false');
+  await page.locator('#traceAnt').click();assert.equal(await page.locator('#traceAnt').getAttribute('aria-pressed'),'true');
+
   await page.locator('#slice').fill('6');
   await page.locator('#save').click();
-  assert.match(await page.locator('#feedback').textContent(),/checkpoint saved/);
+  await page.waitForFunction(()=>document.querySelector('#feedback').textContent.includes('checkpoint saved'));
   await page.locator('#step').click();
   await page.locator('#load').click();
-  assert.match(await page.locator('#feedback').textContent(),/Loaded checkpoint/);
+  await page.waitForFunction(()=>document.querySelector('#feedback').textContent.includes('Loaded checkpoint'));
   assert.equal(await page.locator('#pause').textContent(),'Resume');
   const layout=await page.evaluate(()=>({viewport:innerWidth,documentWidth:document.documentElement.scrollWidth,surface:document.querySelector('#surface').getBoundingClientRect().width,nest:document.querySelector('#nest').getBoundingClientRect().width}));
   assert.ok(layout.documentWidth<=width+1,JSON.stringify(layout));
   assert.ok(layout.surface>100&&layout.nest>100);
-  await page.locator('#reset').click();await page.locator('#species').selectOption('harvester');await page.locator('#scenario').selectOption('abundant');await page.locator('#foundingWorkers').selectOption('6');await page.locator('#foundingAid').selectOption('cache');await page.locator('#startColony').click();assert.equal(await page.locator('#workers').textContent(),'6');assert.match(await page.locator('#profileLabel').textContent(),/Red harvester ant/);await page.locator('#step').click();await page.locator('#save').click();await page.locator('#load').click();assert.match(await page.locator('#profileLabel').textContent(),/Abundant ecosystem/);
-  await page.locator('#reset').click();await page.locator('#worldMode').selectOption('shared');await page.locator('#rivalSpecies').selectOption('atta');await page.locator('#startColony').click();await page.locator('#step').click();assert.match(await page.locator('#worldStats').textContent(),/Leafcutter ant/);await page.locator('#focusColony').selectOption('1');assert.match(await page.locator('#profileLabel').textContent(),/Leafcutter ant/);await page.locator('#save').click();assert.match(await page.locator('#feedback').textContent(),/checkpoint saved/);await page.locator('#load').click();assert.match(await page.locator('#profileLabel').textContent(),/Leafcutter ant/);
+  await page.locator('#reset').click();await page.locator('#species').selectOption('harvester');await page.locator('#scenario').selectOption('abundant');await page.locator('#foundingWorkers').selectOption('6');await page.locator('#foundingAid').selectOption('cache');await page.locator('#startColony').click();await page.waitForFunction(()=>document.querySelector('#feedback').textContent.includes('New Red harvester'));assert.equal(await page.locator('#workers').textContent(),'6');assert.match(await page.locator('#profileLabel').textContent(),/Red harvester ant/);await page.locator('#step').click();await page.locator('#save').click();await page.waitForFunction(()=>document.querySelector('#feedback').textContent.includes('checkpoint saved'));await page.locator('#load').click();await page.waitForFunction(()=>document.querySelector('#feedback').textContent.includes('Loaded checkpoint'));assert.match(await page.locator('#profileLabel').textContent(),/Abundant ecosystem/);
+  await page.locator('#reset').click();await page.locator('#worldMode').selectOption('shared');await page.locator('#rivalSpecies').selectOption('atta');await page.locator('#startColony').click();await page.waitForFunction(()=>document.querySelector('#worldStats').textContent.includes('Leafcutter ant'));await page.locator('#step').click();assert.match(await page.locator('#worldStats').textContent(),/Leafcutter ant/);await page.locator('#focusColony').selectOption('1');assert.match(await page.locator('#profileLabel').textContent(),/Leafcutter ant/);await page.locator('#save').click();await page.waitForFunction(()=>document.querySelector('#feedback').textContent.includes('checkpoint saved'));await page.locator('#load').click();await page.waitForFunction(()=>document.querySelector('#feedback').textContent.includes('Loaded checkpoint'));assert.match(await page.locator('#profileLabel').textContent(),/Leafcutter ant/);
   await page.screenshot({path:'validation-artifacts/browser-'+width+'x'+height+'.png',fullPage:true});
   assert.deepEqual(errors,[]);
-  results.push({width,height,layout,errors});
+  results.push({width,height,layout,errors,webgl});
   await page.close();
  }
  console.log(JSON.stringify(results,null,2));

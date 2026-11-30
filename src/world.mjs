@@ -12,7 +12,7 @@ export class World {
   this.colonies=profiles.map((p,i)=>new Colony((seed+i*0x9e3779b9)>>>0,{...p,scenario:options.scenario??'baseline',cap:p.cap??options.cap??999,bioMinutes:options.bioMinutes??4,foundingWorkers:p.foundingWorkers??options.foundingWorkers,foundingAid:p.foundingAid??options.foundingAid,nestX:i?48:16,idBase:i*1000000}));
   const [a,b]=this.colonies;
   // The same seeded soil is used outside the excavated founding nests.
-  for(let p=0;p<a.n;p++)if(b.soil[p]===0)a.soil[p]=0;
+  for(let p=0;p<a.n;p++)if(b.soil[p]===0){if(a.soil[p]!==0)a.moisture[p]=b.moisture[p];a.soil[p]=0}
   for(const f of b.food)if(!a.food.some(g=>g.p===f.p&&g.type===f.type))a.food.push(f);
   // Climate is a world setting, not a property of the most tropical colony.
   a.temperature=options.temperature??24;

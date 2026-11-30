@@ -2,7 +2,12 @@
 const event=(tick,type,x,z,y,amount)=>({tick,type,x,z,y,amount});
 export const SCENARIOS=Object.freeze({
  seasonal:{name:'Changing seasons',description:'A yearly temperature cycle affects development and energy expenditure.',events:[]},
- baseline:{name:'Founding garden',description:'An initial nest, finite food and renewable surface life.',events:[]},
+ baseline:{name:'Species habitat',description:'Nearby resources and founding moisture suit the selected traits, but still require discovery.',events:[]},
+ common:{name:'Common habitat control',description:'Identical external resources and initial climate for each species at the same seed.',events:[]},
+ productive:{name:'Productive landscape',description:'More widely distributed renewable plants and prey, independent of colony population.',events:[]},
+ distant:{name:'Distant resources',description:'Species habitat with the same resource quantities displaced farther from the entrance.',events:[]},
+ poor_habitat:{name:'Sparse species habitat',description:'Species habitat with reduced food quantities and renewable capacity.',events:[]},
+ climate_stress:{name:'Unsuitable microclimate',description:'Species habitat with hot conditions and less suitable founding nest moisture.',events:[]},
  food_shift:{name:'Changing food landscape',description:'Two comparable sources disappear and a distant rich source appears.',events:[event(0,'removeFood',13,4,0,1),event(0,'sugar',9,7,0,50),event(0,'sugar',55,7,0,50),event(1200,'removeFood',9,7,0,1),event(1200,'removeFood',55,7,0,1),event(1200,'sugar',48,13,0,100)]},
  rain:{name:'Storm and flooding',description:'Rain begins, followed by a local chamber flood.',events:[event(600,'rain',0,0,0,20),event(900,'water',27,7,8,20)]},
  pathogen:{name:'Disease challenge',description:'A pathogen enters near the founding brood.',events:[event(600,'pathogen',27,7,8,20)]},
