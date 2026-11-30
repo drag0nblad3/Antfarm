@@ -27,8 +27,8 @@ export function seedFeatures(c){
  if(!c.landscape)return;
  // A subset of existing remote plant resources gains height, without changing
  // starting quantities or access to the founding colony's nearest supplies.
- if(['baseline','common','distant','poor_habitat','climate_stress','productive'].includes(c.scenario)){
-  for(const f of c.food){if(!['sugar','leaves','aphids'].includes(f.type)||c.dist(f.p,c.entrance)<13||hash(f.p,c.terrainSeed)>.65)continue;
+ if(['baseline','common','distant','poor_habitat','climate_stress','productive','insect_meadow','aphid_meadow'].includes(c.scenario)){
+  for(const f of c.food){if(c.scenario==='aphid_meadow'&&f.type==='aphids')continue;if(!['sugar','leaves','aphids'].includes(f.type)||c.dist(f.p,c.entrance)<13||hash(f.p,c.terrainSeed)>.65)continue;
    if(!featureAt(c,f.p))addFeature(c,'plant',f.p,20+30*hash(f.p,c.terrainSeed+7));
    if(featureAt(c,f.p)?.kind==='plant')f.elevated=true;
   }
