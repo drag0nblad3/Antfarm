@@ -29,10 +29,11 @@ export class SimulationHost {
    }
    case 'advance':{
     if(!Number.isInteger(msg.steps)||msg.steps<1||msg.steps>60)throw Error('Invalid batch size');
-    const begin=clock();let steps=0;const interactions=[],colonies=this.world?.colonies??[this.sim];
+    const begin=clock();let steps=0;const interactions=[],moves=[],colonies=this.world?.colonies??[this.sim];
     if(msg.observeInteractions===true)for(const c of colonies)c.observeInteraction=(kind,a,b,amount=0)=>{if(interactions.length>=96)return;interactions.push({kind,tick:c.tick,actor:a.id,target:Number.isSafeInteger(b?.id)?b.id:null,from:a.p,to:b?.p??a.p,amount})};
-    try{do{(this.world??this.sim).step();steps++}while(steps<msg.steps&&clock()-begin<18)}finally{for(const c of colonies)delete c.observeInteraction}
-    result.steps=steps;if(msg.observeInteractions===true)result.interactions=interactions;break;
+    if(msg.observeMotion===true)for(const c of colonies)c.observeMotion=(id,from,to)=>moves.push({id,from,to});
+    try{do{(this.world??this.sim).step();steps++}while(steps<msg.steps&&clock()-begin<18)}finally{for(const c of colonies){delete c.observeInteraction;delete c.observeMotion}}
+    result.steps=steps;if(msg.observeInteractions===true)result.interactions=interactions;if(msg.observeMotion===true)result.moves=moves;break;
    }
    case 'new':{
     if(msg.shared){const w=new World(msg.seed,{scenario:msg.config.scenario,cap:msg.config.cap,foundingWorkers:msg.config.foundingWorkers,foundingAid:msg.config.foundingAid,colonies:[msg.config,{species:msg.rival}]});this.world=w;this.sim=w.colonies[0]}
