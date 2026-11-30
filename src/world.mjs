@@ -1,9 +1,10 @@
+import {featureAt} from './surface-ecology.mjs';
 import {landscapeProfile} from './landscape.mjs';
 import {Colony} from './colony.mjs';
 import {threat} from './recognition.mjs';
 import {applyScenario,SCENARIOS} from './scenarios.mjs';
 export const SHARED_FIELDS=['soil','moisture','waste','toilet','pathogen','mound'];
-export const SHARED_LISTS=['food','predators','disturbances'];
+export const SHARED_LISTS=['food','predators','disturbances','features'];
 export const COLONY_COLORS=['#8fd1e8','#edab75'];
 // One habitat, separate colony-local memories and signals. Two colonies for now.
 export class World {
@@ -16,6 +17,7 @@ export class World {
   // The same seeded soil is used outside the excavated founding nests.
   for(let p=0;p<a.n;p++)if(b.soil[p]===0){if(a.soil[p]!==0)a.moisture[p]=b.moisture[p];a.soil[p]=0}
   for(const f of b.food)if(!a.food.some(g=>g.p===f.p&&g.type===f.type))a.food.push(f);
+  const entrances=new Set([a.entrance,b.entrance]),features=new Map();for(const f of [...a.features,...b.features])if(!entrances.has(f.p)&&!a.soil[f.p]&&(!features.has(f.p)||f.kind==='plant'))features.set(f.p,f);a.features=[...features.values()].sort((x,y)=>x.p-y.p);for(const f of a.food)if(f.elevated&&featureAt(a,f.p)?.kind!=='plant')delete f.elevated;
   // Climate is a world setting, not a property of the most tropical colony.
   a.temperature=options.temperature??24;
   this.attach();
@@ -37,7 +39,7 @@ export class World {
  moveAgent(a,from,to){const counts=this.counts[this.colonyIndex(this.ownerOf(a))];counts[from]--;counts[to]++;this.cells.get(from)?.delete(a);let bucket=this.cells.get(to);if(!bucket)this.cells.set(to,bucket=new Set());bucket.add(a)}
  rivals(c,p){const out=[];if(!this.foreignNearby(c,p))return out;for(const i of [p,...c.neighbors(p)])for(const b of this.cells.get(i)??[])if(this.ownerOf(b)!==c&&b.injury<1)out.push(b);return out}
  rivalWeight(a,p,c){if(!this.foreignNearby(c,p))return 1;let count=0;for(const i of [p,...c.neighbors(p)])for(const b of this.cells.get(i)??[])if(this.ownerOf(b)!==c&&b.injury<1)count+=threat(a,b);if(!count)return 1;return a.size>1.35?1/(1+count*.12/c.profile.settings.aggression):1/(1+count*.65/c.profile.settings.aggression)}
- encounter(a,c){if(a.queen||a.injury>=1||!this.foreignNearby(c,a.p))return;const rivals=this.rivals(c,a.p);if(!rivals.length)return;c.stats.rivalEncounters++;const b=rivals[Math.floor(c.rand()*rivals.length)],other=this.ownerOf(b),risk=threat(a,b);if(risk<=0)return;c.alarm[a.p]=Math.min(10,c.alarm[a.p]+.08*risk);const localRisk=(a.size>1.35?.065:.022)*(a.returning?.5:1)*risk*c.profile.settings.aggression;if(c.rand()<localRisk){b.injury+=.055*a.size; a.injury+=.018*b.size;c.stats.rivalAttacks++;c.observeInteraction?.('fight',a,b);other.observeInteraction?.('injured',b);other.alarm[b.p]=Math.min(10,other.alarm[b.p]+.3);if(c.stats.rivalAttacks%20===1)c.note('rival contact',a.p)}}
+ encounter(a,c){if(a.queen||a.injury>=1||!this.foreignNearby(c,a.p))return;const rivals=this.rivals(c,a.p).filter(b=>Math.abs((a.climbHeight??0)-(b.climbHeight??0))<.4);if(!rivals.length)return;c.stats.rivalEncounters++;const b=rivals[Math.floor(c.rand()*rivals.length)],other=this.ownerOf(b),risk=threat(a,b);if(risk<=0)return;c.alarm[a.p]=Math.min(10,c.alarm[a.p]+.08*risk);const localRisk=(a.size>1.35?.065:.022)*(a.returning?.5:1)*risk*c.profile.settings.aggression;if(c.rand()<localRisk){b.injury+=.055*a.size; a.injury+=.018*b.size;c.stats.rivalAttacks++;c.observeInteraction?.('fight',a,b);other.observeInteraction?.('injured',b);other.alarm[b.p]=Math.min(10,other.alarm[b.p]+.3);if(c.stats.rivalAttacks%20===1)c.note('rival contact',a.p)}}
  add(type,x,z,y=0,amount=20){const ok=this.colonies[0].add(type,x,z,y,amount);if(type==='rain')for(const c of this.colonies)c.rain=this.colonies[0].rain;return ok}
  setTemperature(temp){if(Number.isFinite(temp))for(const c of this.colonies)c.temperature=c.clamp(temp,0,60)}
  step(){const [a,b]=this.colonies;applyScenario(a,a.tick);a.rain*=.999;b.rain=a.rain;b.temperature=a.temperature;for(const c of this.colonies)c.tick++;a.environmentStep(true);b.environmentStep(false);
