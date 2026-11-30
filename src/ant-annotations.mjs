@@ -52,7 +52,7 @@ export class AnnotationLayer{
    if(dot)dots.push({x,y,color:statusInfo(v.a).color});
    if(e)labels.push({x,y,e,selected:v.id===selected})
   }
-  if(showEvents)for(const e of events.values())if(e.kind==='death'&&!visibleIds.has(e.actor)&&e.position){const [x,y,z]=point(e.position);if(x>5&&x<w-5&&y>5&&y<h-5&&Math.abs(z)<=1)labels.push({x,y,e,selected:e.actor===selected})}
+  if(showEvents)for(const e of events.values())if(e.kind==='death'&&!visibleIds.has(e.actor)&&e.position&&isVisible(e.position)){const [x,y,z]=point(e.position);if(x>5&&x<w-5&&y>5&&y<h-5&&Math.abs(z)<=1)labels.push({x,y,e,selected:e.actor===selected})}
   for(const d of dots){ctx.beginPath();ctx.arc(d.x,d.y-3,2.5,0,Math.PI*2);ctx.fillStyle=d.color;ctx.fill();ctx.strokeStyle='#101814';ctx.lineWidth=1;ctx.stroke()}
   labels.sort((a,b)=>Number(b.selected)-Number(a.selected)||b.e.priority-a.e.priority||b.e.start-a.e.start);
   ctx.font='600 11px system-ui, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';const used=[];
