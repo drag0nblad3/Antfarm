@@ -35,3 +35,11 @@ export function surfaceChunks(c,size=16){
  const out=[];for(let z=c.minZ;z<c.minZ+c.surfaceD;z+=size)for(let x=c.minX;x<c.minX+c.surfaceW;x+=size)out.push({x,z,w:Math.min(size,c.minX+c.surfaceW-x),d:Math.min(size,c.minZ+c.surfaceD-z)});
  return out;
 }
+
+// Index only actual resource patches. Queries know nothing about food beyond the
+// local sensing radius and keep source-list ordering for deterministic tie breaks.
+export class SurfaceFoodIndex{
+ constructor(c,size=8){this.c=c;this.size=size;this.chunks=new Map();for(const [i,f] of c.food.entries()){const [x,z]=c.xyz(f.p),key=this.key(Math.floor(x/size),Math.floor(z/size));let bucket=this.chunks.get(key);if(!bucket)this.chunks.set(key,bucket=[]);bucket.push({i,f,x,z})}}
+ key(x,z){return x+':'+z}
+ near(p,radius){const [x,z,y]=this.c.xyz(p);if(y)return [];const s=this.size,out=[];for(let zz=Math.floor((z-radius)/s);zz<=Math.floor((z+radius)/s);zz++)for(let xx=Math.floor((x-radius)/s);xx<=Math.floor((x+radius)/s);xx++)for(const entry of this.chunks.get(this.key(xx,zz))??[])if(Math.abs(entry.x-x)+Math.abs(entry.z-z)<=radius)out.push(entry);return out.sort((a,b)=>a.i-b.i).map(e=>e.f)}
+}
