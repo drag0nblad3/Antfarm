@@ -31,6 +31,17 @@ export function resourceInstances(c,out,quality='medium'){
  for(const f of c.food){if(f.amount<=.01&&!f.aphids)continue;const [x,z]=c.xyz(f.p),r=Math.min(.62,.17+Math.sqrt(f.amount)*.048);
   const color={sugar:[.91,.72,.24],protein:[.60,.26,.14],insects:[.35,.20,.12],aphids:[.40,.74,.19],seeds:[.74,.54,.30],leaves:[.23,.55,.13]}[f.type]??[.7,.6,.3];
   const n=quality==='low'?2:5;
+  // Resource-linked landmarks: visual geometry follows actual source locations and stocks.
+  // Keep the central collection spot clear of taller stems.
+  if(f.type==='sugar'||f.type==='leaves'||f.type==='aphids'){
+   const stemCount=quality==='low'?1:3;
+   for(let k=0;k<stemCount;k++){const u=hash(f.p,k,64)*6.283,xx=x+Math.cos(u)*.53,zz=z+Math.sin(u)*.53,h=.28+r*(.9+hash(f.p,k,65)*.6);
+    add(xx,-.49+h*.5,zz,.035,h*.5,.035,0,[.23,.43,.14]);
+    add(xx+Math.cos(u)*.18,-.49+h*.63,zz+Math.sin(u)*.18,.27,.055,.12,u,[.24,.53,.16]);
+    if(f.type==='sugar'){const cy=-.49+h;for(let j=0;j<(quality==='low'?3:6);j++){const v=j*1.047;add(xx+Math.cos(v)*.13,cy,zz+Math.sin(v)*.13,.11,.038,.07,v,[.90,.78,.45])}add(xx,cy+.025,zz,.095,.055,.095,0,[.93,.65,.15])}
+    else add(xx,-.49+h,zz,.26,.055,.12,u+1,[.31,.60,.20]);
+   }
+  }
   if(f.type==='aphids'){add(x,-.12,z,.055,.34,.055,0,[.27,.46,.17]);for(let i=0;i<n;i++){const u=i*2.4;add(x+Math.cos(u)*r*.55,-.04+i*.04,z+Math.sin(u)*r*.55,.12,.04,.07,u,[.31,.59,.17]);add(x+Math.cos(u)*r*.55,.005+i*.04,z+Math.sin(u)*r*.55,.065,.045,.04,u,color)}}else if(f.type==='insects'||f.type==='protein'){add(x,-.29,z,r,.22,r*.50,.2,color);add(x+r*.65,-.22,z,.18,.13,.14,.2,[.36,.23,.15]);if(quality!=='low')for(let k=0;k<3;k++)for(const side of [-1,1])add(x+(k-1)*r*.45,-.37,z+side*r*.56,.05,.04,r*.40,side*(.5-k*.4),color)}else for(let i=0;i<n;i++){const u=i*2.4,offset=r*.52*Math.sqrt((i+.5)/n);add(x+Math.cos(u)*offset,-.36+Math.min(.2,r*.25),z+Math.sin(u)*offset,f.type==='leaves'?r*.68:r*.38,f.type==='leaves'?.035:r*.26,f.type==='leaves'?r*.34:r*.24,u,color)}
  }
  for(const p of c.predators){const [x,z]=c.xyz(p.p);add(x,-.18,z,.68,.28,.39,.4,[.54,.11,.08]);add(x+.61,-.16,z,.30,.22,.25,0,[.32,.09,.07])}
