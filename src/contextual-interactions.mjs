@@ -23,17 +23,18 @@ export function encounterDecision(c,a,other,b){
  const {friends,rivals}=localStrength(c,a),balance=(friends+.5)/(rivals+.5);
  const hunger=clamp(1-a.crop/c.cropMax(a)),fragile=clamp(a.injury+Math.max(0,.45-a.energy));
  const load=a.returning||a.material||a.cargo;
+ const contested=c.isSurface(a.p)&&c.nearbyFood(a.p,1).some(f=>f.amount>.2&&c.foodMatches(a,f));
  const major=a.size>1.35,defense=home?profile.defense*(major?1.8:1.15):1;
  const fireThreat=other.profile.settings.aggression>1&&c.profile.settings.majorChance;
- const hostility=clamp(risk*(home?1.8:1)*profile.boldness*(.65+.55*hunger)*defense*(load?.45:1)*(1-fragile)*Math.min(1.6,balance),0,2);
+ const hostility=clamp(risk*(home?1.8:1)*profile.boldness*(.65+.55*hunger)*(contested?1.25:1)*defense*(load?.45:1)*(1-fragile)*Math.min(1.6,balance),0,2);
  const retreat=clamp(risk*profile.avoid*(load?1.6:1)*(1+fragile)*(balance<1?1.5:.6)*(fireThreat&&!major?1.7:1)*(home?.7:1),0,1);
- return {risk,home,hostility,retreat,major,fireThreat};
+ return {risk,home,hostility,retreat,major,fireThreat,contested};
 }
 export function rememberDanger(c,a,p,kind,strength=1){
  if(!c.landscape)return;
  a.danger={p,kind,strength:clamp(strength),until:c.tick+24};
 }
-export function defenseStep(c,a){
+export function defenseStep(c,a,near=[]){
  if(!c.landscape||a.queen||a.cargo||a.material||a.carryingBrood!=null||a.climbHeight>0)return false;
  const d=a.danger;
  if(d&&d.until>c.tick&&d.kind==='retreat'&&c.isSurface(a.p)){
@@ -45,6 +46,8 @@ export function defenseStep(c,a){
  // Local alarm at an entrance is a recruitment cue; not a command to all ants.
  const major=a.size>1.35,profile=interactionProfile(c);
  if(a.returning||a.energy<.35||a.crop<.12||a.injury>.5||a.task==='forage'&&!major)return false;
+ // Nearby retreating workers relay only an alarm they personally experienced.
+ if(near.some(b=>b.danger?.kind==='retreat'&&b.danger.until>c.tick)&&c.dist(a.p,c.entrance)<=7)c.alarm[a.p]=Math.min(10,c.alarm[a.p]+.12);
  const ns=[a.p,...c.neighbors(a.p)].filter(p=>!c.soil[p]);
  const target=ns.reduce((p,q)=>c.alarm[q]>c.alarm[p]?q:p,a.p);
  if(c.alarm[target]<.38||c.dist(a.p,c.entrance)>7||c.rand()>(major?.45:.10)*profile.defense)return false;
