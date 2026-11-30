@@ -14,7 +14,7 @@ export function seedWildlife(c){if(!c.landscape)return;for(const f of c.features
  if(c.scenario==='aphid_meadow')for(const f of c.food.filter(f=>f.type==='aphids'&&!f.elevated)){addWildlife(c,'ladybird',f.p);if(f.p%2===0)addWildlife(c,'cricket',f.p)}
  if(c.scenario==='insect_meadow')for(const f of c.food.filter(f=>f.type==='insects'&&c.dist(f.p,c.entrance)<20)){addWildlife(c,'cricket',f.p);addWildlife(c,'beetle',f.p);if(f.p%3===0)addWildlife(c,'spider',f.p)}
 }
-function carcass(c,b,remaining=TYPES[b.kind].food){const q=remaining;if(q<=0)return;let f=c.food.find(f=>f.p===b.p&&f.type==='insects'&&!f.elevated);if(!f){f={p:b.p,type:'insects',amount:0,capacity:0,aphids:0};c.food.push(f)}f.amount+=q}
+function carcass(c,b,remaining=TYPES[b.kind].food){const q=remaining;if(q<=0)return;let f=c.food.find(f=>f.p===b.p&&f.type==='insects'&&!f.elevated&&f.capacity===0);if(!f){f={p:b.p,type:'insects',amount:0,capacity:0,aphids:0};c.food.push(f)}f.amount+=q}
 // Habitat quality is local and independent of ant demand. Moist leaf litter
 // provides a small background diet even outside the handful of visible logs.
 export function dietQuality(c,b,p){
@@ -120,7 +120,7 @@ export function preyAssist(c,a,near){
  if(!caller)return false;
  const p=caller.preySignal.p;
  if(!localWildlife(c,p).some(b=>b.kind!=='spider'))return false;
- if(c.dist(a.p,p)>0&&c.rand()<.45){c.walk(a,p);c.stats.huntAssists++;return true}
+ if(c.dist(a.p,p)>0&&c.rand()<.45){const old=a.p;c.walk(a,p);if(a.p!==old){const i=a.route.lastIndexOf(a.p);if(i>=0)a.route.length=i;else a.route.push(old);if(a.route.length>220)a.route.shift();c.stats.huntAssists++;return true}}
  return false;
 }
 export function validPreySignal(c,a){const s=a.preySignal;return s==null||Number.isInteger(s.p)&&c.isSurface(s.p)&&Number.isSafeInteger(s.until)&&s.until>=0&&s.until<=c.tick+12}
