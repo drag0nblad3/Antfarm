@@ -1,0 +1,50 @@
+// Opportunistic nest probing, not organized army-ant raids. The ant must
+// encounter an entrance and walk every underground step itself.
+import {canEnterLayer} from './layer-occupancy.mjs';
+function enterable(c,p){return !c.soil[p]&&canEnterLayer(c,p)}
+export function intrusionStep(c,a){
+ if(!c.landscape||!c.world||a.queen||a.climbHeight>0||a.cargo||a.material||a.carryingBrood!=null||a.tandemRole)return false;
+ let r=a.intrusion;
+ if(!r){
+  if(!c.isSurface(a.p)||a.returning||a.foodGoal!=='protein'||a.protein>.45||a.energy<.55||a.injury>.15||c.profile.settings.aggression<=1)return false;
+  const rival=c.world.colonies.find(other=>other!==c&&c.dist(a.p,other.entrance)<=1);
+  if(!rival||c.rand()>.045)return false;
+  if(a.p!==rival.entrance){const from=a.p;if(!c.move(a,rival.entrance))return false;a.route.push(from);if(a.route.length>220)a.route.shift()}
+  r=a.intrusion={entrance:rival.entrance,other:rival.idBase,trace:[a.p],started:c.tick,leaving:false};
+  c.stats.nestProbes++;c.observeInteraction?.('intrusion',a);return true;
+ }
+ const other=c.world.colonies.find(v=>v.idBase===r.other);
+ if(!other){delete a.intrusion;return false}
+ if(a.injury>.2||a.energy<.40||c.tick-r.started>36||r.trace.length>=14||c.world.rivals(c,a.p).length>=2)r.leaving=true;
+ if(!r.leaving&&!c.isSurface(a.p)){
+  const victim=other.localBrood(a.p).find(b=>!other.ants.some(v=>v.carryingBrood===b.id));
+  if(victim&&c.rand()<.30){
+   const q=Math.min(1-a.protein,.18+.17*Math.max(0,Math.min(1,victim.nutrition)));
+   if(q>.04){
+    other.brood.splice(other.brood.indexOf(victim),1);other.broodBuckets?.get(victim.p)?.delete(victim);
+    a.protein+=q;c.stats.harvestProtein+=q;c.stats.broodRaids++;other.stats.broodRaided++;other.stats.broodLosses++;
+    other.alarm[victim.p]=Math.min(10,other.alarm[victim.p]+1.1);
+    c.observeInteraction?.('broodRaid',a,{p:victim.p},q);r.leaving=true;
+   }
+  }
+ }
+ if(r.leaving){
+  if(a.p===r.entrance){delete a.intrusion;a.returning=true;a.trailStrength=0;c.stats.nestProbeReturns++;return true}
+  const i=r.trace.lastIndexOf(a.p),p=r.trace[i-1];
+  if(p!=null&&enterable(c,p)&&c.dist(a.p,p)===1){if(c.move(a,p))r.trace.length=i;return true}
+  // If a tunnel has collapsed, locally seek the already known exit without
+  // inventing a route through soil. Never jump over a blocked cell.
+  const next=c.neighbors(a.p).filter(p=>enterable(c,p)&&(!c.isSurface(p)||p===r.entrance)).sort((p,q)=>c.dist(p,r.entrance)-c.dist(q,r.entrance));
+  if(next.length&&c.move(a,next[0])){const k=r.trace.lastIndexOf(a.p);if(k>=0)r.trace.length=k+1;else {r.trace.push(a.p);if(r.trace.length>64)r.trace.shift()}}
+  return true;
+ }
+ const candidates=c.neighbors(a.p).filter(p=>!c.isSurface(p)&&enterable(c,p)&&!r.trace.includes(p));
+ if(!candidates.length){r.leaving=true;return true}
+ const p=c.weighted(candidates,candidates.map(p=>1/(1+c.occ[p]+c.alarm[p])));
+ if(c.move(a,p))r.trace.push(p);
+ return true;
+}
+export function validIntrusion(c,a){
+ const r=a.intrusion;
+ return r==null||c.landscape&&!a.queen&&Number.isInteger(r.entrance)&&c.isSurface(r.entrance)&&Number.isSafeInteger(r.other)&&r.other!==c.idBase&&Number.isSafeInteger(r.started)&&r.started>=0&&r.started<=c.tick&&typeof r.leaving==='boolean'&&Array.isArray(r.trace)&&r.trace.length>=1&&r.trace.length<=64&&r.trace.every((p,i)=>Number.isInteger(p)&&p>=0&&p<c.n&&(i===0||c.dist(p,r.trace[i-1])===1))&&r.trace.at(-1)===a.p
+}
