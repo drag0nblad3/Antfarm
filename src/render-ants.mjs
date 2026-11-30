@@ -1,9 +1,10 @@
+import {groundElevation} from './surface-relief.mjs';
 import {hash,mix} from './render-math.mjs';
 const palette={lasius:[.30,.23,.15],harvester:[.64,.22,.12],pheidole:[.48,.25,.13],atta:[.47,.18,.10],rock:[.55,.35,.17],honeypot:[.73,.42,.14],fire:[.66,.20,.095],custom:[.33,.22,.13]};
 // Visual proportions are stylized species cues, not taxonomic measurements.
 const shapes={lasius:[1,.96,1],harvester:[1.05,1.12,1.12],pheidole:[.88,1.30,.96],atta:[.92,1.24,1.05],rock:[.82,.88,.95],honeypot:[1.18,.90,1.17],fire:[.94,1.06,1.12],custom:[1,1,1]};
 const roles={forage:[.9,.72,.25],nurse:[.52,.78,.56],dig:[.81,.49,.25],clean:[.68,.55,.86],rest:[.55,.67,.79],queen:[.95,.78,.40],idle:[.65,.65,.60]};
-export function worldPosition(c,p){const [x,z,y]=c.xyz(p);return [x,y===0?-.26:-y-.23,z]}
+export function worldPosition(c,p){const [x,z,y]=c.xyz(p);return [x,y===0?-.26+groundElevation(c,x,z):-y-.23,z]}
 export function antColor(id){return palette[id]??palette.custom}
 export function antInstances(out,a,position,species,time,quality,selected,taskColors=false){
  const [x,y,z]=position.pos,angle=position.angle,s=(a.queen?1.25:a.size)*.40,base=taskColors?(roles[a.task]??roles.idle):antColor(species);
@@ -26,7 +27,7 @@ export function antInstances(out,a,position,species,time,quality,selected,taskCo
  if(selected)body(0,-.29,0,1.4,.045,.78,0,[.19,.85,.88]);
 }
 export function resourceInstances(c,out,quality='medium'){
- const add=(x,y,z,sx,sy,sz,angle,color)=>out.push(x,y,z,sx,sy,sz,angle,...color);
+ const add=(x,y,z,sx,sy,sz,angle,color)=>out.push(x,y+groundElevation(c,x,z),z,sx,sy,sz,angle,...color);
  for(let p=0;p<c.surfaceCount;p++){const [x,z]=c.xyz(p),m=c.mound[p];if(m>0){const r=Math.min(.75,.16+Math.sqrt(m)*.08);add(x,-.43+r*.20,z,r,r*.30,r,.3,[.52,.36,.20])}}
  for(const f of c.food){if(f.amount<=.01&&!f.aphids)continue;const [x,z]=c.xyz(f.p),r=Math.min(.62,.17+Math.sqrt(f.amount)*.048);
   const color={sugar:[.91,.72,.24],protein:[.60,.26,.14],insects:[.35,.20,.12],aphids:[.40,.74,.19],seeds:[.74,.54,.30],leaves:[.23,.55,.13]}[f.type]??[.7,.6,.3];
