@@ -13,3 +13,6 @@ test('orthographic cell picking respects exposed planes',()=>{const c=new Colony
 
 import {overlayInstances} from '../src/render-overlays.mjs';
 test('3D chemical overlays are bounded, exact-field derived and mode clipped',()=>{const c=new Colony(42),p=c.entrance,q=c.queenCell;c.trail[p]=2;c.trail[q]=5;assert.equal(overlayInstances(c,'none','network',0).length,0);assert.equal(overlayInstances(c,'trail','surface',0).length,10);assert.equal(overlayInstances(c,'trail','network',0).length,10);assert.equal(overlayInstances(c,'trail','cutaway',0,1).length,10);assert.ok(overlayInstances(c,'trail','cutaway',0).every(Number.isFinite))});
+
+import {terrainCorner} from '../src/terrain-mesh.mjs';
+test('rounded corners are deterministic, bounded and preserve the exact cut plane',()=>{const c=new Colony(42),p=[20.5,-8.5,7.5];const a=terrainCorner(c,p,8,'cutaway');assert.deepEqual(a.pos,p);const q=[20.5,-8.5,9.5],b=terrainCorner(c,q,5,'cutaway'),d=terrainCorner(c,q,5,'cutaway');assert.deepEqual(b,d);assert.ok(b.pos.every((v,i)=>Math.abs(v-q[i])<.3));assert.ok(b.normal.every(Number.isFinite));const low=terrainCorner(c,q,5,'cutaway',false);assert.deepEqual(low.pos,q)});

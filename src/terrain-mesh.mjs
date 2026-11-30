@@ -1,4 +1,4 @@
-import {hash} from './render-math.mjs';
+import {hash,unit} from './render-math.mjs';
 // Mesh only faces bordering air, visible cut plane or exterior. Each 8^3 chunk owns its faces.
 export const CHUNK=8;
 const F=[
@@ -17,8 +17,8 @@ export function visibleSoil(c,x,z,y,cut,mode){
  if(mode==='network')return y>0&&c.soil[c.id(x,z,y)]!==0;
  return z>=cut&&c.soil[c.id(x,z,y)]!==0;
 }
-export function buildChunk(c,cx,cz,cy,cut,mode){
- const verts=[];const face=(x,z,y,normal,points,color)=>{for(const i of corners){const q=points[i];const xx=x+q[0],yy=-y+q[1],zz=z+q[2];const rugged=y>1&&mode!=='surface';const jitter=(axis)=>rugged?(hash(Math.round(xx*2)+axis*113,Math.round(yy*2),Math.round(zz*2))-.5)*.14:0;verts.push(xx+jitter(0),yy+jitter(1),zz+jitter(2),...normal,...color)}};
+export function buildChunk(c,cx,cz,cy,cut,mode,rounded=true){
+ const verts=[],cache=new Map();const face=(x,z,y,normal,points,color)=>{for(const i of corners){const q=points[i],p=[x+q[0],-y+q[1],z+q[2]];const key=p.join(',');let v=cache.get(key);if(!v){v=terrainCorner(c,p,cut,mode,rounded);cache.set(key,v)}const blend=mode==='network'||!rounded||v.flat?0:.62;const n=unit(normal.map((n,j)=>n*(1-blend)+v.normal[j]*blend));verts.push(...v.pos,...n,...color.map(n=>n*v.ao))}};
  for(let y=cy*CHUNK;y<Math.min(c.h,(cy+1)*CHUNK);y++)for(let z=cz*CHUNK;z<Math.min(c.d,(cz+1)*CHUNK);z++)for(let x=cx*CHUNK;x<Math.min(c.w,(cx+1)*CHUNK);x++){
   const n=c.soil[c.id(x,z,y)];
   if(y===0){
@@ -44,6 +44,21 @@ export function buildChunk(c,cx,cz,cy,cut,mode){
 export function dirtyChunks(c,previous){
  const keys=new Set(),add=(x,z,y)=>{if(x>=0&&x<c.w&&z>=0&&z<c.d&&y>=0&&y<c.h)keys.add([Math.floor(x/CHUNK),Math.floor(z/CHUNK),Math.floor(y/CHUNK)].join(','))};
  if(!previous||previous.length!==c.soil.length){for(let y=0;y<c.h;y+=CHUNK)for(let z=0;z<c.d;z+=CHUNK)for(let x=0;x<c.w;x+=CHUNK)add(x,z,y);return keys}
- for(let p=0;p<c.soil.length;p++)if(previous[p]!==c.soil[p]){const [x,z,y]=c.xyz(p);add(x,z,y);add(x-1,z,y);add(x+1,z,y);add(x,z-1,y);add(x,z+1,y);add(x,z,y-1);add(x,z,y+1)}
+ for(let p=0;p<c.soil.length;p++)if(previous[p]!==c.soil[p]){const [x,z,y]=c.xyz(p);for(let dy=-1;dy<=1;dy++)for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++)add(x+dx,z+dz,y+dy)}
  return keys;
+}
+
+ // Corners are evaluated in world coordinates from the same eight cells regardless
+ // of which chunk owns a face. The cut plane stays flat and the authoritative grid
+ // is unchanged. Concave and convex corners round in opposite directions.
+export function terrainCorner(c,p,cut,mode,rounded=true){
+ const [x,y,z]=p,flat=!rounded||mode==='surface'||mode==='network'||y>=-.5||y<=-c.h+.5||x<=-.5||x>=c.w-.5||z<=-.5||z>=c.d-.5||mode==='cutaway'&&Math.abs(z-(cut-.5))<1e-6;
+ let solid=0,g=[0,0,0];for(const dx of [-.5,.5])for(const dy of [-.5,.5])for(const dz of [-.5,.5]){
+  const xx=Math.round(x+dx),zz=Math.round(z+dz),yy=Math.round(-y-dy);
+  if(!visibleSoil(c,xx,zz,yy,cut,mode))continue;
+  solid++;g[0]-=dx;g[1]-=dy;g[2]-=dz;
+ }
+ const normal=unit(g),magnitude=Math.abs(solid-4),round=flat?0:-(4-solid)*.058;
+ const pos=p.map((v,i)=>v+normal[i]*round+(flat?0:(hash(Math.round(x*2)+i*113,Math.round(y*2),Math.round(z*2))-.5)*.07));
+ return {pos,normal,flat,ao:flat?1:1-Math.max(0,solid-4)*.065+(solid===1?.025:0)};
 }
