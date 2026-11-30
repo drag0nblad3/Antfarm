@@ -2,6 +2,7 @@
 // personally assessed candidates count, and each worker counts once.
 import {assessNestSite} from './nest-sites.mjs';
 import {rememberedStress} from './nest-scouting.mjs';
+import {nestDistanceM} from './landscape.mjs';
 const elapsed=(c,t)=>(c.tick-t)*c.bioMinutes;
 const ground=(c,a)=>c.isSurface(a.p)&&!(a.climbHeight>0);
 const direct=(c,a,p)=>a.nestObservations?.find(v=>v.p===p&&v.quality>=.32&&elapsed(c,v.tick)<=120);
@@ -62,8 +63,27 @@ export function nestPreparationStep(c,a,near=[]){
  // Each successful action removes one real soil granule. The ordinary death
  // ledger still accounts for any worker lost while carrying that granule.
  c.soil[below]--;c.stats.dug++;c.stats.nestQuorumDigs++;a.cargo='soil';a.nestPilot={p};
+ a.scout.goal=p;a.scout.nestVisit=true;
  if(!c.soil[below])c.stats.nestPilotOpenings++;
  c.digScent[below]+=1;c.observeInteraction?.('dig',a,{p:below});return true;
+}
+// Deliberate inspections use the existing ground movement and route trace.
+// They do not override drinking, defense, parasite avoidance or cargo work.
+export function nestInspectionStep(c,a){
+ const s=a.scout;
+ if(!s?.nestVisit||!ground(c,a)||a.returning)return false;
+ if(!eligible(c,a)||a.crop<.08||c.alarm[a.p]>.5||nestDistanceM(c,a.p)>c.rangeM||elapsed(c,s.started)>480||a.trip>220){
+  delete s.nestVisit;return false;
+ }
+ if(a.p===s.goal){
+  // The movement hook has already recorded the firsthand observation.
+  // A completed visit returns to the original nest to share its report.
+  delete s.nestVisit;a.returning=true;a.trailStrength=0;c.stats.nestInspectionReturns++;return true;
+ }
+ a.trip++;
+ const old=a.p;c.walk(a,s.goal,false);
+ if(a.p!==old){updateTrace(a,old);c.stats.nestInspectionSteps++}
+ return true;
 }
 export function validNestPreparation(c,a){
  const r=a.nestCommitment,j=a.nestPilot;

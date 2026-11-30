@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Colony} from '../src/colony.mjs';
-import {localNestQuorum,nestQuorumThreshold,nestPreparationStep,validNestPreparation} from '../src/nest-preparation.mjs';
+import {localNestQuorum,nestQuorumThreshold,nestPreparationStep,nestInspectionStep,validNestPreparation} from '../src/nest-preparation.mjs';
 import {serializeColony,restoreColony} from '../src/checkpoint.mjs';
 function fixture(species='rock'){
  const c=new Colony(42,{species,depth:33,landscape:true});
@@ -41,4 +41,17 @@ test('flooding blocks a previously viable site and commitment is not a permanent
 test('species traits change provisional quorum thresholds',()=>{
  assert.equal(nestQuorumThreshold(fixture('lasius').c),3);
  assert.equal(nestQuorumThreshold(fixture('atta').c),4);
+});
+
+test('a completed deliberate inspection returns to share information without laying a food trail',()=>{
+ const {c,p,a}=fixture();a.scout.nestVisit=true;a.crop=.5;a.trailStrength=.7;
+ assert.ok(nestInspectionStep(c,a));assert.equal(a.p,p);assert.equal(a.returning,true);
+ assert.equal(a.trailStrength,0);assert.equal(c.stats.nestInspectionReturns,1);
+});
+test('deliberate inspection yields to low energy and cannot teleport a scout',()=>{
+ const {c,p,a}=fixture();a.scout.nestVisit=true;a.crop=.5;
+ const q=c.neighbors(p).find(v=>c.isSurface(v)&&!c.soil[v]);
+ assert.ok(c.move(a,q));const before=a.p;
+ assert.ok(nestInspectionStep(c,a));assert.ok(c.dist(a.p,before)<=1);
+ a.energy=.1;assert.equal(nestInspectionStep(c,a),false);assert.equal(a.scout.nestVisit,undefined);
 });
