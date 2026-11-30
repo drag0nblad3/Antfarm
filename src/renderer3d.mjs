@@ -8,7 +8,7 @@ import {fitSurface,cavityBounds,fitCavities} from './render-math.mjs';
 import {overlayInstances} from './render-overlays.mjs';
 import {AnnotationTracker,AnnotationLayer} from './ant-annotations.mjs';
 import {interactionPose,interactionInstances} from './render-interactions.mjs';
-import {surfaceDecor,gardenInstances,granaryInstances,broodInstances,entranceInstances,surfaceRockInstances} from './render-habitat.mjs';
+import {surfaceDecor,gardenInstances,granaryInstances,broodInstances,entranceInstances,surfaceRockInstances,rootInstances} from './render-habitat.mjs';
 const terrainVS=`#version 300 es
 precision highp float;
 layout(location=0) in vec3 aPos;layout(location=1) in vec3 aNormal;layout(location=2) in vec3 aColor;
@@ -87,6 +87,7 @@ export class Renderer3D{
   if(this.mode==='cutaway'&&this.quality!=='low')for(let x=0;x<c.w;x++){const seed=hash(x,31,this.cut);if(seed>.12)continue;for(let y=2;y<Math.min(9,c.h);y++){const q=x+Math.round(Math.sin(y*.8+seed*10));if(q>=0&&q<c.w&&c.soil[c.id(q,this.cut,y)]&&c.soil[c.id(q,this.cut,y)]!==255)add([q,-y,this.cut-.56],.045,.43,.045,[.50,.37,.19],seed*8)}}
   if(this.mode!=='network'&&rain>.02){for(let i=0;i<Math.round(rain*(this.quality==='low'?35:100));i++){const x=this.mode==='surface'?c.minX+hash(i,19,7)*(c.surfaceW-1):hash(i,19,7)*(c.w-1),z=this.mode==='surface'?c.minZ+hash(i,17,3)*(c.surfaceD-1):hash(i,17,3)*(c.d-1),y=groundElevation(c,x,z)+2.8-((now*.002+hash(i,6,5)*4)%3.3);add([x,y,z],.025,.25,.025,[.42,.62,.76])}}
   const carried=new Set([...this.ants.values()].map(v=>v.a.carryingBrood).filter(id=>id!=null));
+  rootInstances(out,c,this.mode,this.cut,this.quality);
   for(const col of this.world?.colonies??[c]){
    const entrance=worldPosition(col,col.entrance);if(this.mode!=='network')add([entrance[0],-.46,entrance[2]],.62,.07,.62,this.mode==='overview'?[.35,.76,.55]:[.18,.13,.08]);
    for(const g of col.gardens){if(g.biomass<=.01)continue;const p=worldPosition(col,g.p);if(!this.visible(p))continue;gardenInstances(out,col,g,this.quality)}
