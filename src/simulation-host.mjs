@@ -6,15 +6,15 @@ const fields=['soil','moisture','trail','proteinTrail','alarm','digScent','waste
 const antKeys=['id','p','prev','queen','nanitic','size','replete','task','foodGoal','returning','age','energy','water','experience','returnSignal','crop','protein','material','cargo','contamination','infection','odor','template','thresholds','tandemRole','lastReason','recentPositions','taskHistory','stall','memory','route'];
 const pick=(obj,keys)=>Object.fromEntries(keys.map(k=>[k,obj[k]]));
 export class SimulationHost {
- constructor(){this.sim=new Colony(42);this.world=null}
- snapshot(requestedFields=fields){
+ constructor(){this.sim=new Colony(42);this.world=null;this.fieldCache=new WeakMap()}
+ snapshot(requestedFields=fields,{delta=false,track=false}={}){
   const chosen=Array.isArray(requestedFields)?fields.filter(k=>requestedFields.includes(k)):fields;
   const common=new Map(),transfer=[];
-  const copy=source=>{if(!common.has(source)){const value=source.slice();common.set(source,value);transfer.push(value.buffer)}return common.get(source)};
+  const copy=(source,key)=>{if(!common.has(source)){const cacheable=key==='soil'||key==='mound',prior=cacheable?this.fieldCache.get(source):null;if(delta&&prior&&prior.length===source.length&&source.every((v,i)=>v===prior[i])){common.set(source,undefined);return undefined}const value=source.slice();if(track&&cacheable)this.fieldCache.set(source,value.slice());common.set(source,value);transfer.push(value.buffer)}return common.get(source)};
   const colonies=(this.world?.colonies??[this.sim]).map(c=>({
    ...pick(c,['w','d','h','n','seed','tick','bioMinutes','temperature','rain','scenario','profile','genome','cap','entrance','queenCell','nestX','idBase','foundingWorkers','foundingAid','foundingRemaining','food','predators','brood','gardens','granaries','events']),
    ants:c.ants.map(a=>pick(a,antKeys)),summary:c.metrics(),
-   ...Object.fromEntries(chosen.map(k=>[k,copy(c[k])]))
+   ...Object.fromEntries(chosen.map(k=>[k,copy(c[k],k)]).filter(([,v])=>v!==undefined))
   }));
   return {state:{colonies,shared:!!this.world},transfer};
  }
@@ -48,7 +48,7 @@ export class SimulationHost {
    default:throw Error('Unknown simulation command');
   }
   if(!snapshot)return {result,transfer:[]};
-  const view=this.snapshot(msg.type==='advance'?msg.viewFields:fields);return {result:{...result,state:view.state},transfer:view.transfer};
+  const view=this.snapshot(msg.type==='advance'?msg.viewFields:fields,{delta:msg.type==='advance'&&msg.deltaTerrain===true,track:true});return {result:{...result,state:view.state},transfer:view.transfer};
  }
 }
 // Prototype supplies only existing pure coordinate helpers to rendering consumers.
