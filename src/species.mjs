@@ -25,7 +25,7 @@ export const SPECIES=Object.freeze({
  atta:profile('Leafcutter ant','Atta cephalotes',['trail','fungus','polymorphic','tropical','hygiene'],'Plant collection, fungal cultivation and varying worker sizes.',['https://doi.org/10.1111/j.1365-2311.1979.tb00570.x','https://pmc.ncbi.nlm.nih.gov/articles/PMC11581030/']),
  rock:profile('Rock ant','Temnothorax albipennis',['tandem','memory','hygiene','temperate'],'One-to-one tandem recruitment; nest relocation not implemented.',['https://pubmed.ncbi.nlm.nih.gov/32414865/','https://doi.org/10.1093/beheco/ari020']),
  honeypot:profile('Honeypot ant','Myrmecocystus mexicanus',['trail','replete','arid','memory','hygiene'],'Replete workers retain and share enlarged carbohydrate reserves.',['https://www.desertmuseum.org/books/nhsd_ants.php']),
- fire:profile('Red imported fire ant','Solenopsis invicta',['trail','polymorphic','aggressive','tropical','hygiene'],'Size variation and stronger local defense; rafting not implemented.',['https://animaldiversity.org/accounts/Solenopsis_invicta/']),
+ fire:profile('Red imported fire ant','Solenopsis invicta',['trail','aphids','polymorphic','aggressive','tropical','hygiene'],'Size variation, honeydew mutualism and stronger local defense; rafting not implemented.',['https://animaldiversity.org/accounts/Solenopsis_invicta/','https://pubmed.ncbi.nlm.nih.gov/18419921/']),
  custom:profile('Experimental species','Artificial trait combination',['trail','aphids','memory','hygiene','temperate'],'Choose modules independently; not a real species.',[])
 });
 export function resolveSpecies(id='lasius',custom){

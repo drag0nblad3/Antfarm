@@ -7,7 +7,7 @@ const shapes={lasius:[1,.96,1],harvester:[1.05,1.12,1.12],pheidole:[.88,1.30,.96
 const roles={forage:[.9,.72,.25],nurse:[.52,.78,.56],dig:[.81,.49,.25],clean:[.68,.55,.86],rest:[.55,.67,.79],queen:[.95,.78,.40],idle:[.65,.65,.60]};
 export function worldPosition(c,p){const [x,z,y]=c.xyz(p);return [x,y===0?-.26+groundElevation(c,x,z):-y-.23,z]}
 export function antColor(id){return palette[id]??palette.custom}
-export function antInstances(out,a,position,species,time,quality,selected,taskColors=false){
+export function antInstances(out,a,position,species,time,quality,selected,taskColors=false,colonyColor=null){
  const [x,y,z]=position.pos,angle=position.angle,s=(a.queen?1.25:a.size)*.40,base=taskColors?(roles[a.task]??roles.idle):antColor(species);
  const [abdomen,head,length]=shapes[species]??shapes.custom;
  const tint=base.map((v,i)=>mix(v,[.75,.30,.24][i],Math.min(.48,a.infection*.48)));
@@ -25,6 +25,7 @@ export function antInstances(out,a,position,species,time,quality,selected,taskCo
  }
  if(a.carryingBrood!=null)body(1.05,.17,0,.23,.15,.13,.2,[.96,.88,.70]);
  if(a.material||a.cargo){const leaf=a.material?.type==='leaves',fungus=a.material?.type==='fungus';body(1.04,.18,0,leaf?.52:.36,leaf?.065:.26,leaf?.35:.32,.2,leaf?[.24,.62,.12]:fungus?[.78,.87,.64]:a.cargo==='infectedWaste'?[.58,.39,.64]:[.72,.48,.21]);if(leaf&&quality==='high')body(1.02,.25,0,.43,.024,.028,.2,[.51,.73,.28]);if(fungus&&quality==='high')for(let i=0;i<3;i++)body(1.04+(i-1)*.13,.34,(i-1)*.12,.13,.11,.12,i,[.84,.87,.67])}
+ if(colonyColor)body(-.72,.37,0,.20,.065,.24,0,colonyColor);
  if(selected)body(0,-.29,0,1.4,.045,.78,0,[.19,.85,.88]);
 }
 export function resourceInstances(c,out,quality='medium'){
@@ -49,6 +50,6 @@ export function resourceInstances(c,out,quality='medium'){
   if(f.type==='aphids'){add(x,-.12,z,.055,.34,.055,0,[.27,.46,.17]);for(let i=0;i<n;i++){const u=i*2.4;add(x+Math.cos(u)*r*.55,-.04+i*.04,z+Math.sin(u)*r*.55,.12,.04,.07,u,[.31,.59,.17]);add(x+Math.cos(u)*r*.55,.005+i*.04,z+Math.sin(u)*r*.55,.065,.045,.04,u,color)}}else if(f.type==='insects'||f.type==='protein'){add(x,-.29,z,r,.22,r*.50,.2,color);add(x+r*.65,-.22,z,.18,.13,.14,.2,[.36,.23,.15]);if(quality!=='low')for(let k=0;k<3;k++)for(const side of [-1,1])add(x+(k-1)*r*.45,-.37,z+side*r*.56,.05,.04,r*.40,side*(.5-k*.4),color)}else for(let i=0;i<n;i++){const u=i*2.4,offset=r*.52*Math.sqrt((i+.5)/n);add(x+Math.cos(u)*offset,-.36+Math.min(.2,r*.25),z+Math.sin(u)*offset,f.type==='leaves'?r*.68:r*.38,f.type==='leaves'?.035:r*.26,f.type==='leaves'?r*.34:r*.24,u,color)}
  }
  lift=0;for(const f of c.runoff??[]){const [x,z]=c.xyz(f.p);if(f.water>.008){const r=Math.min(.53,.14+Math.sqrt(f.water)*.25);add(x,-.47+Math.min(.3,f.water*.08),z,r,.025,r,0,[.23,.49,.66])}}
- for(const b of c.wildlife??[]){const [x,z]=c.xyz(b.p),size=b.kind==='springtail'?.12:b.kind==='beetle'?.3:.38,color=b.kind==='springtail'?[.79,.76,.63]:b.kind==='beetle'?[.22,.24,.18]:b.kind==='ladybird'?[.85,.18,.11]:b.kind==='spider'?[.22,.16,.12]:[.38,.48,.19],angle=hash(b.id,c.tick,11)*6.28;add(x,-.37,z,size,size*.46,size*.55,angle,color);add(x+size*.7*Math.cos(angle),-.35,z+size*.7*Math.sin(angle),size*.38,size*.34,size*.35,angle,color);if(quality!=='low')for(let i=0;i<(b.kind==='spider'?4:3);i++)for(const side of [-1,1])add(x+(i-1)*size*.5,-.44,z+side*size*.52,.04,.025,size*.55,angle+side*.45,color)}
- for(const p of c.predators){const [x,z]=c.xyz(p.p);add(x,-.18,z,.68,.28,.39,.4,[.54,.11,.08]);add(x+.61,-.16,z,.30,.22,.25,0,[.32,.09,.07])}
+ for(const b of c.wildlife??[]){lift=b.elevated?(c.features?.find(f=>f.p===b.p)?.size??0):0;const [x,z]=c.xyz(b.p),size=(b.kind==='phoridPupa'?.10:b.kind==='phorid'?.14:b.kind==='springtail'?.12:b.kind==='beetle'?.3:b.kind==='grasshopper'?.5:.38)*({egg:.25,juvenile:.62,pupa:.45}[b.stage]??1),color=b.kind==='phoridPupa'?[.62,.42,.25]:b.kind==='phorid'?[.51,.24,.65]:b.kind==='springtail'?[.79,.76,.63]:b.kind==='beetle'?[.22,.24,.18]:b.kind==='ladybird'?[.85,.18,.11]:b.kind==='spider'?[.22,.16,.12]:b.kind==='grasshopper'?[.27,.65,.12]:[.38,.48,.19],angle=hash(b.id,c.tick,11)*6.28;add(x,-.37,z,size,size*.46,size*.55,angle,color);add(x+size*.7*Math.cos(angle),-.35,z+size*.7*Math.sin(angle),size*.38,size*.34,size*.35,angle,color);if(quality!=='low'&&b.kind!=='phoridPupa'&&!['egg','pupa'].includes(b.stage))for(let i=0;i<(b.kind==='spider'?4:3);i++)for(const side of [-1,1])add(x+(i-1)*size*.5,-.44,z+side*size*.52,.04,.025,size*.55,angle+side*.45,color)}
+ lift=0;for(const p of c.predators){const [x,z]=c.xyz(p.p);add(x,-.18,z,.68,.28,.39,.4,[.54,.11,.08]);add(x+.61,-.16,z,.30,.22,.25,0,[.32,.09,.07])}
 }

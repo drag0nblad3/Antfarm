@@ -20,7 +20,7 @@ test('sparse surface diffusion is float32-identical to dense reference across re
 test('sparse checkpoint roundtrip, old dense record compatibility, and dense render snapshots',()=>{
  const c=new Colony(42,{depth:33,landscape:true});assert.ok(isHybridSignal(c.trail));
  const p=c.id(c.minX+2,c.minZ+2,0);c.trail[p]=.7;c.alarm[c.queenCell]=.3;
- const saved=serializeColony(c),raw=JSON.parse(saved);assert.equal(raw.schema,19);assert.equal(raw.fields.trail.surface.length,1);
+ const saved=serializeColony(c),raw=JSON.parse(saved);assert.equal(raw.schema,22);assert.equal(raw.fields.trail.surface.length,1);
  const restored=restoreColony(saved);assert.equal(serializeColony(restored),saved);
  // Convert a current sparse record to the old dense field encoding.
  const encode=a=>Buffer.from(a.buffer,a.byteOffset,a.byteLength).toString('base64');raw.schema=10;

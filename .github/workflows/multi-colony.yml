@@ -1,0 +1,42 @@
+name: Multi-colony ecosystems
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'scripts/multi-colony-benchmark.mjs'
+      - '.github/workflows/multi-colony.yml'
+jobs:
+  ecosystem:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - species: lasius,pheidole,fire
+            scenario: baseline
+          - species: lasius,pheidole,fire,harvester
+            scenario: baseline
+          - species: lasius,pheidole,fire,harvester
+            scenario: poor_habitat
+          - species: lasius,fire,rock,honeypot
+            scenario: aphid_meadow
+          - species: lasius,lasius,lasius,lasius
+            scenario: productive
+          - species: atta,fire,pheidole,harvester
+            scenario: insect_meadow
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Grow independent colonies in one habitat
+        run: |
+          mkdir -p validation-artifacts
+          node scripts/multi-colony-benchmark.mjs "${{ matrix.species }}" "${{ matrix.scenario }}" 90 | tee validation-artifacts/multi-colony.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ecosystem-${{ matrix.species }}-${{ matrix.scenario }}
+          path: validation-artifacts/

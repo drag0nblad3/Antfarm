@@ -3,7 +3,7 @@ import {World} from './world.mjs';
 import {serializeColony,restoreColony,serializeWorld,restoreWorld} from './checkpoint.mjs';
 // The host is sole simulation authority. Render snapshots omit internal search state.
 const fields=['soil','moisture','trail','proteinTrail','alarm','digScent','waste','toilet','pathogen','mound'];
-const antKeys=['id','p','prev','queen','nanitic','size','replete','task','foodGoal','returning','age','energy','water','experience','returnSignal','crop','protein','material','cargo','contamination','infection','injury','odor','template','thresholds','tandemRole','lastReason','recentPositions','taskHistory','stall','memory','route','carryingBrood','partner','climbHeight','nutritionSignal','rivalMemory','delivery','tunnelMemory','scout','scoutHistory'];
+const antKeys=['id','p','prev','queen','nanitic','size','replete','task','foodGoal','returning','age','energy','water','experience','returnSignal','crop','protein','material','cargo','contamination','infection','injury','odor','template','thresholds','tandemRole','lastReason','recentPositions','taskHistory','stall','memory','route','carryingBrood','partner','climbHeight','nutritionSignal','rivalMemory','delivery','tunnelMemory','scout','scoutHistory','danger','preySignal','parasite','flyAvoidUntil','intrusion'];
 const pick=(obj,keys)=>Object.fromEntries(keys.map(k=>[k,obj[k]]));
 export class SimulationHost {
  constructor({depth=LEGACY_DEPTH,landscape=false}={}){this.depth=depth;this.landscape=landscape;this.sim=new Colony(42,{depth,landscape});this.world=null;this.fieldCache=new WeakMap()}
@@ -12,7 +12,7 @@ export class SimulationHost {
   const common=new Map(),transfer=[];
   const copy=(source,key)=>{if(!common.has(source)){const cacheable=key==='soil'||key==='mound',prior=cacheable?this.fieldCache.get(source):null;if(delta&&prior&&prior.length===source.length&&source.every((v,i)=>v===prior[i])){common.set(source,undefined);return undefined}const value=source.slice();if(track&&cacheable)this.fieldCache.set(source,value.slice());common.set(source,value);transfer.push(value.buffer)}return common.get(source)};
   const colonies=(this.world?.colonies??[this.sim]).map(c=>({
-   ...pick(c,['w','d','h','n','surfaceW','surfaceD','surfaceCount','minX','minZ','surfaceSide','landscape','rangeM','surfaceTravel','worldRadiusM','surfaceScaleM','terrainSeed','climateSeasonal','seed','tick','bioMinutes','temperature','rain','scenario','profile','genome','cap','entrance','queenCell','nestX','idBase','foundingWorkers','foundingAid','foundingRemaining','food','predators','features','runoff','wildlife','brood','gardens','granaries','events']),
+   ...pick(c,['w','d','h','n','surfaceW','surfaceD','surfaceCount','minX','minZ','surfaceSide','landscape','rangeM','surfaceTravel','worldRadiusM','surfaceScaleM','terrainSeed','climateSeasonal','seed','tick','bioMinutes','temperature','rain','scenario','profile','genome','cap','entrance','queenCell','nestX','nestZ','idBase','foundingWorkers','foundingAid','foundingRemaining','food','predators','features','runoff','wildlife','territory','rivalRecords','brood','gardens','granaries','events']),
    ants:c.ants.map(a=>pick(a,antKeys)),summary:c.metrics(),
    ...Object.fromEntries(chosen.map(k=>[k,copy(c[k],k)]).filter(([,v])=>v!==undefined))
   }));
@@ -36,7 +36,7 @@ export class SimulationHost {
     result.steps=steps;if(msg.observeInteractions===true)result.interactions=interactions;if(msg.observeMotion===true)result.moves=moves;break;
    }
    case 'new':{
-    if(msg.shared){const w=new World(msg.seed,{landscape:this.landscape,depth:msg.config.depth??this.depth,scenario:msg.config.scenario,cap:msg.config.cap,foundingWorkers:msg.config.foundingWorkers,foundingAid:msg.config.foundingAid,colonies:[msg.config,{species:msg.rival}]});this.world=w;this.sim=w.colonies[0]}
+    if(msg.shared){const w=new World(msg.seed,{landscape:this.landscape,depth:msg.config.depth??this.depth,scenario:msg.config.scenario,cap:msg.config.cap,foundingWorkers:msg.config.foundingWorkers,foundingAid:msg.config.foundingAid,colonies:[msg.config,...(msg.rivals??[msg.rival]).map(species=>({species}))]});this.world=w;this.sim=w.colonies[0]}
     else {const c=new Colony(msg.seed,{depth:this.depth,landscape:this.landscape,...msg.config});this.sim=c;this.world=null}
     result.active=0;break;
    }
