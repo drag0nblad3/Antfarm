@@ -3,6 +3,7 @@ import {buildChunk,dirtyChunks} from './terrain-mesh.mjs';
 import {worldPosition,antInstances,resourceInstances} from './render-ants.mjs';
 import {overlayInstances} from './render-overlays.mjs';
 import {interactionPose,interactionInstances} from './render-interactions.mjs';
+import {surfaceDecor,gardenInstances,granaryInstances,broodInstances} from './render-habitat.mjs';
 const terrainVS=`#version 300 es
 precision highp float;
 layout(location=0) in vec3 aPos;layout(location=1) in vec3 aNormal;layout(location=2) in vec3 aColor;
@@ -35,7 +36,7 @@ const angleDiff=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
 export class Renderer3D{
  constructor(canvas,{onPick=()=>{},onError=()=>{}}={}){
   this.canvas=canvas;this.onPick=onPick;this.onError=onError;const gl=canvas.getContext('webgl2',{alpha:false,antialias:true,powerPreference:'default'});if(!gl)throw Error('WebGL 2 unavailable');this.gl=gl;
-  this.terrain=program(gl,terrainVS,frag);this.inst=program(gl,instVS,frag);this.chunks=new Map();this.ants=new Map();this.quality='medium';this.mode='cutaway';this.cut=7;this.yaw=-.32;this.pitch=.20;this.zoom=1;this.pan=[0,0,0];this.taskColors=false;this.follow=false;this.trace=true;this.showInteractions=true;this.interactions=new Map();this.overlay='none';this.overlayCache=[];this.metrics={frames:0,cpuMs:0,triangles:0,instances:0,rebuilt:0};this.pointers=new Map();this.resourceCache=[];this.frameTime=0;
+  this.terrain=program(gl,terrainVS,frag);this.inst=program(gl,instVS,frag);this.chunks=new Map();this.ants=new Map();this.quality='medium';this.mode='cutaway';this.cut=7;this.yaw=-.32;this.pitch=.20;this.zoom=1;this.pan=[0,0,0];this.taskColors=false;this.follow=false;this.trace=true;this.showInteractions=true;this.interactions=new Map();this.overlay='none';this.overlayCache=[];this.metrics={frames:0,cpuMs:0,triangles:0,instances:0,rebuilt:0};this.pointers=new Map();this.resourceCache=[];this.decorCache=[];this.decorQuality=null;this.frameTime=0;
   this.sphereVAO=gl.createVertexArray();this.sphereBuffer=gl.createBuffer();this.instanceBuffer=gl.createBuffer();gl.bindVertexArray(this.sphereVAO);gl.bindBuffer(gl.ARRAY_BUFFER,this.sphereBuffer);this.meshQuality=null;this.sphereCount=0;
   for(let i=0;i<2;i++){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,3,gl.FLOAT,false,24,i*12)}
   gl.bindBuffer(gl.ARRAY_BUFFER,this.instanceBuffer);for(const [i,n,offset] of [[2,3,0],[3,3,12],[4,1,24],[5,3,28]]){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,40,offset);gl.vertexAttribDivisor(i,1)}gl.bindVertexArray(null);
@@ -54,12 +55,12 @@ export class Renderer3D{
  setOptions(opts){const changed=opts.mode&&opts.mode!==this.mode;Object.assign(this,opts);if(changed)this.resetCamera()}
  update(c,world,now,reset=false){
   if(this.lost)return;this.c=c;this.world=world;const identity=world?.colonies.map(k=>k.seed+':'+k.profile.id+':'+k.nestX).join('|')??c.seed+':'+c.profile.id;
-  if(reset||this.identity!==identity||c.tick<this.tick){this.previousSoil=null;this.ants.clear();this.interactions.clear();this.identity=identity;this.resourceCache=[]}
+  if(reset||this.identity!==identity||c.tick<this.tick){this.previousSoil=null;this.ants.clear();this.interactions.clear();this.identity=identity;this.resourceCache=[];this.decorQuality=null}
   const dt=clamp(now-(this.snapshotAt??now-50),20,100);this.snapshotAt=now;this.tick=c.tick;
   const present=new Set(),colonies=world?.colonies??[c];for(const col of colonies)for(const a of col.ants){present.add(a.id);const target=worldPosition(col,a.p),old=this.ants.get(a.id),from=old?this.interpolated(old,now):{pos:target,angle:0};const prev=worldPosition(col,a.prev),dx=target[0]-prev[0],dz=target[2]-prev[2];const yaw=Math.abs(dx)+Math.abs(dz)>0?Math.atan2(dz,dx):from.angle;
    const distance=Math.hypot(...target.map((v,i)=>v-from.pos[i]));this.ants.set(a.id,{a,species:col.profile.id,from:distance<=1.6?from.pos:target,to:target,angle:from.angle,turn:angleDiff(from.angle,yaw),start:now,duration:dt,moving:distance>.01});
   }
-  for(const id of this.ants.keys())if(!present.has(id))this.ants.delete(id);this.resourceCache=[];resourceInstances(c,this.resourceCache);
+  for(const id of this.ants.keys())if(!present.has(id))this.ants.delete(id);this.resourceCache=[];resourceInstances(c,this.resourceCache,this.quality);
  }
  receiveInteractions(events,now){if(!this.showInteractions)return;for(const e of events){if(this.tick-e.tick>3)continue;this.interactions.set(e.actor,{...e,start:now});if(this.interactions.size>=192)this.interactions.delete(this.interactions.keys().next().value)}}
  interpolated(v,now){const t=clamp((now-v.start)/v.duration,0,1),smooth=t*t*(3-2*t);return {pos:v.to.map((x,i)=>mix(v.from[i],x,smooth)),angle:v.angle+v.turn*smooth,moving:v.moving&&t<1}}
@@ -70,16 +71,16 @@ export class Renderer3D{
   if(this.lost||!this.c||!this.canvas.clientWidth)return;const begin=performance.now(),gl=this.gl,c=this.c;const dpr=Math.min(globalThis.devicePixelRatio||1,this.quality==='high'?2:this.quality==='low'?1:1.35);const w=Math.max(1,Math.round(this.canvas.clientWidth*dpr)),h=Math.max(1,Math.round(this.canvas.clientHeight*dpr));if(this.canvas.width!==w||this.canvas.height!==h){this.canvas.width=w;this.canvas.height=h}gl.viewport(0,0,w,h);this.syncTerrain();if(this.meshQuality!==this.quality){const dims=this.quality==='low'?[4,6]:this.quality==='high'?[8,12]:[6,9],mesh=sphere(...dims);gl.bindBuffer(gl.ARRAY_BUFFER,this.sphereBuffer);gl.bufferData(gl.ARRAY_BUFFER,mesh,gl.STATIC_DRAW);this.sphereCount=mesh.length/6;this.meshQuality=this.quality}if(this.follow&&selected!=null){const v=this.ants.get(selected);if(v){const {pos}=this.interpolated(v,now);if(this.visible(pos)){const target=[pos[0]-(c.w-1)/2,pos[1]+(this.mode==='surface'?1:c.h*.46),pos[2]-(c.d-1)/2];this.pan=this.pan.map((x,i)=>mix(x,target[i],.18))}}}const vp=this.camera();const phase=(c.tick*c.bioMinutes/1440)%1,day=.50+.50*Math.max(0,Math.sin(phase*Math.PI*2)),rain=c.rain??0;const light=[-.45,.78,-.42];gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   const setup=(p,texture,alpha=1)=>{gl.useProgram(p.p);gl.uniformMatrix4fv(p.vp,false,vp);gl.uniform3fv(p.light,light);gl.uniform1f(p.day,day);gl.uniform1f(p.texture,texture);gl.uniform3fv(p.eye,this.cameraInfo.eye);gl.uniform1f(p.alpha,alpha)};
   setup(this.terrain,1);let tris=0;for(const ch of this.chunks.values()){gl.bindVertexArray(ch.vao);gl.drawArrays(gl.TRIANGLES,0,ch.count);tris+=ch.count/3}
-  const out=this.mode==='network'?[]:this.resourceCache.slice(),add=(p,sx,sy,sz,color,angle=0)=>out.push(...p,sx,sy,sz,angle,...color);
+  const decorKey=this.quality+':'+this.identity+':'+c.food.map(f=>f.p).join(',');if(this.decorQuality!==decorKey||this.decorSoil!==c.soil){this.decorCache=surfaceDecor(c,this.quality);this.decorQuality=decorKey;this.decorSoil=c.soil}const out=this.mode==='network'?[]:this.decorCache.concat(this.resourceCache),add=(p,sx,sy,sz,color,angle=0)=>out.push(...p,sx,sy,sz,angle,...color);
   const overlayKey=this.overlay+':'+this.mode+':'+this.cut+':'+c.idBase;if(this.overlayKey!==overlayKey||this.overlaySource!==c[this.overlay]){this.overlayCache=overlayInstances(c,this.overlay,this.mode,this.cut);this.overlayKey=overlayKey;this.overlaySource=c[this.overlay]}for(const v of this.overlayCache)out.push(v);
   if(this.mode==='cutaway'&&this.quality!=='low')for(let x=0;x<c.w;x++){const seed=hash(x,31,this.cut);if(seed>.12)continue;for(let y=2;y<Math.min(9,c.h);y++){const q=x+Math.round(Math.sin(y*.8+seed*10));if(q>=0&&q<c.w&&c.soil[c.id(q,this.cut,y)]&&c.soil[c.id(q,this.cut,y)]!==255)add([q,-y,this.cut-.56],.045,.43,.045,[.50,.37,.19],seed*8)}}
   if(this.mode!=='network'&&rain>.02){for(let i=0;i<Math.round(rain*(this.quality==='low'?35:100));i++){const x=hash(i,19,7)*(c.w-1),z=hash(i,17,3)*(c.d-1),y=2.8-((now*.002+hash(i,6,5)*4)%3.3);add([x,y,z],.025,.25,.025,[.42,.62,.76])}}
   const carried=new Set([...this.ants.values()].map(v=>v.a.carryingBrood).filter(id=>id!=null));
   for(const col of this.world?.colonies??[c]){
    const entrance=worldPosition(col,col.entrance);if(this.mode!=='network')add([entrance[0],-.46,entrance[2]],.62,.07,.62,[.18,.13,.08]);
-   for(const g of col.gardens){if(g.biomass<=.01)continue;const p=worldPosition(col,g.p);if(!this.visible(p))continue;const r=Math.min(.5,.18+Math.sqrt(g.biomass)*.035);for(let i=0;i<5;i++)add([p[0]+Math.sin(i*2.4)*r*.6,p[1]-.12,p[2]+Math.cos(i*2.4)*r*.6],r*.65,r*.50,r*.65,[.61+g.health*.16,.69+g.health*.12,.41],i)}
-   for(const g of col.granaries){const p=worldPosition(col,g.p);if(this.visible(p)&&g.amount>.01)for(let i=0;i<4;i++)add([p[0]+(i%2-.5)*.30,p[1]-.15,p[2]+(Math.floor(i/2)-.5)*.30],.18,.09,.10,[.77,.58,.30],i)}
-   for(const b of col.brood){if(carried.has(b.id))continue;const p=worldPosition(col,b.p);if(!this.visible(p))continue;const j=hash(b.id,0,0)-.5;p[0]+=j*.55;p[2]+=(hash(b.id,1,0)-.5)*.55;p[1]-=.10;add(p,b.stage==='egg'?.10:.20,.10,.105,b.stage==='egg'?[.96,.90,.72]:b.stage==='larva'?[.86,.78,.56]:[.74,.50,.40],b.id)}
+   for(const g of col.gardens){if(g.biomass<=.01)continue;const p=worldPosition(col,g.p);if(!this.visible(p))continue;gardenInstances(out,col,g,this.quality)}
+   for(const g of col.granaries){const p=worldPosition(col,g.p);if(this.visible(p)&&g.amount>.01)granaryInstances(out,col,g,this.quality)}
+   for(const b of col.brood){if(carried.has(b.id))continue;const p=worldPosition(col,b.p);if(!this.visible(p))continue;broodInstances(out,col,b,this.quality)}
   }
   if(this.trace&&selected!=null){const v=this.ants.get(selected);if(v){for(const [path,color] of [[v.a.memory,[.25,.83,.88]],[v.a.route,[.92,.67,.23]],[v.a.recentPositions,[.92,.92,.86]]]){for(const p of path??[]){const pos=worldPosition(c,p);if(!this.visible(pos))continue;add([pos[0],pos[1]-.15,pos[2]],.065,.045,.065,color)}}}}
   if(selectedCell!=null){const p=worldPosition(c,selectedCell);if(this.visible(p))add([p[0],p[1]-.22,p[2]],.47,.04,.47,[.25,.87,.88])}

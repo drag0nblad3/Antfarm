@@ -25,16 +25,13 @@ export function antInstances(out,a,position,species,time,quality,selected,taskCo
  if(a.material||a.cargo){const leaf=a.material?.type==='leaves',fungus=a.material?.type==='fungus';body(1.04,.18,0,leaf?.52:.36,leaf?.065:.26,leaf?.35:.32,.2,leaf?[.24,.62,.12]:fungus?[.78,.87,.64]:a.cargo==='infectedWaste'?[.58,.39,.64]:[.72,.48,.21]);if(leaf&&quality==='high')body(1.02,.25,0,.43,.024,.028,.2,[.51,.73,.28]);if(fungus&&quality==='high')for(let i=0;i<3;i++)body(1.04+(i-1)*.13,.34,(i-1)*.12,.13,.11,.12,i,[.84,.87,.67])}
  if(selected)body(0,-.29,0,1.4,.045,.78,0,[.19,.85,.88]);
 }
-export function resourceInstances(c,out){
+export function resourceInstances(c,out,quality='medium'){
  const add=(x,y,z,sx,sy,sz,angle,color)=>out.push(x,y,z,sx,sy,sz,angle,...color);
- for(let z=0;z<c.d;z++)for(let x=0;x<c.w;x++){
-  const r=hash(x,0,z);if(r>.18||c.soil[c.id(x,z,0)]||c.entrance===c.id(x,z,0))continue;
-  const h=.19+r*1.5;add(x,-.42+h*.55,z,.07,h,.07,r*12,[.23,.43,.12]);add(x+.13,-.28,z,.19,.045,.09,r*23,[.29,.49,.15]);if(r<.035)for(let i=0;i<3;i++)add(x+Math.cos(i*2.1)*.16,-.16+h*.25,z+Math.sin(i*2.1)*.16,.17,.045,.10,i*2.1,[.34,.56,.19]);
- }
  for(let z=0;z<c.d;z++)for(let x=0;x<c.w;x++){const p=c.id(x,z,0),m=c.mound[p];if(m>0){const r=Math.min(.75,.16+Math.sqrt(m)*.08);add(x,-.43+r*.20,z,r,r*.30,r,.3,[.52,.36,.20])}}
  for(const f of c.food){if(f.amount<=.01&&!f.aphids)continue;const [x,z]=c.xyz(f.p),r=Math.min(.62,.17+Math.sqrt(f.amount)*.048);
   const color={sugar:[.91,.72,.24],protein:[.60,.26,.14],insects:[.35,.20,.12],aphids:[.40,.74,.19],seeds:[.74,.54,.30],leaves:[.23,.55,.13]}[f.type]??[.7,.6,.3];
-  for(let i=0;i<3;i++)add(x+(i-1)*r*.60,-.32,z+Math.sin(i*2)*r*.4,r*.60,r*.35,f.type==='leaves'?r:r*.48,i*2,color);
+  const n=quality==='low'?2:5;
+  if(f.type==='aphids'){add(x,-.12,z,.055,.34,.055,0,[.27,.46,.17]);for(let i=0;i<n;i++){const u=i*2.4;add(x+Math.cos(u)*r*.55,-.04+i*.04,z+Math.sin(u)*r*.55,.12,.04,.07,u,[.31,.59,.17]);add(x+Math.cos(u)*r*.55,.005+i*.04,z+Math.sin(u)*r*.55,.065,.045,.04,u,color)}}else if(f.type==='insects'||f.type==='protein'){add(x,-.29,z,r,.22,r*.50,.2,color);add(x+r*.65,-.22,z,.18,.13,.14,.2,[.36,.23,.15]);if(quality!=='low')for(let k=0;k<3;k++)for(const side of [-1,1])add(x+(k-1)*r*.45,-.37,z+side*r*.56,.05,.04,r*.40,side*(.5-k*.4),color)}else for(let i=0;i<n;i++){const u=i*2.4,offset=r*.52*Math.sqrt((i+.5)/n);add(x+Math.cos(u)*offset,-.36+Math.min(.2,r*.25),z+Math.sin(u)*offset,f.type==='leaves'?r*.68:r*.38,f.type==='leaves'?.035:r*.26,f.type==='leaves'?r*.34:r*.24,u,color)}
  }
  for(const p of c.predators){const [x,z]=c.xyz(p.p);add(x,-.18,z,.68,.28,.39,.4,[.54,.11,.08]);add(x+.61,-.16,z,.30,.22,.25,0,[.32,.09,.07])}
 }
