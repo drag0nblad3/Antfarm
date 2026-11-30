@@ -7,7 +7,8 @@ export function surfaceDecor(c,quality='medium',entrances=[c.entrance]){
  const out=[],arid=!!c.profile.settings.arid,tropical=!!c.profile.settings.fungus,low=quality==='low',high=quality==='high';
  const forbidden=new Set([...entrances,...c.food.map(f=>f.p)]);
  const seed=(c.seed??0)%65521;
- for(let z=c.minZ;z<c.minZ+c.surfaceD;z++)for(let x=c.minX;x<c.minX+c.surfaceW;x++){
+ const scatterStep=c.landscape&&low?3:c.landscape?2:1;
+ for(let z=c.minZ;z<c.minZ+c.surfaceD;z+=scatterStep)for(let x=c.minX;x<c.minX+c.surfaceW;x+=scatterStep){
   const p=c.id(x,z,0),r=hash(x+seed,12,z),patch=hash(Math.floor(x/4)+seed,18,Math.floor(z/3));
   if(c.soil[p]||forbidden.has(p)||(c.valid(x,z,1)&&!c.soil[c.id(x,z,1)])||r>(arid?.10:tropical?.27:.18)*(patch>.35?1.5:.50))continue;
   const ox=(hash(x,21,z)-.5)*.5,oz=(hash(x,22,z)-.5)*.5,xx=x+ox,zz=z+oz,y=-.46,rot=r*67;
@@ -30,7 +31,8 @@ export function surfaceDecor(c,quality='medium',entrances=[c.entrance]){
  // Larger three-dimensional landmarks, sparse enough that the tiny ants remain visible.
  const protectedSites=[...forbidden].map(p=>c.xyz(p));
  const safe=(x,z,r=2)=>protectedSites.every(([a,b])=>Math.hypot(x-a,z-b)>r);
- for(let z=c.minZ+2;z<c.minZ+c.surfaceD-2;z+=4)for(let x=c.minX+2;x<c.minX+c.surfaceW-2;x+=4){
+ const landmarkStep=c.landscape&&low?8:c.landscape?6:4;
+ for(let z=c.minZ+2;z<c.minZ+c.surfaceD-2;z+=landmarkStep)for(let x=c.minX+2;x<c.minX+c.surfaceW-2;x+=landmarkStep){
   const r=hash(x+seed,81,z),p=c.id(x,z,0);
   if(r>.46||c.soil[p]||(c.valid(x,z,1)&&!c.soil[c.id(x,z,1)])||!safe(x,z,2.8))continue;
   const u=hash(x+seed,82,z)*Math.PI*2,sc=.65+hash(x+seed,83,z)*.65,y=-.49;
