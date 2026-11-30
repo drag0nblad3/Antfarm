@@ -21,7 +21,7 @@ for(const stress of [false,true]){
   c.step();
   if(c.tick%Math.max(1,Math.round(1440/c.bioMinutes))===0||i===ticks-1){
    assert.equal(c.invariant(),true);const m=c.metrics();
-   samples.push({day:m.days,workers:m.adults-Number(m.queen),queen:m.queen,brood:m.brood,visits:m.nestSiteVisits,reports:m.nestSiteReports,commitments:m.nestCommitments,pilotDigs:m.nestQuorumDigs,projects:m.secondaryProjects,secondaryDigs:m.secondaryDigs,completed:m.secondaryChambers,sites:m.secondarySites});
+   samples.push({day:m.days,workers:m.adults-Number(m.queen),queen:m.queen,brood:m.brood,visits:m.nestSiteVisits,reports:m.nestSiteReports,commitments:m.nestCommitments,pilotDigs:m.nestQuorumDigs,projects:m.secondaryProjects,secondaryDigs:m.secondaryDigs,completed:m.secondaryChambers,routeLearns:m.secondaryRouteLearns,routeReports:m.secondaryRouteReports,broodDelivered:m.secondaryBroodDelivered,broodAborted:m.secondaryBroodAborted,sites:m.secondarySites});
   }
  }
  const save=serializeColony(c);assert.equal(serializeColony(restoreColony(save)),save);

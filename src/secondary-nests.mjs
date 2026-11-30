@@ -42,7 +42,7 @@ function safeEntrance(c,s){
 }
 // Search only this five-cell worksite. The worker already knows its entrance
 // and the small contiguous construction layout; no remote path queries.
-function localStep(c,a,s,target){
+export function secondaryLocalStep(c,a,s,target){
  if(a.p===target)return true;
  const allowed=new Set([s.p,...s.cells]),queue=[a.p],parent=new Map([[a.p,null]]);
  for(let i=0;i<queue.length;i++){
@@ -60,7 +60,7 @@ function markCompletion(c,s){
 }
 function exitJob(c,a,s){
  if(!ground(c,a)){
-  if(!localStep(c,a,s,s.p))c.stats.secondaryBlockedExits++;
+  if(!secondaryLocalStep(c,a,s,s.p))c.stats.secondaryBlockedExits++;
   return true;
  }
  if(a.cargo==='soil'){
@@ -105,13 +105,13 @@ export function secondaryConstructionStep(c,a,existingOnly=false){
  if(i<0){j.leaving=true;return exitJob(c,a,s)}
  const q=s.cells[i],front=i===0?s.p:s.cells[i-1];
  if(c.soil[q]===255||c.protectedCell(q)||foreignProjectAt(c,q)||c.moisture[q]>.86){j.leaving=true;return exitJob(c,a,s)}
- if(a.p!==front){localStep(c,a,s,front);return true}
+ if(a.p!==front){secondaryLocalStep(c,a,s,front);return true}
  if(c.dist(a.p,q)!==1)return true;
  c.soil[q]--;c.stats.dug++;c.stats.secondaryDigs++;s.lastWork=c.tick;a.cargo='soil';
  c.digScent[q]+=1;c.observeInteraction?.('dig',a,{p:q});markCompletion(c,s);return true;
 }
 export function secondaryMetrics(c){
- return c.secondaryNests.map(s=>({p:s.p,open:s.cells.filter(q=>!c.soil[q]).length,total:s.cells.length,ready:secondaryReady(c,s),everCompleted:s.completed!=null,workers:c.ants.filter(a=>a.secondaryWork?.p===s.p).length}));
+ return c.secondaryNests.map(s=>({p:s.p,open:s.cells.filter(q=>!c.soil[q]).length,total:s.cells.length,ready:secondaryReady(c,s),everCompleted:s.completed!=null,workers:c.ants.filter(a=>a.secondaryWork?.p===s.p).length,brood:c.brood.filter(b=>s.cells.includes(b.p)).length,transfers:c.ants.filter(a=>a.nestTransfer?.p===s.p).length}));
 }
 export function validSecondary(c){
  const list=c.secondaryNests,seen=new Set(),used=new Set();
