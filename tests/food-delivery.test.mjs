@@ -1,3 +1,4 @@
+import {forageDiagnostics} from '../src/forage-diagnostics.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Colony} from '../src/colony.mjs';
@@ -19,4 +20,9 @@ test('individual tunnel memory is learned from contiguous walked cells and rever
  assert.ok(c.move(a,q));assert.ok(c.move(a,r));assert.deepEqual(a.tunnelMemory,[p,q,r]);assert.equal(a.trip,0);
  a.returning=true;assert.ok(c.move(a,q));assert.ok(followTunnel(c,a,c.queenCell));assert.equal(a.p,p);assert.equal(c.stats.tunnelMemorySteps,1);
  assert.ok(validDelivery(c,a));assert.equal(c.invariant(),true);
+});
+
+test('observational diagnostics do not modify colony or random state',()=>{
+ const c=new Colony(42,{landscape:true,depth:33}),before=serializeColony(c),m=forageDiagnostics(c);
+ assert.ok(m.inventory.sugar>0);assert.ok(m.withinNominalRange.sugar<=m.inventory.sugar);assert.equal(m.outdoorWorkers,0);assert.equal(serializeColony(c),before);
 });
