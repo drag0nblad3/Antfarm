@@ -31,6 +31,7 @@ export class World {
   a.features=[...features.values()].sort((x,y)=>x.p-y.p);
   // Capture lists before replacing the first colony's list.
   a.wildlife=this.colonies.flatMap(c=>c.wildlife).filter(v=>!a.soil[v.p]).slice(0,160).map((v,id)=>({...v,id}));
+  for(const v of a.wildlife)if(v.elevated&&!support(featureAt(a,v.p)))delete v.elevated;
   for(const f of a.food)if(f.elevated&&!support(featureAt(a,f.p)))delete f.elevated;
   // Climate is a world setting, not a property of the most tropical colony.
   a.temperature=options.temperature??24;
