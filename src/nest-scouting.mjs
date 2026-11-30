@@ -28,7 +28,7 @@ export function observeHomeStress(c,a){
  return true;
 }
 export function observeNestCandidate(c,a,force=false){
- if(!c.landscape||a.queen||a.returning||!a.scout||!surface(c,a)||c.dist(a.p,c.entrance)<5)return false;
+ if(!c.landscape||a.queen||a.returning||a.cargo||a.material||a.carryingBrood!=null||!a.scout||!surface(c,a)||c.dist(a.p,c.entrance)<5)return false;
  if(!force&&(c.tick+a.id)%12!==0)return false;
  const old=(a.nestObservations??[]).filter(v=>recent(c,v.tick));
  const prior=old.find(v=>v.p===a.p);
@@ -47,7 +47,8 @@ export function observeNestCandidate(c,a,force=false){
 }
 export function exchangeNestReport(c,a,near){
  if(!c.landscape||a.queen||!home(c,a)||rememberedStress(c,a)<.25)return false;
- if((c.tick+a.id)%24!==0)return false;
+ const cadence=c.profile.settings.tandem?12:c.profile.settings.encounter?36:24;
+ if((c.tick+a.id)%cadence!==0)return false;
  const previous=a.nestReport;
  const candidates=[];
  for(const b of near){
@@ -71,8 +72,9 @@ export function chooseNestRevisit(c,a){
 export function nestScoutMetrics(c){
  const sites=new Map();
  for(const a of c.ants)for(const v of a.nestObservations??[])if(recent(c,v.tick)){
-  let s=sites.get(v.p);if(!s)sites.set(v.p,s={p:v.p,observers:0,visits:0,quality:0});
+  let s=sites.get(v.p);if(!s)sites.set(v.p,s={p:v.p,observers:0,visits:0,quality:0,committed:0});
   s.observers++;s.visits+=v.visits;s.quality+=v.quality;
+  const r=a.nestCommitment;if(r?.p===v.p&&minutes(c,r.tick)<45&&surface(c,a)&&c.dist(a.p,v.p)<=1&&!a.cargo&&!a.returning&&rememberedStress(c,a)>=.35)s.committed++;
  }
  return [...sites.values()].map(s=>({...s,quality:s.quality/s.observers})).sort((a,b)=>b.observers-a.observers||b.quality-a.quality||a.p-b.p).slice(0,8);
 }
