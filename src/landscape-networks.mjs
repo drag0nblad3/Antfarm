@@ -5,7 +5,7 @@ export const support=f=>f&&(f.kind==='plant'||f.kind==='branch');
 export const topHeight=f=>f.size;
 // Explicit surface coordinates prevent underground adjacency or a stale
 // caller-supplied feature lookup from disconnecting real supports.
-function lookup(c,p,at){return at?.(p)??c.features?.find(f=>f.p===p)??null}
+function lookup(c,p,at){return at?at(p):c.features?.find(f=>f.p===p)??null}
 export function surfaceAdjacent(c,p){
  if(!c.isSurface(p))return [];
  const [x,z]=c.xyz(p),out=[];
