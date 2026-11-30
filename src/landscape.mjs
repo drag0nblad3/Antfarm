@@ -43,3 +43,18 @@ export class SurfaceFoodIndex{
  key(x,z){return x+':'+z}
  near(p,radius){const [x,z,y]=this.c.xyz(p);if(y)return [];const s=this.size,out=[];for(let zz=Math.floor((z-radius)/s);zz<=Math.floor((z+radius)/s);zz++)for(let xx=Math.floor((x-radius)/s);xx<=Math.floor((x+radius)/s);xx++)for(const entry of this.chunks.get(this.key(xx,zz))??[])if(Math.abs(entry.x-x)+Math.abs(entry.z-z)<=radius)out.push(entry);return out.sort((a,b)=>a.i-b.i).map(e=>e.f)}
 }
+
+// One shared metric scale per world; ants retain their species-specific
+// effective travel rate. These are simulation calibration targets, not measured
+// uninterrupted walking speeds. At the reference 4-minute tick, the original
+// single-species movement budgets are retained exactly.
+export function metricScale(side,radiusM){return 2*radiusM/side}
+export function effectiveTravelMPerMinute(species){const p=landscapeProfile(species);return p.travel*metricScale(p.side,p.radiusM)/4}
+export function travelBudget(c,a){
+ if(!c.landscape)return 1;
+ const factor=Math.max(.35,1-(a.injury??0)*.5);
+ const credit=Math.min(24,(a.surfaceCredit??0)+effectiveTravelMPerMinute(c.profile.id)*c.bioMinutes/c.surfaceScaleM*factor);
+ const steps=Math.floor(credit+1e-9);a.surfaceCredit=Math.max(0,credit-steps);
+ return steps;
+}
+export function nestDistanceM(c,p){const [x,z]=c.xyz(p),[ex,ez]=c.xyz(c.entrance);return Math.hypot(x-ex,z-ez)*c.surfaceScaleM}
