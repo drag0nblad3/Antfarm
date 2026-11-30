@@ -86,9 +86,24 @@ export function adaptFoodGoal(c,a,near){
 }
 export function rejoinMemory(c,a){
  if(!c.profile.settings.memory||a.memoryFood!==a.foodGoal||!a.memory.length)return null;
+ const endpoint=a.memory.at(-1);
+ // Only invalidate a remembered destination when it is within sensory reach.
+ // Empty sites are not remotely revealed to the worker.
+ if(c.dist(endpoint,a.p)<=2&&!c.nearbyFood(endpoint,2).some(f=>f.amount>.04&&c.foodMatches(a,f))){a.memory=[];a.memoryIndex=0;c.stats.depletedMemories++;return null}
+ if((a.exploreUntil??0)>c.tick)return null;
  const start=Math.max(0,a.memoryIndex-2),end=Math.min(a.memory.length,start+12);
  let best=-1,bestDist=Infinity;
  for(let i=start;i<end;i++){const p=a.memory[i];if(!c.isSurface(p)||c.soil[p])continue;const d=c.dist(p,a.p);if(d<=3&&(d<bestDist||d===bestDist&&i>best)){best=i;bestDist=d}}
  if(best<0)return null;a.memoryIndex=bestDist===0?best+1:best;
  return a.memory[a.memoryIndex]??null;
 }
+
+// Unrewarded trips promote temporary exploration, not permanent random wandering.
+export function recordForageOutcome(c,a,success){
+ if(!c.landscape)return;
+ a.emptyTrips=success?0:Math.min(5,(a.emptyTrips??0)+1);
+ if(success){a.exploreUntil=0;return}
+ if(a.emptyTrips>=2){a.exploreUntil=c.tick+Math.min(120,24*a.emptyTrips);c.stats.explorationTrips++}
+}
+export function trailConfidence(c,a){return c.landscape&&(a.exploreUntil??0)>c.tick?.20:1}
+export function validExploration(c,a){return (a.emptyTrips==null||Number.isInteger(a.emptyTrips)&&a.emptyTrips>=0&&a.emptyTrips<=5)&&(a.exploreUntil==null||Number.isSafeInteger(a.exploreUntil)&&a.exploreUntil>=0&&a.exploreUntil<=c.tick+120)}
