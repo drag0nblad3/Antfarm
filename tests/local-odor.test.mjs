@@ -1,3 +1,4 @@
+import {serializeColony,restoreColony} from '../src/checkpoint.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Colony} from '../src/colony.mjs';
@@ -40,4 +41,9 @@ test('scout event and status have a distinct visual identity',()=>{
  assert.equal(statusInfo({scout:{},task:'forage',energy:.8,water:.8}).label,'Scouting');
  assert.equal(eventInfo('scout')[0],'Exploring new area');
  assert.equal(statusInfo({scout:{},task:'forage',returning:true,energy:.8,water:.8}).label,'Returning');
+});
+
+test('ablation switch is persistent and disables odor cues',()=>{
+ const c=new Colony(42,{landscape:true,depth:33,odorCues:false});assert.equal(c.odorCues,false);assert.equal(odorCue(c,c.ants[1]),null);
+ assert.equal(restoreColony(serializeColony(c)).odorCues,false);
 });
