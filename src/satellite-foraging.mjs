@@ -7,15 +7,15 @@ import {assessNestSite} from './nest-sites.mjs';
 const elapsed=(c,t)=>(c.tick-t)*c.bioMinutes;
 const surface=(c,a)=>c.isSurface(a.p)&&!(a.climbHeight>0);
 const suitable=(c,p)=>c.isSurface(p)&&!c.soil[p]&&(c.alarm[p]??0)<.65;
-export function startSatelliteForage(c,a,s,j,near,brood){
+export function startSatelliteForage(c,a,s,j,near,brood,requestedGoal=null){
  if(!c.landscape||a.energy<.48||a.water<.45||a.crop<.12||a.injury>.2||a.cargo||a.material||a.carryingBrood!=null)return false;
  // Leave a nurse with dependent brood; pupae alone can tolerate a short trip.
  const dependent=brood.some(b=>b.stage==='larva'||b.stage==='egg');
  const other=near.some(b=>b.satelliteDuty?.p===s.p&&b.satelliteDuty.phase==='resident'&&b.injury<.5&&b.energy>.35);
  if(dependent&&!other)return false;
  const protein=brood.some(b=>b.stage==='larva'&&b.nutrition<.8)&&a.protein<.2;
- if(c.profile.settings.fungus&&protein)return false;
- j.forage={path:[],started:c.tick,back:false,blocked:0,goal:protein?'protein':'sugar'};
+ if(c.profile.settings.fungus&&protein&&requestedGoal!=='leaves')return false;
+ j.forage={path:[],started:c.tick,back:false,blocked:0,goal:requestedGoal??(protein?'protein':'sugar')};
  j.phase='localForage';j.since=c.tick;j.blocked=0;
  a.task='forage';a.returning=false;a.trailStrength=0;c.stats.satelliteForageTrips++;return true;
 }
@@ -31,17 +31,19 @@ function returnToNursery(c,a,j,failed=false){
 function allowed(c,a,f,goal){
  if(f.elevated||f.amount<=.04||!suitable(c,f.p))return false;
  if(f.type==='seeds')return c.profile.settings.seed&&!a.material;
- if(f.type==='leaves')return false; // a living satellite garden is required first
+ if(f.type==='leaves')return c.profile.settings.fungus&&goal==='leaves'&&!a.material;
+ if(goal==='leaves')return false;
  if(f.type==='aphids'&&!c.profile.settings.aphids)return false;
  return goal==='protein'?['protein','insects'].includes(f.type)&&a.protein<.8:['sugar','aphids'].includes(f.type)&&a.crop<c.cropMax(a)-.04;
 }
 export function satelliteHarvest(c,a,f,goal){
  if(!allowed(c,a,f,goal)||c.dist(a.p,f.p)>1||!surface(c,a)||!c.food.includes(f))return false;
- const seed=f.type==='seeds',protein=['protein','insects'].includes(f.type);
- const q=Math.min(f.amount,.8*a.size,seed?1:protein?1-a.protein:c.cropMax(a)-a.crop);
+ const seed=f.type==='seeds',leaf=f.type==='leaves',protein=['protein','insects'].includes(f.type);
+ const q=Math.min(f.amount,.8*a.size,seed||leaf?1:protein?1-a.protein:c.cropMax(a)-a.crop);
  if(q<=.04||c.rand()>=.8*localContest(c,a,f.p))return false;
  f.amount-=q;
  if(seed){a.material={type:'seeds',amount:q};c.stats.seedHarvest+=q}
+ else if(leaf){a.material={type:'leaves',amount:q*.85};a.crop=Math.min(c.cropMax(a),a.crop+q*.15);c.stats.leafHarvest+=q}
  else if(protein){a.protein+=q;c.stats.harvestProtein+=q;if(f.carrion)c.stats.antScavenged+=q}
  else{a.crop+=q;waterFromFood(c,a,q*.20,'food');c.stats.harvestSugar+=q;if(f.type==='aphids')c.stats.aphidVisits++}
  if(c.world?.foreignNearby(c,f.p))c.stats.contestedHarvests++;
@@ -94,5 +96,5 @@ export function storeSatelliteSeeds(c,a,s){
  a.material=null;c.observeInteraction?.('dump',a);return true
 }
 export function validSatelliteForage(c,s,f){
- return !!s&&!!f&&Array.isArray(f.path)&&f.path.length<=40&&(!f.path.length||f.path[0]===s.p)&&new Set(f.path).size===f.path.length&&f.path.every((p,i)=>Number.isInteger(p)&&c.isSurface(p)&&c.dist(p,s.p)<=12&&(!i||c.dist(p,f.path[i-1])===1))&&Number.isSafeInteger(f.started)&&f.started>=0&&f.started<=c.tick&&typeof f.back==='boolean'&&Number.isSafeInteger(f.blocked)&&f.blocked>=0&&['sugar','protein'].includes(f.goal)
+ return !!s&&!!f&&Array.isArray(f.path)&&f.path.length<=40&&(!f.path.length||f.path[0]===s.p)&&new Set(f.path).size===f.path.length&&f.path.every((p,i)=>Number.isInteger(p)&&c.isSurface(p)&&c.dist(p,s.p)<=12&&(!i||c.dist(p,f.path[i-1])===1))&&Number.isSafeInteger(f.started)&&f.started>=0&&f.started<=c.tick&&typeof f.back==='boolean'&&Number.isSafeInteger(f.blocked)&&f.blocked>=0&&['sugar','protein','leaves'].includes(f.goal)
 }

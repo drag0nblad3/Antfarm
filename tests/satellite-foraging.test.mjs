@@ -32,3 +32,14 @@ test('seed storage moves existing cargo into a real chamber granary',()=>{
  assert.ok(storeSatelliteSeeds(c,a,s));assert.equal(a.material,null);assert.equal(c.stats.satelliteSeedsStored,.4);
  assert.equal(c.granaries.filter(g=>s.cells.includes(g.p)).reduce((n,g)=>n+g.amount,0),.4);
 });
+
+import {collectSatelliteInoculum,depositSatelliteGarden} from '../src/satellite-garden.mjs';
+test('satellite fungal inoculum is deducted from a physical donor and deposited only in a suitable chamber',()=>{
+ const {c,a,s}=fixture('atta');assert.ok(c.move(a,c.queenCell));const g=c.gardens[0];assert.ok(c.move(a,g.p));g.biomass=20;g.health=.8;
+ a.energy=.9;a.crop=.6;a.water=.9;a.nestStress={level:.8,tick:c.tick};
+ assert.ok(collectSatelliteInoculum(c,a,s));const q=a.material.amount;assert.equal(g.biomass,20-q);
+ assert.equal(depositSatelliteGarden(c,a,s),false);
+ const p=s.cells.at(-1);assert.ok(c.move(a,p));c.moisture[p]=.6;c.pathogen[p]=0;c.waste[p]=0;
+ assert.ok(depositSatelliteGarden(c,a,s));assert.equal(a.material,null);assert.equal(c.gardens.find(g=>g.p===p).biomass,q);
+ assert.equal(c.stats.satelliteFungusDelivered,q);
+});
