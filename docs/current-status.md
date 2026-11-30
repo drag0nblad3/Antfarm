@@ -4,7 +4,7 @@ Baseline under review: main `b3df2c54545c83ec6a6bedcbc5bd4f0f67efc0c2` (PRs 28â€
 
 ## Priority 1: consolidation
 
-- Fast CI on PRs and main, with cancellation of superseded runs in the same group. Preserve the long experiment definitions, dispatch them deliberately at milestones.
+- Fast CI and a seven-day matched natural smoke run on PRs and main, with cancellation of superseded runs in the same group. Preserve the long experiment definitions, dispatch them deliberately at milestones.
 - Shared resource acquisition accounting and route validation, independent of each worker's recruitment policy. Avoid RNG changes in primary behavior.
 - Repair concrete issues revealed by inspection and tests; run exact checkpoint roundtrips, multi-colony invariants, renderer and mobile layout checks.
 - Report natural relocation funnel, first event times, surviving brood, resident occupancy and sustained activity in paired runs. Report zero outcomes. Compare against matched baseline seeds; no simulated rescue.

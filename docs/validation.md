@@ -2,7 +2,7 @@
 
 ## Automatic gates
 
-- **simulation checks:** Node 22, `node --test`, on pull requests and main pushes. Superseded runs in the same group may be canceled.
+- **simulation checks:** Node 22, `node --test`, on pull requests and main pushes, plus a seven-day matched rock-ant natural smoke run that checks invariants and checkpoint roundtrip (not mandatory relocation). Superseded runs in the same group may be canceled.
 - **Browser, Android and simulation validation:** relevant pull requests exercise Chromium layouts and interactions at 360×780, 780×360 and 1280×800, and unsigned Android compilation. Historical exact-state and intervention diagnostics remain available through manual dispatch.
 - **WebGL renderer performance and pixel validation:** relevant renderer/host/UI changes run actual Chromium WebGL stress and pixel checks.
 
@@ -16,7 +16,7 @@ Relocation:
 ```sh
 node scripts/nest-relocation-benchmark.mjs rock 60 42 30
 ```
-Arguments: species, nominal days (7–90), seed, first day of four-day localized water intervention. Default duration 60 days and first stress day 30, with a matched untreated world. The stress day must leave at least four days for the intervention. Natural runs never assign workers, brood moves or construction. Output includes daily metrics, first stage times, peak resident/site counts and elapsed wall time. Checkpoints roundtrip exactly.
+Arguments: species, nominal days (7–90), seed, first day of four-day localized water intervention. Default duration 60 days and first stress day 30, with a matched untreated world. The stress day must leave at least four days for the intervention. Natural runs never assign workers, brood moves or construction. Output includes daily metrics, first stage times, daily-sampled peak resident/site counts and elapsed wall time. Checkpoints roundtrip exactly.
 
 For every experiment distinguish:
 - Controlled mechanism tests and invariants.

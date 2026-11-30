@@ -12,7 +12,7 @@ const rows=[];
 for(const stress of [false,true]){
  const c=new Colony(seed,{species,depth:33,landscape:true,scenario:'baseline'}),ticks=Math.round(days*1440/c.bioMinutes),samples=[],start=performance.now();
  const [x,z,y]=c.xyz(c.queenCell),[ex,ez]=c.xyz(c.entrance),first=Object.fromEntries(stageKeys.map(k=>[k,null]));
- let firstQueenLoss=null,peakWorkers=0,peakResidents=0,peakOccupiedSites=0,waterPulses=0,peakStress=0;
+ let firstQueenLoss=null,peakWorkers=0,peakResidents=0,peakOccupiedSites=0,waterPulses=0,peakStress=0; // peaks sampled daily, not continuous
  for(let i=0;i<ticks;i++){
   const day=c.tick*c.bioMinutes/1440;
   if(stress&&day>=stressDay&&day<stressDay+4&&i%Math.max(1,Math.round(120/c.bioMinutes))===0){
@@ -32,6 +32,6 @@ for(const stress of [false,true]){
  }
  const elapsedMs=performance.now()-start,save=serializeColony(c);
  assert.equal(serializeColony(restoreColony(save)),save);
- rows.push({stress,waterPulses,elapsedMs,ticksPerSecond:ticks*1000/elapsedMs,checkpointBytes:Buffer.byteLength(save),first,firstQueenLoss,peakWorkers,peakResidents,peakOccupiedSites,peakStress,samples});
+ rows.push({stress,waterPulses,peakSampling:'daily and final',elapsedMs,ticksPerSecond:ticks*1000/elapsedMs,checkpointBytes:Buffer.byteLength(save),first,firstQueenLoss,peakWorkers,peakResidents,peakOccupiedSites,peakStress,samples});
 }
 console.log(JSON.stringify({species,seed,days,stressDay,stressDuration:4,rows},null,2));

@@ -2,6 +2,7 @@
 // caller. This kernel does not find patches, set destinations or draw RNG.
 import {waterFromFood} from './physiology.mjs';
 export function harvestQuantity(c,a,f){
+ if(!['seeds','leaves','protein','insects','sugar','aphids'].includes(f.type))return 0;
  const material=['seeds','leaves'].includes(f.type),protein=['protein','insects'].includes(f.type);
  const capacity=material?(a.material==null?1:0):protein?1-a.protein:c.cropMax(a)-a.crop;
  return Math.max(0,Math.min(capacity,f.amount,.8*a.size));
