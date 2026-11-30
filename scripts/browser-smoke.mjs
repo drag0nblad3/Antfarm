@@ -32,8 +32,8 @@ try{
   await page.locator('#closeDrawer').click();await page.locator('#slice').fill('6');
   await page.locator('#openMenu').click();await page.locator('#save').click();
   await page.waitForFunction(()=>document.querySelector('#feedback').textContent.includes('checkpoint saved'));
-  await page.locator('#step').click();
-  await page.locator('#load').click();
+  await page.locator('#closeDrawer').click();await page.locator('#step').click();await page.locator('#openMenu').click();
+   await page.locator('#load').click();
   await page.waitForFunction(()=>document.querySelector('#feedback').textContent.includes('Loaded checkpoint'));
   assert.equal(await page.locator('#pause').getAttribute('aria-pressed'),'true');
   const layout=await page.evaluate(()=>({viewport:innerWidth,documentWidth:document.documentElement.scrollWidth,surface:document.querySelector('#surface').getBoundingClientRect().width,nest:document.querySelector('#nest').getBoundingClientRect().width}));
