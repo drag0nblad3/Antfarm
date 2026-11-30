@@ -16,3 +16,6 @@ Nest pressure is a local observation of foreign scent and exposed rivals. Eligib
 
 ## Validation
 Run node --test tests/*.test.mjs. Assess stage durations and persistence across seeded seasonal habitats; compare plant recovery, herbivory pressure and parasitoid search success to the parent branch. Test mobile performance with multiple mature colonies once the branches are reconciled.
+
+## Local observation implementation
+Workers sample hazards only near their own entrance or queen chamber. Repeated exposure accumulates a decaying individual stress memory; one event does not immediately change behavior. Existing scouts record up to four sites visited on the ground, revisit after sufficient time, and exchange direct reports with nearby workers at home. Shared reports retain their original observer and never count as additional independent visits. Stress can bias normal scout departure toward a remembered site; food, danger and physiological constraints still apply. Metrics show the most independently observed sites. There is no quorum decision, new entrance construction or transfer yet.
