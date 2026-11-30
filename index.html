@@ -73,8 +73,8 @@ let followAnt=false,traceAnt=true;function trace(ctx,a,underground,z,S){if(!a||!
 const mapBackgrounds=new Map();
 function baseMap(kind,z,S){
  const isSurface=kind==='surface',w=isSurface?sim.surfaceW:sim.w,h=isSurface?sim.surfaceD:sim.h-1,key=kind+':'+w+':'+h+':'+z+':'+sim.minX+':'+sim.minZ;
- let b=mapBackgrounds.get(kind);const ids=new Uint32Array(w*h);let i=0;
- for(let yy=0;yy<h;yy++)for(let xx=0;xx<w;xx++)ids[i++]=isSurface?sim.id(xx+sim.minX,yy+sim.minZ,0):sim.id(xx,z,yy+1);
+ let b=mapBackgrounds.get(kind);const ids=b?.key===key?b.ids:new Uint32Array(w*h);if(b?.key!==key){let i=0;
+ for(let yy=0;yy<h;yy++)for(let xx=0;xx<w;xx++)ids[i++]=isSurface?sim.id(xx+sim.minX,yy+sim.minZ,0):sim.id(xx,z,yy+1);}
  if(b?.key===key&&ids.every((p,i)=>sim.soil[p]===b.soil[i]))return b.canvas;
  const canvas=b?.canvas??document.createElement('canvas');canvas.width=w*S;canvas.height=h*S;const ctx=canvas.getContext('2d'),soil=Uint8Array.from(ids,p=>sim.soil[p]);
  for(let yy=0;yy<h;yy++)for(let xx=0;xx<w;xx++){
@@ -84,7 +84,7 @@ function baseMap(kind,z,S){
   ctx.fillRect(sx,sy,S,S);
   if(!isSurface&&n&&n!==255){ctx.fillStyle='#4d392b';for(let k=0;k<n;k++)ctx.fillRect(sx+2+(k*7+xx)%9,sy+2+(k*5+yy+1)%9,1.7,1.7)}
  }
- mapBackgrounds.set(kind,{key,canvas,soil});return canvas;
+ mapBackgrounds.set(kind,{key,canvas,soil,ids});return canvas;
 }
 function draw(){if(viewMode==='3d'||jump&&!jumpPainting)return;const now=performance.now(),grid=a=>mapMotion.sample(a.id,now)?.grid??sim.xyz(a.p);const watching=selected==null?null:allAnts().find(a=>a.id===selected);if(followAnt&&watching&&!sim.isSurface(watching.p)){$("slice").value=sim.xyz(watching.p)[1];$("sliceN").textContent=$("slice").value+" / "+(sim.d-1)}const w=sim.w,d=sim.d,h=sim.h,S=12,z=Number($('slice').value);let c=surface.getContext('2d');c.clearRect(0,0,surface.width,surface.height);
 c.drawImage(baseMap('surface',0,S),0,0);c.save();c.translate(-sim.minX*S,-sim.minZ*S);
