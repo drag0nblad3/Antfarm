@@ -54,6 +54,7 @@ export function nestApproach(c,a,target){
  return path?.slice(1)??null;
 }
 export function nestDetourStep(c,a,target){
+ if(c.dist(a.p,target)<=1){if(a.navPlan?.kind==='nest')delete a.navPlan;return false}
  if(consumeNavigation(c,a,'nest',target)!=null)return true;
  if(a.stall<3||(a.nestRetry??0)>c.tick)return false;
  a.nestRetry=c.tick+8;c.stats.nestSearches++;
