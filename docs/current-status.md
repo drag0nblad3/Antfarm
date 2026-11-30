@@ -1,0 +1,35 @@
+# Current status and development gates
+
+Baseline under review: main `b3df2c54545c83ec6a6bedcbc5bd4f0f67efc0c2` (PRs 28–34 integrated). The prior main `a8d4197` passed the simulation suite; the full integrated revision had a queued simulation run when reviewed. PR 29's simulation, renderer, and selected experimental checks completed successfully. Neither those results nor controlled fixture tests establish natural relocation frequency. Do not present historical benchmark values as current measurements.
+
+## Priority 1: consolidation
+
+- Fast CI on PRs and main, with cancellation of superseded runs in the same group. Preserve the long experiment definitions, dispatch them deliberately at milestones.
+- Shared resource acquisition accounting and route validation, independent of each worker's recruitment policy. Avoid RNG changes in primary behavior.
+- Repair concrete issues revealed by inspection and tests; run exact checkpoint roundtrips, multi-colony invariants, renderer and mobile layout checks.
+- Report natural relocation funnel, first event times, surviving brood, resident occupancy and sustained activity in paired runs. Report zero outcomes. Compare against matched baseline seeds; no simulated rescue.
+- Profile actual natural populations and phone performance. Synthetic stress fixtures are separate.
+- Current README is authoritative for capabilities; HISTORY.md and evidence documents retain historical descriptions.
+
+## Priority 2: finish relocation
+
+1. Separate stable colony identity, original founding coordinates, current primary site, and secondary sites; keep all identity stable across physical movement.
+2. Provide shared entrance ownership, connected chamber discovery, individual route memories and local movement policies. Remove hardcoded primary-only assumptions progressively.
+3. Grow secondary architecture by actual excavation, including repair, capacity and resident recruitment. Preserve old routes while dual homes remain active.
+4. Relocate brood, living food stores and fungal resources with physical carriers. A queen should move only via adjacent cells when a viable destination has been independently assessed and sustained by workers.
+5. Preserve abandoned resources, odors, soil and dead brood. Retire active entrance ownership only after actual departure. Other organisms may reoccupy the site.
+6. Checkpoint migrations and shared-world validation must support relocated homes. Do not change positions by serialization or teleportation.
+
+Current detailed underground grid is fixed. Exterior candidate observations are allowed only where subsurface exists. A later spatial architecture milestone should add bounded lazily allocated underground regions, with stable cell coordinates, local neighbor topology, rendering and checkpoint migration. Do not simply make the entire surface a dense 38-layer volume.
+
+## Further goals, in order
+
+3. Observation: meaningful worker histories, real decision inputs, recruitment trace, chamber and colony summaries, mobile clarity, visual inspection.
+4. Physical habitat: soil types, porosity and stability, moisture and temperature gradients, ventilation; approximate rather than full grain physics.
+5. Succession: persistent insect populations, plant reproduction, decomposers, resource competition, parasites and shared habitats.
+6. Colony life cycles: reproductives, mating/dispersal, founding, budding and inheritance, with stable world identity.
+7. Scaling and calibration: repeatable multi-season measurements, sensitivity/ablation, actual naturally grown populations, device timing; do not force survival.
+
+## Validation acceptance
+
+Each functional milestone needs mechanism tests, invariant/resource checks, save/load continuation, natural matched-seed runs and relevant browser/device checks. Separate implemented behavior from observed natural behavior; record revision, seed, treatment, horizon and limitations. No numerical coefficient is automatically biological truth.

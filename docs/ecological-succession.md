@@ -1,5 +1,8 @@
 # Ecological succession and nest relocation
 
+> **Historical evidence and implementation ledger.** Sections below were written at different revisions; old descriptions of available species, population limits, rendering, and missing features are not current status. Consult [current status](current-status.md) and [README](../README.md) for present capabilities. The numerical coefficients remain provisional.
+
+
 This batch changes non-parasitoid births into eggs, followed by juvenile development and (beetles and ladybirds) pupation. Development is temperature dependent, feeding is juvenile-dependent and flooding damages immature stages. Existing adults and old saves remain valid. Reproduction is still a resource-dependent individual credit proxy, not an explicit mating system. Grasshoppers consume actual plant health and move between local plants; they are not renewable protein tokens. Plant and insect coefficients are provisional.
 
 Phorid movement now samples a bounded neighborhood of exposed compatible hosts, weighted by activity, shelter and distance. Actual infection remains contact-limited, daylight-limited and egg-limited.

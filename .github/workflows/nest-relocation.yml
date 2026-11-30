@@ -4,7 +4,11 @@ on:
     inputs:
       days:
         description: Matched control and stress duration (7–90 nominal days)
-        default: '14'
+        default: '60'
+        required: true
+      stress_day:
+        description: First day of four-day localized water challenge
+        default: '30'
         required: true
 jobs:
   matched-runs:
@@ -15,13 +19,19 @@ jobs:
       matrix:
         species: [rock, lasius, atta]
         seed: [42, 73]
+    env:
+      DAYS: ${{ inputs.days }}
+      STRESS_DAY: ${{ inputs.stress_day }}
+      SPECIES: ${{ matrix.species }}
+      SEED: ${{ matrix.seed }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node scripts/nest-relocation-benchmark.mjs ${{ matrix.species }} ${{ inputs.days }} ${{ matrix.seed }} > results.json
+      - run: node scripts/nest-relocation-benchmark.mjs "$SPECIES" "$DAYS" "$SEED" "$STRESS_DAY" > results.json
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: nest-relocation-${{ matrix.species }}-${{ matrix.seed }}
           path: results.json
