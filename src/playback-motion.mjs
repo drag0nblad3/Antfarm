@@ -10,13 +10,13 @@ export function formatBioClock(tick,bioMinutes){const minutes=Math.floor(tick*bi
 export function sampleMotion(v,now){
  const t=v.duration>0?clamp((now-v.start)/v.duration,0,1):1,segments=v.path.length-1;
  const lift=mix(v.fromLift??0,v.toLift??0,t),rising=Math.abs((v.fromLift??0)-(v.toLift??0))>1e-5;
- if(!segments){const pos=gridToWorld(v.path[0],v.terrain);pos[1]+=lift;return {grid:v.path[0],pos,angle:v.angle,lift,moving:rising&&t<1,progress:t,segment:0}}
+ if(!segments){const pos=gridToWorld(v.path[0],v.terrain);pos[1]+=lift;return {grid:v.path[0],pos,angle:v.angle,lift,climbing:lift>0&&(!v.atTop||rising&&t<1),moving:rising&&t<1,progress:t,segment:0}}
  const distances=v.distances??Array.from({length:segments+1},(_,i)=>i),distance=t*distances[segments];let i=0;while(i<segments-1&&distance>=distances[i+1])i++;const local=(distance-distances[i])/Math.max(1e-9,distances[i+1]-distances[i]);
  // Constant speed through adjacent cells, including intermediate turns.
  const a=v.path[i],b=v.path[i+1],grid=a.map((x,j)=>mix(x,b[j],local));
  const heading=v.headings[i],before=i===0?v.angle:v.headings[i-1];
  const pos=gridToWorld(grid,v.terrain),pathLift=rising&&v.fromLift===0?mix(0,v.toLift,Math.max(0,(t-.75)*4)):lift;pos[1]+=pathLift;
- return {grid,pos,lift:pathLift,angle:before+turn(before,heading)*Math.min(1,local*3),moving:t<1,progress:t,segment:i};
+ return {grid,pos,lift:pathLift,climbing:false,angle:before+turn(before,heading)*Math.min(1,local*3),moving:t<1,progress:t,segment:i};
 }
 export class MotionTracker{
  constructor(){this.ants=new Map();this.tick=null}
@@ -36,7 +36,7 @@ export class MotionTracker{
    if(animate&&old&&prior?.moving&&cells.length>1&&duration>=200){const tail=[prior.grid,...old.path.slice(prior.segment+1)];path.splice(0,1,...tail)}
    const headings=[],distances=[0];let heading=angle;
    for(let i=1;i<path.length;i++){heading=yaw(path[i-1],path[i],heading);headings.push(heading);distances.push(distances.at(-1)+Math.hypot(...path[i].map((v,j)=>v-path[i-1][j])))}
-   this.ants.set(a.id,{a,species,terrain:col.landscape?{landscape:true,w:col.w,d:col.d,terrainSeed:col.terrainSeed}:null,cell:a.p,path,headings,distances,fromLift,toLift,angle:path.length>1?angle:yaw(col.xyz(a.prev),target,angle),start:now,duration:path.length>1||Math.abs(fromLift-toLift)>1e-5?Math.max(1,duration):0});
+   this.ants.set(a.id,{a,species,terrain:col.landscape?{landscape:true,w:col.w,d:col.d,terrainSeed:col.terrainSeed}:null,cell:a.p,path,headings,distances,fromLift,toLift,atTop:toLift>0&&Math.abs(toLift-(col.features?.find(f=>f.p===a.p)?.size??0))<.001,angle:path.length>1?angle:yaw(col.xyz(a.prev),target,angle),start:now,duration:path.length>1||Math.abs(fromLift-toLift)>1e-5?Math.max(1,duration):0});
   }
   for(const id of this.ants.keys())if(!present.has(id))this.ants.delete(id);this.tick=c.tick;
  }
