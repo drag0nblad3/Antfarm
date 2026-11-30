@@ -74,3 +74,21 @@ export function unloadingDemand(c,a,near){
  if(!c.landscape||c.isSurface(a.p))return false;
  return near.some(b=>b.crop/c.cropMax(b)<.38||b.energy<.45);
 }
+
+// Returning workers retain a short-lived local indication of the food goal
+// that failed. No shared map or colony-wide resource estimate is required.
+export function adaptFoodGoal(c,a,near){
+ if(!c.landscape||a.foodGoal!=='protein'||a.returning||a.cargo||a.material||c.profile.settings.fungus)return false;
+ const depleted=a.crop<.18||a.energy<.42;
+ const hungry=near.length&&near.filter(b=>b.crop/c.cropMax(b)<.22).length>=Math.ceil(near.length*.6);
+ if(!depleted&&!hungry)return false;
+ a.foodGoal='sugar';a.memoryIndex=0;a.lastReason='local carbohydrate shortage';c.stats.foodGoalSwitches++;return true
+}
+export function rejoinMemory(c,a){
+ if(!c.profile.settings.memory||a.memoryFood!==a.foodGoal||!a.memory.length)return null;
+ const start=Math.max(0,a.memoryIndex-2),end=Math.min(a.memory.length,start+12);
+ let best=-1,bestDist=Infinity;
+ for(let i=start;i<end;i++){const p=a.memory[i];if(!c.isSurface(p)||c.soil[p])continue;const d=c.dist(p,a.p);if(d<=3&&(d<bestDist||d===bestDist&&i>best)){best=i;bestDist=d}}
+ if(best<0)return null;a.memoryIndex=bestDist===0?best+1:best;
+ return a.memory[a.memoryIndex]??null;
+}
