@@ -22,7 +22,7 @@ export function intrusionStep(c,a){
    const q=Math.min(1-a.protein,.18+.17*Math.max(0,Math.min(1,victim.nutrition)));
    if(q>.04){
     other.brood.splice(other.brood.indexOf(victim),1);other.broodBuckets?.get(victim.p)?.delete(victim);
-    a.protein+=q;c.stats.harvestProtein+=q;c.stats.broodRaids++;other.stats.broodRaided++;other.stats.broodLosses++;
+    a.protein+=q;c.stats.harvestProtein+=q;c.stats.broodRaids++;c.world.recordRival(c,other,'raids');other.stats.broodRaided++;other.stats.broodLosses++;
     other.alarm[victim.p]=Math.min(10,other.alarm[victim.p]+1.1);
     c.observeInteraction?.('broodRaid',a,{p:victim.p},q);r.leaving=true;
    }
