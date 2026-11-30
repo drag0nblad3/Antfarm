@@ -14,7 +14,7 @@ export function visibleSoil(c,x,z,y,cut,mode){
  if(x<0||x>=c.w||z<0||z>=c.d||y<0||y>=c.h)return false;
  if(y===0)return c.soil[c.id(x,z,y)]!==0;
  if(mode==='surface')return y===1&&c.soil[c.id(x,z,y)]!==0;
- if(mode==='network')return y>0&&c.soil[c.id(x,z,y)]!==0;
+ if(mode==='network'||mode==='overview')return y>0&&c.soil[c.id(x,z,y)]!==0;
  return z>=cut&&c.soil[c.id(x,z,y)]!==0;
 }
 export function buildChunk(c,cx,cz,cy,cut,mode,rounded=true){
@@ -22,7 +22,7 @@ export function buildChunk(c,cx,cz,cy,cut,mode,rounded=true){
  for(let y=cy*CHUNK;y<Math.min(c.h,(cy+1)*CHUNK);y++)for(let z=cz*CHUNK;z<Math.min(c.d,(cz+1)*CHUNK);z++)for(let x=cx*CHUNK;x<Math.min(c.w,(cx+1)*CHUNK);x++){
   const n=c.soil[c.id(x,z,y)];
   if(y===0){
-   if(mode==='network')continue;
+   if(mode==='network'||mode==='overview')continue;
    if(!n&&c.soil[c.id(x,z,1)]){const v=hash(x,0,z),patch=hash(Math.floor(x/5),2,Math.floor(z/4)),arid=c.profile.settings.arid,color=arid?[.44+v*.07,.36+patch*.08,.19+v*.06]:[.17+v*.07,.27+patch*.16+v*.04,.105+v*.045];face(x,z,0,F[2][0],F[2][1].map(q=>[q[0],-.5,q[2]]),color)}
    else if(n)for(const [normal,points] of F)face(x,z,0,normal,points,[.34,.35,.32]);
    continue;
@@ -32,7 +32,12 @@ export function buildChunk(c,cx,cz,cy,cut,mode,rounded=true){
   const color=hard?[.37+v*.09,.39+v*.07,.36+v*.05]:[.39+v*.10+strata,.25+v*.06+strata*.55,.13+v*.045+n*.006];
   for(const [normal,points] of F){
    const nx=x+normal[0],nz=z+normal[2],ny=y-normal[1];
-   if(mode==='network'){
+   if(mode==='overview'){
+    // Real excavated cavity boundaries, including vertical shafts and ceilings.
+    if(nx<0||nx>=c.w||nz<0||nz>=c.d||ny<0||ny>=c.h||c.soil[c.id(nx,nz,ny)]||ny===0&&normal[1]!==1)continue;
+    const depth=ny/(c.h-1),floor=normal[1]===1;
+    face(x,z,y,normal,points,floor?[.70-depth*.25,.48+depth*.12,.23+depth*.22]:[.56-depth*.21,.38+depth*.18,.20+depth*.24]);continue;
+   }else if(mode==='network'){
     // Network mode displays true excavated-cell floors; hides the surrounding solid volume.
     if(normal[1]!==1||ny<1||ny>=c.h||!(!c.soil[c.id(nx,nz,ny)]))continue;
    }else if(visibleSoil(c,nx,nz,ny,cut,mode))continue;

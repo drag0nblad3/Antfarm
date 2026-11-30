@@ -14,7 +14,7 @@ export function sphere(lat=6,lon=10){const a=[];const p=(i,j)=>{const t=Math.PI*
 // Orthographic ray against the surface and exposed cut plane. Return exact lattice cell,
 // not a fabricated depth from a screen coordinate. Network mode is observation-only.
 export function planeCell(c,camera,px,py,mode,cut){
- if(!camera||mode==='network')return null;
+ if(!camera||mode==='network'||mode==='overview')return null;
  const {eye,right,up,direction,halfW,halfH}=camera;
  const o=eye.map((v,i)=>v+right[i]*px*halfW+up[i]*py*halfH),hits=[];
  const intersect=(axis,value)=>{if(Math.abs(direction[axis])<1e-6)return null;const t=(value-o[axis])/direction[axis];return t>=0?{t,p:o.map((v,i)=>v+direction[i]*t)}:null};
@@ -30,7 +30,7 @@ export function planeCell(c,camera,px,py,mode,cut){
  // Test the authoritative volume between camera and a point, rather than selecting
  // ants through the cutaway's opaque back wall. Network view intentionally exposes floors.
 export function occludedBySoil(c,camera,p,mode,cut){
- if(!camera||mode==='network')return false;
+ if(!camera||mode==='network'||mode==='overview')return false;
  const dir=camera.direction;
  // Walk toward the camera from the ant position in sub-cell steps.
  // Outside the habitat volume is empty, so a bounded world diagonal is sufficient.
@@ -44,3 +44,6 @@ export function occludedBySoil(c,camera,p,mode,cut){
  }
  return false;
 }
+
+// Orthographic landscape framing: project the actual ground footprint at the camera angle.
+export function fitSurface(w,d,yaw,pitch,aspect){const co=Math.abs(Math.cos(yaw)),si=Math.abs(Math.sin(yaw)),s=Math.sin(pitch);const horizontal=(w*co+d*si)/2,vertical=(w*si+d*co)*s/2;return Math.max(horizontal/Math.max(.1,aspect),vertical+2.5)*1.08}
