@@ -30,7 +30,7 @@ test('vertical movement is rendered, and current feature checkpoints roundtrip',
  const tracker=new MotionTracker();tracker.update(c,null,0);c.tick++;a.climbHeight=.65;tracker.update(c,null,1000,{duration:1000});
  const ground=worldPosition(c,p)[1];assert.ok(Math.abs(tracker.sample(a.id,1500).pos[1]-ground-.325)<1e-9);assert.ok(Math.abs(tracker.sample(a.id,2000).pos[1]-ground-.65)<1e-9);
  const instances=[];resourceInstances(c,instances,'high');assert.ok(instances.length>0&&instances.every(Number.isFinite));
- const saved=serializeColony(c);assert.equal(JSON.parse(saved).schema,20);assert.equal(serializeColony(restoreColony(saved)),saved);
+ const saved=serializeColony(c);assert.equal(JSON.parse(saved).schema,21);assert.equal(serializeColony(restoreColony(saved)),saved);
 });
 test('shared ecosystem has one authoritative feature list, legacy habitat remains empty',()=>{
  const w=new World(42,{landscape:true,depth:33});const [a,b]=w.colonies;assert.equal(a.features,b.features);assert.equal(w.invariant(),true);
