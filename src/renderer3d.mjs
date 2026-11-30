@@ -1,6 +1,7 @@
 import {lookAt,ortho,mul,project,mix,sphere,hash,planeCell} from './render-math.mjs';
 import {buildChunk,dirtyChunks} from './terrain-mesh.mjs';
 import {worldPosition,antInstances,resourceInstances} from './render-ants.mjs';
+import {overlayInstances} from './render-overlays.mjs';
 const terrainVS=`#version 300 es
 precision highp float;
 layout(location=0) in vec3 aPos;layout(location=1) in vec3 aNormal;layout(location=2) in vec3 aColor;
@@ -31,7 +32,7 @@ const angleDiff=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
 export class Renderer3D{
  constructor(canvas,{onPick=()=>{},onError=()=>{}}={}){
   this.canvas=canvas;this.onPick=onPick;this.onError=onError;const gl=canvas.getContext('webgl2',{alpha:false,antialias:true,powerPreference:'default'});if(!gl)throw Error('WebGL 2 unavailable');this.gl=gl;
-  this.terrain=program(gl,terrainVS,frag);this.inst=program(gl,instVS,frag);this.chunks=new Map();this.ants=new Map();this.quality='medium';this.mode='cutaway';this.cut=7;this.yaw=-.32;this.pitch=.20;this.zoom=1;this.pan=[0,0,0];this.taskColors=false;this.metrics={frames:0,cpuMs:0,triangles:0,instances:0,rebuilt:0};this.pointers=new Map();this.resourceCache=[];this.frameTime=0;
+  this.terrain=program(gl,terrainVS,frag);this.inst=program(gl,instVS,frag);this.chunks=new Map();this.ants=new Map();this.quality='medium';this.mode='cutaway';this.cut=7;this.yaw=-.32;this.pitch=.20;this.zoom=1;this.pan=[0,0,0];this.taskColors=false;this.overlay='none';this.overlayCache=[];this.metrics={frames:0,cpuMs:0,triangles:0,instances:0,rebuilt:0};this.pointers=new Map();this.resourceCache=[];this.frameTime=0;
   this.sphereVAO=gl.createVertexArray();this.sphereBuffer=gl.createBuffer();this.instanceBuffer=gl.createBuffer();gl.bindVertexArray(this.sphereVAO);gl.bindBuffer(gl.ARRAY_BUFFER,this.sphereBuffer);this.meshQuality=null;this.sphereCount=0;
   for(let i=0;i<2;i++){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,3,gl.FLOAT,false,24,i*12)}
   gl.bindBuffer(gl.ARRAY_BUFFER,this.instanceBuffer);for(const [i,n,offset] of [[2,3,0],[3,3,12],[4,1,24],[5,3,28]]){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,40,offset);gl.vertexAttribDivisor(i,1)}gl.bindVertexArray(null);
@@ -66,6 +67,7 @@ export class Renderer3D{
   const setup=(p,texture)=>{gl.useProgram(p.p);gl.uniformMatrix4fv(p.vp,false,vp);gl.uniform3fv(p.light,light);gl.uniform1f(p.day,day);gl.uniform1f(p.texture,texture)};
   setup(this.terrain,1);let tris=0;for(const ch of this.chunks.values()){gl.bindVertexArray(ch.vao);gl.drawArrays(gl.TRIANGLES,0,ch.count);tris+=ch.count/3}
   const out=this.mode==='network'?[]:this.resourceCache.slice(),add=(p,sx,sy,sz,color,angle=0)=>out.push(...p,sx,sy,sz,angle,...color);
+  const overlayKey=this.overlay+':'+this.mode+':'+this.cut+':'+c.idBase;if(this.overlayKey!==overlayKey||this.overlaySource!==c[this.overlay]){this.overlayCache=overlayInstances(c,this.overlay,this.mode,this.cut);this.overlayKey=overlayKey;this.overlaySource=c[this.overlay]}for(const v of this.overlayCache)out.push(v);
   if(this.mode==='cutaway'&&this.quality!=='low')for(let x=0;x<c.w;x++){const seed=hash(x,31,this.cut);if(seed>.12)continue;for(let y=2;y<Math.min(9,c.h);y++){const q=x+Math.round(Math.sin(y*.8+seed*10));if(q>=0&&q<c.w&&c.soil[c.id(q,this.cut,y)]&&c.soil[c.id(q,this.cut,y)]!==255)add([q,-y,this.cut-.56],.045,.43,.045,[.50,.37,.19],seed*8)}}
   if(this.mode!=='network'&&rain>.02){for(let i=0;i<Math.round(rain*(this.quality==='low'?35:100));i++){const x=hash(i,19,7)*(c.w-1),z=hash(i,17,3)*(c.d-1),y=2.8-((now*.002+hash(i,6,5)*4)%3.3);add([x,y,z],.025,.25,.025,[.42,.62,.76])}}
   for(const col of this.world?.colonies??[c]){
