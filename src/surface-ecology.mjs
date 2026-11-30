@@ -8,9 +8,10 @@ const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
 const hash=(p,seed)=>{let n=Math.imul(p+137,73856093)^Math.imul(seed+719,19349663);n=Math.imul(n^(n>>>13),1274126177);return (n>>>0)/4294967295};
 const indexes=new WeakMap();
 export function featureAt(c,p){const list=c.features;if(!list)return null;let cached=indexes.get(list);if(!cached||cached.length!==list.length){cached={length:list.length,map:new Map(list.map(f=>[f.p,f]))};indexes.set(list,cached)}return cached.map.get(p)??null}
-export function addFeature(c,kind,p,amount=20){
+export function addFeature(c,kind,p,amount=20,anchor=null){
  if(!c.landscape||!Number.isInteger(p)||!c.isSurface(p)||c.soil[p]||c.protectedCell(p)||featureAt(c,p)||!['plant','branch','log','pool'].includes(kind)||!Number.isFinite(amount)||amount<=0)return false;
- const neighbor=kind==='branch'?c.neighbors(p).filter(q=>c.isSurface(q)).map(q=>featureAt(c,q)).filter(support).sort((a,b)=>Number(b.kind==='plant')-Number(a.kind==='plant')||Math.abs(a.size-(.8+amount/30))-Math.abs(b.size-(.8+amount/30))||a.p-b.p)[0]:null;if(kind==='branch'&&!neighbor)return false;
+ const adjacent=kind==='branch'?c.neighbors(p).filter(q=>c.isSurface(q)).map(q=>featureAt(c,q)).filter(support):[];
+ const neighbor=kind==='branch'?(anchor==null?adjacent.sort((a,b)=>Number(b.kind==='plant')-Number(a.kind==='plant')||Math.abs(a.size-(.8+amount/30))-Math.abs(b.size-(.8+amount/30))||a.p-b.p)[0]:adjacent.find(f=>f.p===anchor)):null;if(kind==='branch'&&!neighbor)return false;
  const size=kind==='branch'?neighbor.size:clamp(.8+amount/30,.9,3.2);
  const f={p,kind,size,health:1,water:kind==='pool'?clamp(amount/20,0,4):0,decay:0};
  c.features.push(f);indexes.delete(c.features);return true;
@@ -31,7 +32,7 @@ export function seedFeatures(c){
    if(!featureAt(c,f.p))addFeature(c,'plant',f.p,20+30*hash(f.p,c.terrainSeed+7));
    if(featureAt(c,f.p)?.kind==='plant')f.elevated=true;
   }
-  for(const f of [...c.features])if(f.kind==='plant'&&hash(f.p,c.terrainSeed+66)<.5){const q=c.neighbors(f.p).find(q=>c.isSurface(q)&&!featureAt(c,q)&&!c.food.some(v=>v.p===q)&&!c.protectedCell(q));if(q!=null&&addFeature(c,'branch',q,20)&&hash(q,c.terrainSeed+37)<.7){const source=c.food.find(v=>v.p===f.p&&v.elevated);if(source){source.p=q;source.elevated=true}}}
+  for(const f of [...c.features])if(f.kind==='plant'&&hash(f.p,c.terrainSeed+66)<.5){const q=c.neighbors(f.p).find(q=>c.isSurface(q)&&!featureAt(c,q)&&!c.food.some(v=>v.p===q)&&!c.protectedCell(q));if(q!=null&&addFeature(c,'branch',q,20,f.p)&&hash(q,c.terrainSeed+37)<.7){const source=c.food.find(v=>v.p===f.p&&v.elevated);if(source){source.p=q;source.elevated=true}}}
   for(let z=c.minZ+4;z<c.minZ+c.surfaceD-4;z+=12)for(let x=c.minX+4;x<c.minX+c.surfaceW-4;x+=12){
    const p=c.id(x,z,0),r=hash(p,c.terrainSeed+31);
    if(c.dist(p,c.entrance)<9||c.food.some(f=>f.p===p)||r>.32)continue;
