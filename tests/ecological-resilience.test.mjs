@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {immuneStep,localSanitation} from '../src/social-immunity.mjs';
 import {Colony} from '../src/colony.mjs';
 import {World} from '../src/world.mjs';
 import {addFeature,featureAt,climbStep} from '../src/surface-ecology.mjs';
@@ -30,8 +31,18 @@ test('nutrient transfer prioritizes actual local need and maintains mass',()=>{
  assert.ok(q.crop>.1);assert.ok(Math.abs(a.crop+q.crop-total)<1e-9);assert.equal(c.stats.queenFeeds,1);
 });
 test('wildlife reproduces from habitat and preserves the shared checkpoint',()=>{
- const w=new World(42,{landscape:true,depth:33}),[c,b]=w.colonies,p=patch(c);assert.ok(addFeature(c,'log',p,30));c.wildlife.length=0;assert.ok(addWildlife(c,'springtail',p));const animal=c.wildlife[0];animal.age=3;animal.offspringCredit=1;animal.energy=.95;
+ const w=new World(42,{landscape:true,depth:33}),[c,b]=w.colonies,p=patch(c);assert.ok(addFeature(c,'log',p,30));c.wildlife.length=0;assert.ok(addWildlife(c,'springtail',p));const animal=c.wildlife[0];animal.id=1;animal.age=3;animal.offspringCredit=1;animal.energy=.95;
  assert.ok(dietQuality(c,animal,p)>.25);c.tick=b.tick=360;wildlifeStep(c,c.bioMinutes/1440);
  assert.ok(c.stats.wildBirths>=1);assert.ok(c.wildlife.length>=2);assert.equal(c.wildlife,b.wildlife);
  const restored=restoreWorld(serializeWorld(w)).world;assert.equal(restored.invariant(),true);
+});
+
+test('immunity depends on nutrition and sanitation moves actual waste',()=>{
+ const c=new Colony(13,{landscape:true,depth:33}),a=c.ants[1],b=c.ants[2];
+ c.rand=()=>.99;a.infection=b.infection=.35;a.energy=.95;a.crop=.8;b.energy=.20;b.crop=0;
+ immuneStep(c,a,[],.5);immuneStep(c,b,[],.5);
+ assert.ok(a.infection<b.infection);assert.ok(c.stats.infectionEnergyLoss>0);
+ a.task='clean';a.crop=.8;a.energy=.9;a.returning=false;c.waste[a.p]=.4;c.pathogen[a.p]=.4;c.rand=()=>0;
+ assert.ok(localSanitation(c,a,[]));assert.equal(a.cargo,'infectedWaste');assert.equal(a.wasteLoad,.4);assert.equal(c.waste[a.p],0);
+ const saved=serializeColony(c);assert.equal(serializeColony(restoreColony(saved)),saved);
 });
