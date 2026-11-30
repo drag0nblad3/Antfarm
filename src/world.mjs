@@ -1,3 +1,4 @@
+import {encounterDecision,rememberDanger} from './contextual-interactions.mjs';
 import {rememberRival,rivalMemoryWeight} from './rival-learning.mjs';
 import {layersValid} from './layer-occupancy.mjs';
 import {support} from './landscape-networks.mjs';
@@ -42,7 +43,24 @@ export class World {
  moveAgent(a,from,to){const counts=this.counts[this.colonyIndex(this.ownerOf(a))];counts[from]--;counts[to]++;this.cells.get(from)?.delete(a);let bucket=this.cells.get(to);if(!bucket)this.cells.set(to,bucket=new Set());bucket.add(a)}
  rivals(c,p){const out=[];if(!this.foreignNearby(c,p))return out;for(const i of [p,...c.neighbors(p)])for(const b of this.cells.get(i)??[])if(this.ownerOf(b)!==c&&b.injury<1)out.push(b);return out}
  rivalWeight(a,p,c){const memory=rivalMemoryWeight(c,a,p);if(!this.foreignNearby(c,p))return memory;let count=0;for(const i of [p,...c.neighbors(p)])for(const b of this.cells.get(i)??[])if(this.ownerOf(b)!==c&&b.injury<1)count+=threat(a,b);if(!count)return memory;return memory*(a.size>1.35?1/(1+count*.12/c.profile.settings.aggression):1/(1+count*.65/c.profile.settings.aggression))}
- encounter(a,c){if(a.queen||a.injury>=1||!this.foreignNearby(c,a.p))return;const rivals=this.rivals(c,a.p).filter(b=>Math.abs((a.climbHeight??0)-(b.climbHeight??0))<.4&&(!(a.climbHeight>0||b.climbHeight>0)||a.p===b.p));if(!rivals.length)return;c.stats.rivalEncounters++;const b=rivals[Math.floor(c.rand()*rivals.length)],other=this.ownerOf(b),risk=threat(a,b);if(risk<=0)return;rememberRival(c,a,a.p,risk);rememberRival(other,b,b.p,risk);c.alarm[a.p]=Math.min(10,c.alarm[a.p]+.08*risk);const localRisk=(a.size>1.35?.065:.022)*(a.returning?.5:1)*risk*c.profile.settings.aggression;if(c.rand()<localRisk){b.injury+=.055*a.size; a.injury+=.018*b.size;c.stats.rivalAttacks++;c.observeInteraction?.('fight',a,b);other.observeInteraction?.('injured',b);other.alarm[b.p]=Math.min(10,other.alarm[b.p]+.3);if(c.stats.rivalAttacks%20===1)c.note('rival contact',a.p)}}
+ encounter(a,c){
+ if(!c.landscape)return this.legacyEncounter(a,c);
+ if(a.queen||a.injury>=1||!this.foreignNearby(c,a.p))return;
+ const rivals=this.rivals(c,a.p).filter(b=>Math.abs((a.climbHeight??0)-(b.climbHeight??0))<.4&&(!(a.climbHeight>0||b.climbHeight>0)||a.p===b.p));
+ if(!rivals.length)return;
+ const b=rivals[Math.floor(c.rand()*rivals.length)],other=this.ownerOf(b),d=encounterDecision(c,a,other,b);
+ c.stats.rivalEncounters++;if(d.risk<=0){c.stats.rivalTolerance++;return}
+ rememberRival(c,a,a.p,d.risk);
+ if(c.rand()<d.retreat*.45){rememberDanger(c,a,b.p,'retreat',d.risk);c.stats.rivalRetreats++;c.observeInteraction?.('retreat',a,b);return}
+ c.alarm[a.p]=Math.min(10,c.alarm[a.p]+d.risk*(d.home?.24:.06));
+ if(c.rand()<.045*d.hostility){
+  b.injury=Math.min(1,b.injury+.055*a.size);a.injury=Math.min(1,a.injury+.018*b.size);
+  c.stats.rivalAttacks++;c.observeInteraction?.('fight',a,b);other.observeInteraction?.('injured',b);
+  other.alarm[b.p]=Math.min(10,other.alarm[b.p]+.65);
+  rememberDanger(other,b,a.p,'retreat',d.risk);
+ }else c.stats.rivalTolerance++;
+ }
+ legacyEncounter(a,c){if(a.queen||a.injury>=1||!this.foreignNearby(c,a.p))return;const rivals=this.rivals(c,a.p).filter(b=>Math.abs((a.climbHeight??0)-(b.climbHeight??0))<.4&&(!(a.climbHeight>0||b.climbHeight>0)||a.p===b.p));if(!rivals.length)return;c.stats.rivalEncounters++;const b=rivals[Math.floor(c.rand()*rivals.length)],other=this.ownerOf(b),risk=threat(a,b);if(risk<=0)return;rememberRival(c,a,a.p,risk);rememberRival(other,b,b.p,risk);c.alarm[a.p]=Math.min(10,c.alarm[a.p]+.08*risk);const localRisk=(a.size>1.35?.065:.022)*(a.returning?.5:1)*risk*c.profile.settings.aggression;if(c.rand()<localRisk){b.injury+=.055*a.size; a.injury+=.018*b.size;c.stats.rivalAttacks++;c.observeInteraction?.('fight',a,b);other.observeInteraction?.('injured',b);other.alarm[b.p]=Math.min(10,other.alarm[b.p]+.3);if(c.stats.rivalAttacks%20===1)c.note('rival contact',a.p)}}
  add(type,x,z,y=0,amount=20){const ok=this.colonies[0].add(type,x,z,y,amount);if(type==='rain')for(const c of this.colonies)c.rain=this.colonies[0].rain;return ok}
  setTemperature(temp){if(Number.isFinite(temp))for(const c of this.colonies)c.temperature=c.clamp(temp,0,60)}
  step(){const [a,b]=this.colonies;applyScenario(a,a.tick);a.rain*=.999;b.rain=a.rain;b.temperature=a.temperature;for(const c of this.colonies)c.tick++;a.environmentStep(true);b.environmentStep(false);
