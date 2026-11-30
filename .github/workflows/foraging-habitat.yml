@@ -1,0 +1,31 @@
+name: Struggling species habitat comparison
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'scripts/landscape-benchmark.mjs'
+      - '.github/workflows/foraging-habitat.yml'
+jobs:
+  habitat:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        species: [pheidole, fire, harvester, honeypot]
+        scenario: [baseline, productive, poor_habitat]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run matched habitat trials
+        run: |
+          mkdir -p validation-artifacts
+          node scripts/landscape-benchmark.mjs "${{ matrix.species }}" 180 "${{ matrix.scenario }}" none 42,73 | tee validation-artifacts/habitat.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: habitat-${{ matrix.species }}-${{ matrix.scenario }}
+          path: validation-artifacts/
