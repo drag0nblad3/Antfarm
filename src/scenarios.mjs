@@ -1,6 +1,8 @@
 // Scenario scheduling is deterministic, runs inside Colony.step, and is persisted by ID and tick.
 const event=(tick,type,x,z,y,amount)=>({tick,type,x,z,y,amount});
 export const SCENARIOS=Object.freeze({
+ insect_meadow:{name:'Insect-rich meadow',description:'Several localized prey, shelter and predator habitats encourage hunting and avoidance.',events:[]},
+ aphid_meadow:{name:'Honeydew meadow',description:'Ground-level aphid populations, competing honeydew sources and ladybird predation.',events:[]},
  seasonal:{name:'Changing seasons',description:'A yearly temperature cycle affects development and energy expenditure.',events:[]},
  baseline:{name:'Species habitat',description:'Nearby resources and founding moisture suit the selected traits, but still require discovery.',events:[]},
  common:{name:'Common habitat control',description:'Identical external resources and initial climate for each species at the same seed.',events:[]},
