@@ -3,7 +3,7 @@ import {World} from './world.mjs';
 import {serializeColony,restoreColony,serializeWorld,restoreWorld} from './checkpoint.mjs';
 // The host is sole simulation authority. Render snapshots omit internal search state.
 const fields=['soil','moisture','trail','proteinTrail','alarm','digScent','waste','toilet','pathogen','mound'];
-const antKeys=['id','p','prev','queen','nanitic','size','replete','task','foodGoal','returning','age','energy','water','experience','returnSignal','crop','protein','material','cargo','contamination','infection','odor','template','thresholds','tandemRole','lastReason','recentPositions','taskHistory','stall','memory','route','carryingBrood','partner'];
+const antKeys=['id','p','prev','queen','nanitic','size','replete','task','foodGoal','returning','age','energy','water','experience','returnSignal','crop','protein','material','cargo','contamination','infection','injury','odor','template','thresholds','tandemRole','lastReason','recentPositions','taskHistory','stall','memory','route','carryingBrood','partner'];
 const pick=(obj,keys)=>Object.fromEntries(keys.map(k=>[k,obj[k]]));
 export class SimulationHost {
  constructor(){this.sim=new Colony(42);this.world=null;this.fieldCache=new WeakMap()}
@@ -30,7 +30,7 @@ export class SimulationHost {
    case 'advance':{
     if(!Number.isInteger(msg.steps)||msg.steps<1||msg.steps>60)throw Error('Invalid batch size');
     const begin=clock();let steps=0;const interactions=[],moves=[],colonies=this.world?.colonies??[this.sim];
-    if(msg.observeInteractions===true)for(const c of colonies)c.observeInteraction=(kind,a,b,amount=0)=>{if(interactions.length>=96)return;interactions.push({kind,tick:c.tick,actor:a.id,target:Number.isSafeInteger(b?.id)?b.id:null,from:a.p,to:b?.p??a.p,amount})};
+    if(msg.observeInteractions===true)for(const c of colonies)c.observeInteraction=(kind,a,b,amount=0)=>{if(interactions.length>=96){if(!['infection','injured','birth','egg','recovery','replete','harvest','death'].includes(kind))return;const i=interactions.findIndex(e=>!['infection','injured','birth','egg','recovery','replete','harvest','death'].includes(e.kind));if(i<0)return;interactions.splice(i,1)}interactions.push({kind,tick:c.tick,actor:a.id,target:Number.isSafeInteger(b?.id)?b.id:null,from:a.p,to:b?.p??a.p,amount,resource:b?.type??null})};
     if(msg.observeMotion===true)for(const c of colonies)c.observeMotion=(id,from,to)=>moves.push({id,from,to});
     try{do{(this.world??this.sim).step();steps++}while(steps<msg.steps&&clock()-begin<18)}finally{for(const c of colonies){delete c.observeInteraction;delete c.observeMotion}}
     result.steps=steps;if(msg.observeInteractions===true)result.interactions=interactions;if(msg.observeMotion===true)result.moves=moves;break;
