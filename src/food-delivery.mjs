@@ -45,9 +45,10 @@ function appendTrace(a,p,q){
 }
 export function recordTunnel(c,a,p,q){
  if(!c.landscape||a.queen||a.cargo||a.tandemRole||a.material)return;
+ if(c.dist(p,q)!==1){a.tunnelTrace=[];return}
  if(!c.isSurface(p)&&(!c.isSurface(q)||q===c.entrance)&&a.task==='forage'&&!a.returning){
   appendTrace(a,p,q);
-  if(q===c.entrance){a.tunnelMemory=[...a.tunnelTrace];a.tunnelTrace=[];a.trip=0}
+  if(q===c.entrance){const learned=a.tunnelTrace,old=a.tunnelMemory;const index=old?.indexOf(learned[0])??-1;const merged=index>0?[...old.slice(0,index),...learned]:learned;const unique=[];for(const cell of merged){const i=unique.lastIndexOf(cell);if(i>=0)unique.length=i+1;else unique.push(cell)}a.tunnelMemory=unique.slice(-80);a.tunnelTrace=[];a.trip=0}
  }else if(c.isSurface(p)&&!c.isSurface(q)){a.tunnelTrace=[]}
 }
 export function followTunnel(c,a,target){
