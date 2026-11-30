@@ -1,6 +1,6 @@
 // Pure annotation policy; no changes to simulation decisions or random streams.
 const types={
- retreat:['Retreating','#f2ac79',3],guard:['Defending','#f0c675',3],aphidDefense:['Protecting aphids','#a5e5a2',3],scout:['Exploring new area','#86d9ed',2],climb:['Climbing plant','#a4df92',3],descend:['Back on ground','#a4df92',2],drink:['Drinking water','#8bd8f5',3],
+ retreat:['Retreating','#f2ac79',3],guard:['Defending','#f0c675',3],aphidTend:['Tending aphids','#a5e5a2',2],aphidPredation:['Aphid prey collected','#e6c08b',3],aphidDefense:['Protecting aphids','#a5e5a2',3],scout:['Exploring new area','#86d9ed',2],climb:['Climbing plant','#a4df92',3],descend:['Back on ground','#a4df92',2],drink:['Drinking water','#8bd8f5',3],
  harvest:['Food collected','#b8ed87',3],share:['Food shared','#f7d68c',1],feedBrood:['Fed brood','#f7d68c',2],
  carryBrood:['Brood picked up','#ffe6b0',3],dropBrood:['Brood placed','#ffe6b0',2],
  dig:['Excavated','#d8ad7a',1],dump:['Material deposited','#d8ad7a',1],clean:['Waste collected','#c2b2ed',2],
