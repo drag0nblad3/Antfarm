@@ -65,7 +65,7 @@ export function climbStep(c,a){
   if(c.move(a,path[1],true)){c.stats.canopyCrossings++;return true}if((a.stall??0)>8)a.returning=true;return true;
  }
  // After collecting or abandoning food, use a nearby stem to descend.
- if(!path&&plant.kind==='branch'&&h>=plant.size-.001){const exit=canopyPath(c,a.p,at,p=>at(p)?.kind==='plant',8);if(exit?.length>1){if(c.move(a,exit[1],true))c.stats.canopyCrossings++;return true}}
+ if(!path&&plant.kind==='branch'&&h>=plant.size-.001){const exit=canopyPath(c,a.p,at,p=>at(p)?.kind==='plant',Math.min(32,c.surfaceCount));if(exit?.length>1){if(c.move(a,exit[1],true))c.stats.canopyCrossings++;return true}}
  const next=path?Math.min(plant.size,h+.65):Math.max(0,h-.65);
  if(h===0&&next>0&&!canEnterLayer(c,a.p,true)||h>0&&next===0&&!canEnterLayer(c,a.p,false))return true;
  if(next!==h){a.climbHeight=next;if(h===0&&next>0){c.stats.climbs++;c.observeInteraction?.('climb',a)}if(h>0&&next===0)c.observeInteraction?.('descend',a)}
