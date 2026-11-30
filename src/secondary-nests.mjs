@@ -2,7 +2,6 @@
 // not a colony-wide move order. The original entrance and queen remain intact.
 import {assessNestSite} from './nest-sites.mjs';
 import {rememberedStress} from './nest-scouting.mjs';
-import {canEnterLayer} from './layer-occupancy.mjs';
 const age=(c,t)=>(c.tick-t)*c.bioMinutes;
 const ground=(c,a)=>c.isSurface(a.p)&&!(a.climbHeight>0);
 const fresh=(c,a,p)=>a.nestObservations?.some(v=>v.p===p&&v.quality>=.32&&age(c,v.tick)<=720);
@@ -15,6 +14,9 @@ function footprint(c,p,dx,dz){
  const [x,z]=c.xyz(p);
  const coords=[[x,z,1],[x,z,2],[x,z,3],[x+dx,z+dz,3],[x+2*dx,z+2*dz,3]];
  return coords.every(v=>c.valid(...v))?coords.map(v=>c.id(...v)):null;
+}
+export function foreignProjectAt(c,p){
+ return !!c.world&&c.world.colonies.some(o=>o!==c&&o.secondaryNests.some(s=>s.p===p||s.cells.includes(p)));
 }
 export function registerSecondary(c,p){
  if(!c.landscape||!c.isSurface(p)||c.soil[p]||c.secondaryNests.length>=8||c.dist(p,c.entrance)<5)return null;
@@ -102,7 +104,7 @@ export function secondaryConstructionStep(c,a,existingOnly=false){
  const i=s.cells.findIndex(q=>c.soil[q]!==0);
  if(i<0){j.leaving=true;return exitJob(c,a,s)}
  const q=s.cells[i],front=i===0?s.p:s.cells[i-1];
- if(c.soil[q]===255||c.protectedCell(q)||c.moisture[q]>.86){j.leaving=true;return exitJob(c,a,s)}
+ if(c.soil[q]===255||c.protectedCell(q)||foreignProjectAt(c,q)||c.moisture[q]>.86){j.leaving=true;return exitJob(c,a,s)}
  if(a.p!==front){localStep(c,a,s,front);return true}
  if(c.dist(a.p,q)!==1)return true;
  c.soil[q]--;c.stats.dug++;c.stats.secondaryDigs++;s.lastWork=c.tick;a.cargo='soil';

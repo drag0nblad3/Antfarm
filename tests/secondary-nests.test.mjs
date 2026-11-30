@@ -33,3 +33,12 @@ test('danger stops excavation and preserves unfinished work',()=>{
  assert.equal(secondaryConstructionStep(c,a),false);assert.equal(c.stats.secondaryDigs,0);
  assert.equal(secondaryReady(c,s),false);
 });
+
+test('collapsed exit does not teleport or erase a trapped worker or its soil load',()=>{
+ const {c,a,s}=fixture();assert.ok(secondaryConstructionStep(c,a));
+ assert.equal(a.p,s.cells[0]);assert.ok(secondaryConstructionStep(c,a));
+ assert.equal(a.cargo,'soil');c.soil[s.p]=255;
+ const prior=a.p;assert.ok(secondaryConstructionStep(c,a));
+ assert.equal(a.p,prior);assert.equal(a.cargo,'soil');assert.equal(c.stats.secondaryBlockedExits,1);
+ c.soil[s.p]=0;assert.ok(secondaryConstructionStep(c,a));assert.equal(a.p,s.p);
+});
