@@ -34,6 +34,6 @@ export function flyAvoidance(c,a){
 }
 export function validParasite(c,a){
  const p=a.parasite,u=a.flyAvoidUntil;
- return (p==null||isHost(c,a)&&Number.isFinite(p.remaining)&&p.remaining>0&&p.remaining<=30)&&
+ return (p==null||c.profile.id==='fire'&&!a.queen&&Number.isFinite(p.remaining)&&p.remaining>0&&p.remaining<=30)&&
  (u==null||Number.isSafeInteger(u)&&u>=0&&u<=c.tick+18)
 }
