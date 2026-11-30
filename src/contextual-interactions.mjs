@@ -19,7 +19,7 @@ export function localStrength(c,a,p=a.p){
  return {friends,rivals};
 }
 export function encounterDecision(c,a,other,b){
- const profile=interactionProfile(c),risk=threat(a,b),home=c.dist(a.p,c.entrance)<=5||!c.isSurface(a.p);
+ const profile=interactionProfile(c),risk=threat(a,b),home=c.dist(a.p,c.entrance)<=5||!c.isSurface(a.p)&&!a.intrusion;
  const {friends,rivals}=localStrength(c,a),balance=(friends+.5)/(rivals+.5);
  const hunger=clamp(1-a.crop/c.cropMax(a)),fragile=clamp(a.injury+Math.max(0,.45-a.energy));
  const load=a.returning||a.material||a.cargo;
