@@ -21,17 +21,19 @@ export function removeFeature(c,p){
  c.features.splice(c.features.indexOf(f),1);for(const g of c.features)if(g.anchor===p)delete g.anchor;indexes.delete(c.features);
  // Food remains where it was; removing a plant drops remaining food to ground.
  for(const food of c.food)if(food.p===p)delete food.elevated;
+ for(const b of c.wildlife??[])if(b.p===p)delete b.elevated;
  return true;
 }
 export function seedFeatures(c){
  if(!c.landscape)return;
  // A subset of existing remote plant resources gains height, without changing
  // starting quantities or access to the founding colony's nearest supplies.
- if(['baseline','common','distant','poor_habitat','climate_stress','productive','insect_meadow','aphid_meadow'].includes(c.scenario)){
+ if(['baseline','common','distant','poor_habitat','climate_stress','productive','insect_meadow','aphid_meadow','canopy_meadow','parasitoid_habitat'].includes(c.scenario)){
   for(const f of c.food){if(c.scenario==='aphid_meadow'&&f.type==='aphids')continue;if(!['sugar','leaves','aphids'].includes(f.type)||c.dist(f.p,c.entrance)<13||hash(f.p,c.terrainSeed)>.65)continue;
    if(!featureAt(c,f.p))addFeature(c,'plant',f.p,20+30*hash(f.p,c.terrainSeed+7));
    if(featureAt(c,f.p)?.kind==='plant')f.elevated=true;
   }
+  if(c.scenario==='canopy_meadow')for(const f of c.food){if(f.type!=='aphids'||c.protectedCell(f.p))continue;if(!featureAt(c,f.p))addFeature(c,'plant',f.p,35);if(support(featureAt(c,f.p)))f.elevated=true}
   for(const f of [...c.features])if(f.kind==='plant'&&hash(f.p,c.terrainSeed+66)<.5){const q=surfaceAdjacent(c,f.p).find(q=>c.isSurface(q)&&!featureAt(c,q)&&!c.food.some(v=>v.p===q)&&!c.protectedCell(q));if(q!=null&&addFeature(c,'branch',q,20,f.p)&&hash(q,c.terrainSeed+37)<.7){const source=c.food.find(v=>v.p===f.p&&v.elevated);if(source){source.p=q;source.elevated=true}}}
   for(let z=c.minZ+4;z<c.minZ+c.surfaceD-4;z+=12)for(let x=c.minX+4;x<c.minX+c.surfaceW-4;x+=12){
    const p=c.id(x,z,0),r=hash(p,c.terrainSeed+31);
