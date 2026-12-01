@@ -1,3 +1,4 @@
+import {updateNestLifecycle,deteriorateVacantNests} from './nest-lifecycle.mjs';
 import {makeRegions,installRegions,regionRecords,flushExterior} from './underground-fields.mjs';
 import {uniqueHomes} from './nest-identity.mjs';
 import {encounterDecision,rememberDanger,interactionProfile} from './contextual-interactions.mjs';
@@ -107,6 +108,7 @@ export class World {
  for(let i=0;i<n;i++)this.colonies[(i+offset)%n].agentStep();
  a.predatorStep(this.ants);
  for(const c of this.colonies.slice(1))for(const k of SHARED_LISTS)c[k]=a[k];
+ for(const c of this.colonies){updateNestLifecycle(c);deteriorateVacantNests(c)}
  flushExterior(this);
  }
 
