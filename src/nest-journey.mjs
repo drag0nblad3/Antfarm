@@ -1,3 +1,4 @@
+import {inspectExistingShaft} from './nest-sites.mjs';
 import {observeNursery} from './nursery-observation.mjs';
 import {pickupBrood,dropCarriedBrood} from './cargo-logistics.mjs';
 import {secondaryLocalStep} from './secondary-nests.mjs';
@@ -84,7 +85,7 @@ export function nestJourneyStep(c,a){
   a.nestJourney=j;j.phase='return';return true
  }
  if(!c.isSurface(a.p)){const old=a.p;if(!insideStep(c,a,from,from.p))c.walk(a,from.p);if(a.p===old)j.blocked++;else j.blocked=0;return true}
- if(a.p===to.p){const [x,z]=c.xyz(to.p),q=c.id(x,z,1);if(q==null||c.soil[q]||c.moisture[q]>.86||c.alarm[q]>.5){j.phase='return';return true}if(c.move(a,q))j.blocked=0;else j.blocked++;return true}
+ if(a.p===to.p){const [x,z]=c.xyz(to.p),q=c.id(x,z,1),shaft=inspectExistingShaft(c,to.p);if(!shaft||shaft.wet>.86||shaft.pathogen>.5||q==null||c.soil[q]||c.moisture[q]>.86||c.alarm[q]>.5){j.phase='return';return true}if(c.move(a,q))j.blocked=0;else j.blocked++;return true}
  nextSurface(c,a,j,true);return true
 }
 export function validNestJourney(c,a){

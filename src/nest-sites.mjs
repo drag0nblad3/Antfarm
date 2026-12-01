@@ -3,6 +3,15 @@
 import {territoryAt} from './territory.mjs';
 import {floodAt} from './surface-hydrology.mjs';
 import {shelterAt} from './surface-ecology.mjs';
+// Assess only the visible shaft and immediately connected chambers, never
+// the owner's vacancy clock or distant occupants.
+export function inspectExistingShaft(c,p){
+ if(!c.isSurface(p)||c.soil[p])return null;
+ const [x,z]=c.xyz(p);if(!c.valid(x,z,1))return null;
+ const q=c.id(x,z,1);if(c.soil[q])return null;
+ const cells=[q,...c.neighbors(q).filter(v=>!c.isSurface(v)&&!c.soil[v])];
+ return {open:cells.length,wet:Math.max(...cells.map(v=>c.moisture[v])),pathogen:Math.max(...cells.map(v=>c.pathogen?.[v]??0)),occupied:cells.reduce((n,v)=>n+(c.occ?.[v]??0),0)}
+}
 const clamp=v=>Math.max(0,Math.min(1,v));
 export function sitePressure(c,p){
  if(!c.landscape||!c.isSurface(p)||!c.world)return 0;
@@ -29,5 +38,5 @@ export function assessNestSite(c,p){
  const pressure=sitePressure(c,p),shelter=shelterAt(c,p);
  const room=c.neighbors(below).filter(q=>!c.isSurface(q)&&c.soil[q]===0).length;
  const quality=c.soil[below]===255?0:clamp(.35+.18*excavation+.10*shelter+.035*room+(!c.soil[below]&&room>0?.08:0)-.5*water-.55*pressure);
- return {p,quality,pressure,water,excavation,room};
+ const shaft=inspectExistingShaft(c,p);return {p,quality:clamp(quality-(shaft?.pathogen??0)*.18),pressure,water,excavation,room};
 }

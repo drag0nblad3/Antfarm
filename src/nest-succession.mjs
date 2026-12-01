@@ -5,7 +5,7 @@ export function updateNestSuccession(c){
  for(const s of allNests(c)){
   if(s.completed==null)continue;
   const cells=new Set(s.cells);
-  const occupied=c.ants.some(a=>(a.homeId??0)===s.nestId||cells.has(a.p)||a.nestJourney?.to===s.nestId||a.nestJourney?.from===s.nestId)||c.brood.some(b=>cells.has(b.p));
+  const occupied=c.ants.some(a=>(a.homeId??0)===s.nestId||cells.has(a.p)||a.nestJourney?.from===s.nestId)||c.brood.some(b=>cells.has(b.p));
   if(occupied){
    if(s.abandonedAt!=null){c.note('nest reoccupied',s.p);s.reoccupations=(s.reoccupations??0)+1}
    delete s.vacantSince;delete s.abandonedAt;continue
@@ -21,7 +21,7 @@ export function updateNestSuccession(c){
    if(c.soil[q]||c.occ[q]||c.moisture[q]<.72)continue;
    const [x,z,y]=c.xyz(q);if(y<2)continue;
    const above=c.id(x,z,y-1);
-   if(c.settleGranule(above)){s.decayGranules=(s.decayGranules??0)+1;break}
+   if(above!=null&&c.settleGranule(above)){s.decayGranules=(s.decayGranules??0)+1;break}
   }
  }
 }

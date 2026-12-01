@@ -106,3 +106,5 @@ Completed homes track vacancy after all affiliated workers, local occupants, bro
 
 ### Local vacant-nest reuse
 Scouts value an actually open shaft with adjacent cavity space. A firsthand local quorum can reclaim a vacant completed secondary nest, preserving soil and geometry and assigning a new colony-local ID for foreign acquisition. Conservative guards reject live occupants, brood, active jobs, blocked founding cells, flooding, stored biological resources and unresolved route references. Founding anchors cannot yet transfer. No distant vacancy knowledge is supplied to agents. Resource salvage and generalized founding ownership remain outstanding.
+
+Existing shafts now expose immediate physical observations (open space, moisture, contamination, occupancy), not remote abandonment metadata. Arriving journeys reject locally unsafe shafts. A prospective incoming journey alone no longer counts as reoccupation. Foreign ownership transfer remains pending.

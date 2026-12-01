@@ -10,5 +10,5 @@ test('vacancy is persistent, does not remove cells, and ends on actual return',(
 });
 test('brood and travelling residents prevent abandonment',()=>{
  const s={nestId:0,p:1,cells:[11],completed:0},c={landscape:true,primaryNest:s,secondaryNests:[],tick:96,bioMinutes:60,ants:[],brood:[{p:11}]};
- updateNestSuccession(c);assert.equal(s.vacantSince,undefined);c.brood=[];c.ants=[{homeId:1,p:2,nestJourney:{to:0}}];updateNestSuccession(c);assert.equal(s.vacantSince,undefined)
+ updateNestSuccession(c);assert.equal(s.vacantSince,undefined);c.brood=[];c.ants=[{homeId:1,p:2,nestJourney:{from:0}}];updateNestSuccession(c);assert.equal(s.vacantSince,undefined)
 });
