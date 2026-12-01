@@ -15,7 +15,7 @@ function fixture(){
  return {c,a,s,path}
 }
 test('old resident maintenance load becomes ordinary home-affiliated cargo',()=>{
- const {c,a,s,path}=fixture();assert.ok(c.move(a,s.nursery));a.cargo='soil';
+ const {c,a,s,path}=fixture();assert.ok(c.move(a,s.nursery));a.cargo='soil';c.stats.dug++;
  a.satelliteDuty={p:s.p,path,phase:'maintenance',since:c.tick,blocked:0,retire:false,maintenance:{target:s.cells[3],origin:s.nursery,started:c.tick,stage:'haul',repair:true}};
  const pos=a.p,crop=a.crop;assert.ok(migrateLegacyNestJob(c,a));assert.equal(a.p,pos);assert.equal(a.crop,crop);assert.equal(a.cargo,'soil');assert.equal(a.homeId,s.nestId);assert.equal(a.satelliteDuty,undefined);assert.ok(validAffiliation(c,a));
  const save=serializeColony(c);assert.equal(serializeColony(restoreColony(save)),save)

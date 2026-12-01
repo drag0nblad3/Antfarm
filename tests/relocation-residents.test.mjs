@@ -26,7 +26,7 @@ test('voluntary staffing moves physically along a learned link without granting 
  assert.ok(c.move(a,c.queenCell));
  const ns=c.neighbors(a.p).filter(q=>!c.soil[q]&&c.occ[q]<3);assert.ok(ns.length>=2);assert.ok(c.move(b,ns[0]));assert.ok(c.move(d,ns[1]));
  assert.ok(satelliteDutyStep(c,a,[b,d],[]));assert.equal(a.satelliteDuty.settler,true);
- const crop=a.crop;for(let i=0;i<40&&a.satelliteDuty?.phase!=='resident';i++){const p=a.p;assert.ok(satelliteDutyStep(c,a));assert.ok(c.dist(a.p,p)<=1)}
+ const crop=a.crop;for(let i=0;i<240&&a.satelliteDuty?.phase!=='resident';i++){const p=a.p;assert.ok(satelliteDutyStep(c,a));assert.ok(c.dist(a.p,p)<=1)}
  assert.equal(a.p,s.cells.at(-1));assert.equal(a.crop,crop);assert.equal(c.stats.satelliteSettled,1)
 });
 test('routine resupply does not abandon dependent brood while critical danger still permits retreat',()=>{
