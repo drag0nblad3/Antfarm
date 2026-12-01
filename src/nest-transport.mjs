@@ -35,12 +35,16 @@ export function recordNestLink(c,a,from,to){
  }
 }
 export function shareNestLink(c,a,near){
- if(!c.landscape||!c.secondaryNests.length||a.queen||c.isSurface(a.p)||rememberedStress(c,a)<.25||(c.tick+a.id)%24!==0)return false;
- if(a.nestLink&&age(c,a.nestLink.tick)<1440)return false;
- const b=near.find(b=>!b.queen&&b.injury<1&&c.dist(a.p,b.p)<=1&&b.nestLink?.source===b.id&&age(c,b.nestLink.tick)<1440);
+ if(!c.landscape||!c.secondaryNests.length||a.queen||c.isSurface(a.p))return false;
+ const local=c.secondaryNests.find(s=>s.cells.includes(a.p));
+ if(!local&&(rememberedStress(c,a)<.25||(c.tick+a.id)%24!==0))return false;
+ if(a.nestLink&&age(c,a.nestLink.tick)<1440&&(!local||a.nestLink.p===local.p))return false;
+ // At an occupied satellite, a new worker may learn the way home from a
+ // resident physically beside it. A copied route retains its original source.
+ const b=near.find(b=>!b.queen&&b.injury<1&&c.dist(a.p,b.p)<=1&&b.nestLink&&age(c,b.nestLink.tick)<1440&&pathOk(c,b.nestLink.path)&&b.nestLink.path[0]===c.entrance&&b.nestLink.path.at(-1)===b.nestLink.p&&(local?b.nestLink.p===local.p&&local.cells.includes(b.p):b.nestLink.source===b.id));
  if(!b)return false;
  const l=b.nestLink;
- a.nestLink={p:l.p,path:[...l.path],tick:l.tick,source:b.id};c.stats.secondaryRouteReports++;return true;
+ a.nestLink={p:l.p,path:[...l.path],tick:l.tick,source:l.source};c.stats.secondaryRouteReports++;if(local)c.stats.satelliteLocalRouteReports++;return true;
 }
 function suitableBrood(c,a,broodNear){
  // Move pupae first. Other stages require actual nurses at the destination.
@@ -128,7 +132,7 @@ export function secondaryExitStep(c,a){
  if(!c.landscape||a.queen||c.isSurface(a.p)||a.secondaryWork||a.nestTransfer||!c.secondaryNests.length)return false;
  const s=c.secondaryNests.find(s=>s.cells.includes(a.p));if(!s)return false;
  if(a.carryingBrood!=null)return false;
- if(secondaryLocalStep(c,a,s,s.p)&&a.p===s.p){a.returning=true;a.task='forage';a.trailStrength=0;a.route=[]}
+ if(secondaryLocalStep(c,a,s,s.p)&&a.p===s.p){a.returning=true;a.task='forage';a.trailStrength=0;const l=a.nestLink;a.route=l?.p===s.p&&pathOk(c,l.path)&&l.path[0]===c.entrance&&l.path.at(-1)===s.p?[...l.path.slice(0,-1)]:[]}
  return true;
 }
 export function validNestTransport(c,a){
