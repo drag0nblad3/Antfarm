@@ -1,3 +1,4 @@
+import {homeEntrance,homeNursery,sameHome} from './nest-affiliation.mjs';
 // Contact-scale home-range cues. Each colony deposits its own marks, not a
 // painted territory polygon. Rivals only sample marks at the next cell.
 const indexes=new WeakMap();
@@ -8,7 +9,7 @@ export function territoryAt(c,p){
 }
 export function markTerritory(c,a,p){
  if(!c.landscape||!c.world||!c.isSurface(p)||a.climbHeight>0||a.queen||a.cargo)return;
- if(!a.returning&&a.danger?.kind!=='guard'&&c.dist(p,c.entrance)>3)return;
+ if(!a.returning&&a.danger?.kind!=='guard'&&c.dist(p,homeEntrance(c,a))>3)return;
  const m=index(c),v=m.get(p),old=territoryAt(c,p),strength=Math.min(1,old+(a.returning&&a.trailStrength>0?.09:.025));
  if(v){v.strength=strength;v.tick=c.tick}else if(c.territory.length<Math.min(c.surfaceCount,4096)){const item={p,strength,tick:c.tick};c.territory.push(item);m.set(p,item)}
  c.stats.territoryMarks++;

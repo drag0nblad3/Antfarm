@@ -1,3 +1,4 @@
+import {homeEntrance,homeNursery,sameHome} from './nest-affiliation.mjs';
 // A leader only uses its own route memory; a follower must move physically to learn.
 export function initTandem(a){a.partner=null;a.tandemRole=null;a.tandemUntil=0;a.tandemRoute=[]}
 export function stopPair(c,a,b,success=false){for(const x of [a,b])if(x){x.partner=null;x.tandemRole=null;x.tandemUntil=0;x.tandemRoute=[]}if(success)c.stats.tandemSuccess++;else c.stats.tandemLost++}
@@ -17,8 +18,8 @@ export function tandemStep(c,a,near){
   if(a.p!==old&&c.isSurface(old)){const k=a.tandemRoute.lastIndexOf(a.p);if(k>=0)a.tandemRoute.length=k;else a.tandemRoute.push(old);if(a.tandemRoute.length>220)a.tandemRoute.shift()}
   return true;
  }
- if(!c.isSurface(a.p)||c.dist(a.p,c.entrance)>3||a.returning||a.task!=='forage'||a.memory.length<3||a.memoryFood!==a.foodGoal)return false;
- const b=near.find(x=>!x.queen&&x.partner==null&&!x.returning&&x.task==='forage'&&c.isSurface(x.p)&&x.memory.length<3&&x.cargo==null&&x.material==null&&x.carryingBrood==null);
+ if(!c.isSurface(a.p)||c.dist(a.p,homeEntrance(c,a))>3||a.returning||a.task!=='forage'||a.memory.length<3||a.memoryFood!==a.foodGoal)return false;
+ const b=near.find(x=>sameHome(c,a,x)&&!x.queen&&x.partner==null&&!x.returning&&x.task==='forage'&&c.isSurface(x.p)&&x.memory.length<3&&x.cargo==null&&x.material==null&&x.carryingBrood==null);
  if(b&&c.rand()<.2){a.partner=b.id;b.partner=a.id;a.tandemRole='leader';b.tandemRole='follower';a.tandemUntil=b.tandemUntil=c.tick+160;b.tandemRoute=[];b.foodGoal=a.foodGoal;c.stats.tandemStarts++;c.observeInteraction?.('tandem',a,b)}
  return false;
 }

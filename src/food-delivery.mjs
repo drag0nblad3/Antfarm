@@ -1,3 +1,4 @@
+import {homeEntrance,homeNursery,sameHome} from './nest-affiliation.mjs';
 // Individual food delivery state. Crop and protein remain the only stores;
 // delivery tracking measures actual carried food, not a second inventory.
 export function beginDelivery(c,a){
@@ -28,8 +29,8 @@ export function deliveryStep(c,a,near){
   // returners deeper in the nest are not all required to crowd the queen.
   if(hasDonatable&&(hungry.length||queen&&queen.crop<.45)&&c.rand()<.42)return true;
   if(queen&&queen.crop<.35&&hasDonatable&&c.rand()<.45)return true;
-  if(c.dist(a.p,c.entrance)>3&&d.shared>.12&&a.crop<.42&&a.protein<.15){finishDelivery(c,a);a.returning=false;a.task='idle';a.trip=0;a.decision=c.tick;return true}
-  if(!followTunnel(c,a,c.queenCell))c.walk(a,c.queenCell,false,true);
+  if(c.dist(a.p,homeEntrance(c,a))>3&&d.shared>.12&&a.crop<.42&&a.protein<.15){finishDelivery(c,a);a.returning=false;a.task='idle';a.trip=0;a.decision=c.tick;return true}
+  if(!followTunnel(c,a,homeNursery(c,a)))c.walk(a,homeNursery(c,a),false,true);
   return true;
  }
  finishDelivery(c,a);a.returning=false;a.trailStrength=0;a.trip=0;
@@ -47,15 +48,15 @@ function appendTrace(a,p,q){
 export function recordTunnel(c,a,p,q){
  if(!c.landscape||a.queen||a.cargo||a.tandemRole||a.material||a.secondaryWork||a.nestTransfer||a.satelliteDuty)return;
  if(c.dist(p,q)!==1){a.tunnelTrace=[];return}
- if(!c.isSurface(p)&&(!c.isSurface(q)||q===c.entrance)&&a.task==='forage'&&!a.returning){
+ if(!c.isSurface(p)&&(!c.isSurface(q)||q===homeEntrance(c,a))&&a.task==='forage'&&!a.returning){
   appendTrace(a,p,q);
-  if(q===c.entrance){const learned=a.tunnelTrace,old=a.tunnelMemory;const index=old?.indexOf(learned[0])??-1;const merged=index>0?[...old.slice(0,index),...learned]:learned;const unique=[];for(const cell of merged){const i=unique.lastIndexOf(cell);if(i>=0)unique.length=i+1;else unique.push(cell)}a.tunnelMemory=unique.slice(-80);a.tunnelTrace=[];a.trip=0}
+  if(q===homeEntrance(c,a)){const learned=a.tunnelTrace,old=a.tunnelMemory;const index=old?.indexOf(learned[0])??-1;const merged=index>0?[...old.slice(0,index),...learned]:learned;const unique=[];for(const cell of merged){const i=unique.lastIndexOf(cell);if(i>=0)unique.length=i+1;else unique.push(cell)}a.tunnelMemory=unique.slice(-80);a.tunnelTrace=[];a.trip=0}
  }else if(c.isSurface(p)&&!c.isSurface(q)){a.tunnelTrace=[]}
 }
 export function followTunnel(c,a,target){
  if(!c.landscape||a.cargo||a.material||!a.tunnelMemory?.length)return false;
- const path=a.tunnelMemory,i=path.indexOf(a.p),inbound=target===c.queenCell;
- if(i<0||!inbound&&target!==c.entrance)return false;
+ const path=a.tunnelMemory,i=path.indexOf(a.p),inbound=target===homeNursery(c,a);
+ if(i<0||!inbound&&target!==homeEntrance(c,a))return false;
  if(inbound&&c.dist(a.p,target)<=1)return false;
  const p=path[i+(inbound?-1:1)];
  if(p==null||c.dist(a.p,p)!==1||c.soil[p]||c.occ[p]>=3)return false;

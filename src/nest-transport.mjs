@@ -18,7 +18,7 @@ function remember(c,a,p,path,source=a.id){
 // Record only actual adjacent surface movement; construction and carrying
 // workers never fabricate a shortcut through terrain.
 export function recordNestLink(c,a,from,to){
- if(!c.landscape||a.queen||!c.secondaryNests.length||a.climbHeight>0)return;
+ if(!c.landscape||a.queen||a.homeNest!=null||!c.secondaryNests.length||a.climbHeight>0)return;
  if(!c.isSurface(from)||!c.isSurface(to)||c.dist(from,to)!==1){delete a.nestLinkTrace;return}
  let t=a.nestLinkTrace;
  if(!t||t.path.at(-1)!==from){
@@ -104,12 +104,12 @@ export function secondaryTransportStep(c,a,broodNear=[],existingOnly=false){
   if(s?.cells.includes(a.p)){
    if(!j.back&&!secondaryReady(c,s))j.back=true;
    if(!j.back&&a.p===(j.target??secondaryNurseryCell(s))){
-    const nurse=c.ants.some(v=>v!==a&&v.satelliteDuty?.p===s.p&&v.satelliteDuty.phase==='resident'&&c.dist(v.p,a.p)<=1&&v.energy>.45&&v.injury<.35&&(b.stage!=='larva'||c.profile.settings.fungus||v.protein>.12));
+    const nurse=c.ants.some(v=>v!==a&&(v.homeNest===s.p||(v.homeNest===s.p||v.satelliteDuty?.p===s.p&&v.satelliteDuty.phase==='resident'))&&c.dist(v.p,a.p)<=1&&v.energy>.45&&v.injury<.35&&(b.stage!=='larva'||c.profile.settings.fungus||v.protein>.12));
     const viableFungus=!c.profile.settings.fungus||c.gardens.some(g=>s.cells.includes(g.p)&&c.dist(a.p,g.p)<=1&&g.health>.4&&g.biomass>=.5);
     if(c.moisture[a.p]>.86||c.pathogen[a.p]>.35||(j.target==null?c.localBroodCount(a.p)>4:c.brood.filter(v=>v!==b&&v.p===a.p).length>=2)||!viableFungus||b.stage!=='pupa'&&!nurse){
      // One local alternative, discovered at the actual nursery, can use
      // an excavated extension. A blocked or unstaffed room is not capacity.
-     const q=j.target==null?c.neighbors(a.p).find(q=>s.cells.indexOf(q)>=5&&!c.soil[q]&&c.moisture[q]<.86&&c.pathogen[q]<.35&&c.brood.filter(v=>v!==b&&v.p===q).length<2&&(!c.profile.settings.fungus||c.gardens.some(g=>s.cells.includes(g.p)&&c.dist(q,g.p)<=1&&g.health>.4&&g.biomass>=.5))&&(b.stage==='pupa'||c.ants.some(v=>v!==a&&v.satelliteDuty?.p===s.p&&v.satelliteDuty.phase==='resident'&&c.dist(v.p,q)<=1&&v.energy>.45&&v.injury<.35&&(b.stage!=='larva'||c.profile.settings.fungus||v.protein>.12)))):null;
+     const q=j.target==null?c.neighbors(a.p).find(q=>s.cells.indexOf(q)>=5&&!c.soil[q]&&c.moisture[q]<.86&&c.pathogen[q]<.35&&c.brood.filter(v=>v!==b&&v.p===q).length<2&&(!c.profile.settings.fungus||c.gardens.some(g=>s.cells.includes(g.p)&&c.dist(q,g.p)<=1&&g.health>.4&&g.biomass>=.5))&&(b.stage==='pupa'||c.ants.some(v=>v!==a&&(v.homeNest===s.p||v.satelliteDuty?.p===s.p&&v.satelliteDuty.phase==='resident')&&c.dist(v.p,q)<=1&&v.energy>.45&&v.injury<.35&&(b.stage!=='larva'||c.profile.settings.fungus||v.protein>.12)))):null;
      if(q!=null){j.target=q;return true}j.back=true
     }
     else {release(c,a,b,true);return true}
@@ -136,7 +136,7 @@ export function secondaryTransportStep(c,a,broodNear=[],existingOnly=false){
 // Newly hatched workers and other workers without an active assignment must
 // leave isolated chambers through their real entrance, not the primary shaft.
 export function secondaryExitStep(c,a){
- if(!c.landscape||a.queen||c.isSurface(a.p)||a.secondaryWork||a.nestTransfer||!c.secondaryNests.length)return false;
+ if(!c.landscape||a.queen||a.homeNest!=null||c.isSurface(a.p)||a.secondaryWork||a.nestTransfer||!c.secondaryNests.length)return false;
  const s=c.secondaryNests.find(s=>s.cells.includes(a.p));if(!s)return false;
  if(a.carryingBrood!=null)return false;
  if(secondaryLocalStep(c,a,s,s.p)&&a.p===s.p){a.returning=true;a.task='forage';a.trailStrength=0;const l=a.nestLink;a.route=l?.p===s.p&&pathOk(c,l.path)&&l.path[0]===c.entrance&&l.path.at(-1)===s.p?[...l.path.slice(0,-1)]:[]}

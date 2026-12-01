@@ -1,13 +1,14 @@
+import {homeEntrance} from './nest-affiliation.mjs';
 // Bounded, local searches. Goals are the ant's existing route, its own nest,
 // or a sensed neighbor; no query discovers unseen food.
 import {canEnterLayer} from './layer-occupancy.mjs';
 import {floodAt} from './surface-hydrology.mjs';
-export function localPath(c,start,goal,{radius=8,limit=128,surface=c.isSurface(start),allowEntrance=false,avoid=new Set()}={}){
+export function localPath(c,start,goal,{radius=8,limit=128,surface=c.isSurface(start),allowEntrance=false,entrance=c.entrance,avoid=new Set()}={}){
  const queue=[start],parents=new Map([[start,null]]),depth=new Map([[start,0]]);
  for(let i=0;i<queue.length&&i<limit;i++){
   const p=queue[i];if(p!==start&&goal(p)){const path=[];for(let q=p;q!==null;q=parents.get(q))path.unshift(q);return path}
   if(depth.get(p)>=radius)continue;
-  const ns=c.neighbors(p).filter(q=>!parents.has(q)&&!avoid.has(q)&&!c.soil[q]&&(c.isSurface(q)===surface||allowEntrance&&q===c.entrance)&&canEnterLayer(c,q)&&(!surface||floodAt(c,q)<1.8));
+  const ns=c.neighbors(p).filter(q=>!parents.has(q)&&!avoid.has(q)&&!c.soil[q]&&(c.isSurface(q)===surface||allowEntrance&&q===entrance)&&canEnterLayer(c,q)&&(!surface||floodAt(c,q)<1.8));
   for(const q of ns){parents.set(q,p);depth.set(q,depth.get(p)+1);queue.push(q)}
  }
  return null;
@@ -24,23 +25,23 @@ export function consumeNavigation(c,a,kind,target){
  if(!c.move(a,step)){delete a.navPlan;return null}
  plan.path.shift();
  if(!plan.path.length){
-  if(kind==='return'){const idx=a.route.lastIndexOf(a.p);if(idx>=0)a.route.length=idx;else if(a.p===c.entrance)a.route=[];c.stats.routeRecoveries++}
+  if(kind==='return'){const idx=a.route.lastIndexOf(a.p);if(idx>=0)a.route.length=idx;else if(a.p===homeEntrance(c,a))a.route=[];c.stats.routeRecoveries++}
   else c.stats.nestDetours++;
   delete a.navPlan;
  }
  return step;
 }
 export function knownReturnDetour(c,a){
- const indices=new Map(),distance=c.dist(a.p,c.entrance);
+ const indices=new Map(),distance=c.dist(a.p,homeEntrance(c,a));
  // Favor forward progress, not the immediately abandoned breadcrumb.
- for(let i=Math.max(0,a.route.length-32);i<a.route.length;i++){const p=a.route[i];if(p!==a.p&&c.isSurface(p)&&c.dist(p,c.entrance)<distance)indices.set(p,i)}
+ for(let i=Math.max(0,a.route.length-32);i<a.route.length;i++){const p=a.route[i];if(p!==a.p&&c.isSurface(p)&&c.dist(p,homeEntrance(c,a))<distance)indices.set(p,i)}
  if(!indices.size&&distance>7)return null;
- const path=localPath(c,a.p,p=>indices.has(p)||p===c.entrance,{radius:7,limit:96,surface:true});
+ const path=localPath(c,a.p,p=>indices.has(p)||p===homeEntrance(c,a),{radius:7,limit:96,surface:true});
  if(!path||path.length<2)return null;
  return {step:path[1],path:path.slice(1),destination:path.at(-1),index:indices.get(path.at(-1))??-1};
 }
 export function returnDetourStep(c,a){
- const target=c.entrance;
+ const target=homeEntrance(c,a);
  if(consumeNavigation(c,a,'return',target)!=null)return true;
  if((a.returnRetry??0)>c.tick)return false;
  a.returnRetry=c.tick+5; c.stats.returnSearches++;
@@ -48,9 +49,9 @@ export function returnDetourStep(c,a){
  a.navPlan={kind:'return',target,path:d.path,expires:c.tick+12};return consumeNavigation(c,a,'return',target)!=null
 }
 export function nestApproach(c,a,target){
- if(c.isSurface(a.p)||c.isSurface(target)&&target!==c.entrance)return null;
+ if(c.isSurface(a.p)||c.isSurface(target)&&target!==homeEntrance(c,a))return null;
  const d=c.dist(a.p,target);if(d<2)return null;
- const path=localPath(c,a.p,p=>c.dist(p,target)<=1,{radius:Math.min(12,d+3),limit:160,surface:false,allowEntrance:target===c.entrance});
+ const path=localPath(c,a.p,p=>c.dist(p,target)<=1,{radius:Math.min(12,d+3),limit:160,surface:false,allowEntrance:target===homeEntrance(c,a),entrance:homeEntrance(c,a)});
  return path?.slice(1)??null;
 }
 export function nestDetourStep(c,a,target){

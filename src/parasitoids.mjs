@@ -1,3 +1,4 @@
+import {homeEntrance,homeNursery,sameHome} from './nest-affiliation.mjs';
 // A fire-ant-specific Pseudacteon-like parasitoid. Effects are modeled at
 // individual scale; other species do not receive the same parasite burden.
 import {daylight} from './landscape-networks.mjs';
@@ -47,10 +48,10 @@ export function parasiteStep(c,a,dt){
 export function parasiteExit(c,a){
  if(!a.parasite||a.parasite.remaining>.45||a.cargo||a.material||a.carryingBrood!=null||a.tandemRole||a.climbHeight>0||a.intrusion)return false;
  a.task='forage';a.returning=false;
- if(!c.isSurface(a.p)){if(!followTunnel(c,a,c.entrance))c.walk(a,c.entrance);c.stats.phoridExitSteps++;return true}
+ if(!c.isSurface(a.p)){if(!followTunnel(c,a,homeEntrance(c,a)))c.walk(a,homeEntrance(c,a));c.stats.phoridExitSteps++;return true}
  const ns=c.neighbors(a.p).filter(p=>c.isSurface(p)&&!c.soil[p]&&c.occ[p]<3);
- const safe=ns.sort((p,q)=>shelterAt(c,q)-shelterAt(c,p)||c.dist(q,c.entrance)-c.dist(p,c.entrance));
- if(c.dist(a.p,c.entrance)<4&&safe.length)c.move(a,safe[0]);
+ const safe=ns.sort((p,q)=>shelterAt(c,q)-shelterAt(c,p)||c.dist(q,homeEntrance(c,a))-c.dist(p,homeEntrance(c,a)));
+ if(c.dist(a.p,homeEntrance(c,a))<4&&safe.length)c.move(a,safe[0]);
  return true;
 }
 export function finishParasite(c,a,addPupa){

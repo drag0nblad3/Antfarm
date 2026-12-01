@@ -28,7 +28,7 @@ export function observeHomeStress(c,a){
  return true;
 }
 export function observeNestCandidate(c,a,force=false){
- if(!c.landscape||a.queen||a.returning||a.cargo||a.material||a.carryingBrood!=null||!a.scout||!surface(c,a)||c.dist(a.p,c.entrance)<5)return false;
+ if(!c.landscape||a.queen||a.homeNest!=null||a.returning||a.cargo||a.material||a.carryingBrood!=null||!a.scout||!surface(c,a)||c.dist(a.p,c.entrance)<5)return false;
  if(!force&&(c.tick+a.id)%12!==0)return false;
  const old=(a.nestObservations??[]).filter(v=>recent(c,v.tick));
  const prior=old.find(v=>v.p===a.p);

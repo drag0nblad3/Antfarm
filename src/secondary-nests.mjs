@@ -127,17 +127,17 @@ export function secondaryConstructionStep(c,a,existingOnly=false){
  c.digScent[q]+=1;c.observeInteraction?.('dig',a,{p:q});markCompletion(c,s);return true;
 }
 export function secondaryMetrics(c){
- return c.secondaryNests.map(s=>({p:s.p,open:s.cells.filter(q=>!c.soil[q]).length,total:s.cells.length,ready:secondaryReady(c,s),everCompleted:s.completed!=null,extensions:Math.max(0,s.cells.length-5),maintenance:c.ants.filter(a=>a.satelliteDuty?.p===s.p&&a.satelliteDuty.phase==='maintenance').length,workers:c.ants.filter(a=>a.secondaryWork?.p===s.p).length,brood:c.brood.filter(b=>s.cells.includes(b.p)).length,transfers:c.ants.filter(a=>a.nestTransfer?.p===s.p).length,residents:c.ants.filter(a=>a.satelliteDuty?.p===s.p&&a.satelliteDuty.phase==='resident'&&s.cells.includes(a.p)).length,supply:c.ants.filter(a=>a.satelliteDuty?.p===s.p&&!['resident','localForage'].includes(a.satelliteDuty.phase)).length,foragers:c.ants.filter(a=>a.satelliteDuty?.p===s.p&&a.satelliteDuty.phase==='localForage').length,seeds:c.granaries.filter(g=>s.cells.includes(g.p)).reduce((n,g)=>n+g.amount,0),fungus:c.gardens.filter(g=>s.cells.includes(g.p)).reduce((n,g)=>n+g.biomass,0)}));
+ return c.secondaryNests.map(s=>({p:s.p,open:s.cells.filter(q=>!c.soil[q]).length,total:s.cells.length,ready:secondaryReady(c,s),everCompleted:s.completed!=null,extensions:Math.max(0,s.cells.length-5),maintenance:c.ants.filter(a=>a.satelliteDuty?.p===s.p&&a.satelliteDuty.phase==='maintenance').length,workers:c.ants.filter(a=>a.secondaryWork?.p===s.p).length,brood:c.brood.filter(b=>s.cells.includes(b.p)).length,transfers:c.ants.filter(a=>a.nestTransfer?.p===s.p).length,residents:c.ants.filter(a=>(a.homeNest===s.p||a.satelliteDuty?.p===s.p&&a.satelliteDuty.phase==='resident')&&s.cells.includes(a.p)).length,affiliated:c.ants.filter(a=>a.homeNest===s.p).length,supply:c.ants.filter(a=>a.satelliteDuty?.p===s.p&&!['resident','localForage'].includes(a.satelliteDuty.phase)).length,foragers:c.ants.filter(a=>a.satelliteDuty?.p===s.p&&a.satelliteDuty.phase==='localForage').length,seeds:c.granaries.filter(g=>s.cells.includes(g.p)).reduce((n,g)=>n+g.amount,0),fungus:c.gardens.filter(g=>s.cells.includes(g.p)).reduce((n,g)=>n+g.biomass,0)}));
 }
 export function validSecondary(c){
  const list=c.secondaryNests,seen=new Set(),used=new Set();
  const tick=t=>Number.isSafeInteger(t)&&t>=0&&t<=c.tick;
  if(!Array.isArray(list)||list.length>8||!c.landscape&&list.length)return false;
  for(const s of list){
-  if(!s||!Number.isInteger(s.p)||!c.isSurface(s.p)||seen.has(s.p)||s.p===c.entrance||!tick(s.created)||!tick(s.lastWork)||s.lastWork<s.created||s.completed!=null&&(!tick(s.completed)||s.completed<s.created)||!Array.isArray(s.cells)||s.cells.length<5||s.cells.length>MAX_SECONDARY_CELLS)return false;
+  if(!s||!Number.isInteger(s.p)||!c.isSurface(s.p)||seen.has(s.p)||s.p===c.entrance||!tick(s.created)||!tick(s.lastWork)||s.lastWork<s.created||s.completed!=null&&(!tick(s.completed)||s.completed<s.created)||!Array.isArray(s.cells)||s.cells.length<5||s.cells.length>c.n-c.surfaceCount)return false;
   if(![[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dz])=>footprint(c,s.p,dx,dz)?.every((q,i)=>q===s.cells[i])))return false;
   const prefix=new Set(s.cells.slice(0,5));if(prefix.size!==5)return false;
- for(const q of s.cells.slice(5)){if(!Number.isSafeInteger(q)||q<c.surfaceCount||q>=c.n||prefix.has(q)||c.dist(q,s.p)>8||!c.neighbors(q).some(v=>prefix.has(v)))return false;prefix.add(q)}
+ for(const q of s.cells.slice(5)){if(!Number.isSafeInteger(q)||q<c.surfaceCount||q>=c.n||prefix.has(q)||!c.neighbors(q).some(v=>prefix.has(v)))return false;prefix.add(q)}
  seen.add(s.p);for(const q of s.cells){if(used.has(q))return false;used.add(q)}
  }
  for(const a of c.ants){const j=a.secondaryWork;if(j!=null&&(!c.landscape||a.queen||!seen.has(j.p)||!tick(j.started)||typeof j.leaving!=='boolean'||a.cargo!=null&&a.cargo!=='soil'||!ground(c,a)&&!list.find(s=>s.p===j.p).cells.includes(a.p)))return false}
