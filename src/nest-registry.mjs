@@ -23,7 +23,7 @@ export function migrateRegistry(c,record){
   initializePrimary(c,queue);
   for(const s of c.secondaryNests){s.nestId=allocateNestId(c);s.nursery=s.cells[4]}
  }
- for(const a of c.ants)if(a.homeNest!=null&&a.homeId==null){const s=c.secondaryNests.find(s=>s.p===a.homeNest);if(s)a.homeId=s.nestId}
+ for(const a of c.ants)if(a.homeId==null){if(a.homeNest==null)a.homeId=0;else{const s=c.secondaryNests.find(s=>s.p===a.homeNest);if(s)a.homeId=s.nestId}}
 }
 export function validRegistry(c){
  const records=allNests(c),ids=new Set(),cells=new Set(),p=c.primaryNest;

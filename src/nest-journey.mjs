@@ -40,7 +40,7 @@ function clear(c,a,aborted){
  if(a.nestJourney?.brood!=null){dropCarriedBrood(c,a,c.brood.find(b=>b.id===a.carryingBrood));c.stats.secondaryBroodAborted++}
  if(a.material?.type==='fungus')discardGardenMaterial(c,a);
  delete a.nestJourney;delete a.navPlan;a.trailStrength=0;a.returning=c.isSurface(a.p);a.task=a.queen?'queen':a.returning||a.material?'forage':'nurse';a.decision=c.tick;
- if(aborted)c.stats.satelliteDepartures++
+ if(aborted&&!a.queen)c.stats.satelliteDepartures++
 }
 function nextSurface(c,a,j,forward){
  const i=j.path.indexOf(a.p),q=i<0?c.neighbors(a.p).find(q=>j.path.includes(q)&&c.isSurface(q)&&!c.soil[q]):j.path[i+(forward?1:-1)];
@@ -53,26 +53,30 @@ const insideStep=secondaryLocalStep;
 export function nestJourneyStep(c,a){
  const j=a.nestJourney;if(!j)return false;
  const from=nestById(c,j.from),to=nestById(c,j.to);if(!from||!to){clear(c,a,true);return true}
- if(j.brood!=null&&!c.brood.some(b=>b.id===j.brood)){delete j.brood;a.carryingBrood=null;j.phase='return';c.stats.secondaryBroodAborted++}
+ if(j.brood!=null&&!c.brood.some(b=>b.id===j.brood)){delete j.brood;delete j.target;a.carryingBrood=null;j.phase='return';c.stats.secondaryBroodAborted++}
  if(a.material?.type==='fungus'&&c.tick>=a.material.until)discardGardenMaterial(c,a);
  if(j.phase==='outbound'&&(a.energy<.35||a.water<.25||a.injury>.35||age(c,j.since)>720||j.blocked>=12)){j.phase='return';j.blocked=0}
  if(j.phase==='return'){
   if(to.cells.includes(a.p)){if(!insideStep(c,a,to,to.p))j.blocked++;return true}
   if(!c.isSurface(a.p)){clear(c,a,true);return true}
-  if(a.p===from.p){const [x,z]=c.xyz(from.p);if(c.move(a,c.id(x,z,1)))clear(c,a,true);return true}
+  if(a.p===from.p){const [x,z]=c.xyz(from.p);if(c.move(a,c.id(x,z,1)))clear(c,a,!j.delivered);return true}
   if(!nextSurface(c,a,j,false)&&j.blocked>=12){const i=j.path.indexOf(a.p);a.route=i>=0?j.path.slice(0,i):[];if(a.queen){a.returning=true;c.returnStep(a)}else clear(c,a,true)}
   return true
  }
  if(to.cells.includes(a.p)){
   if(c.soil[a.p]||c.moisture[a.p]>=.86||c.pathogen[a.p]>.5||c.alarm[a.p]>.65){j.phase='return';return true}
-  if(a.p!==to.nursery){if(insideStep(c,a,to,to.nursery))j.blocked=0;else j.blocked++;return true}
+  const target=j.target??to.nursery;
+  if(a.p!==target){if(insideStep(c,a,to,target))j.blocked=0;else j.blocked++;return true}
   // A visiting carrier takes firsthand evidence back to the old home.
   if(!a.queen)observeNursery(c,a,to,c.ants.filter(v=>v!==a&&c.dist(v.p,a.p)<=1),c.localBrood(a.p));
   if(j.brood!=null){
-   const b=c.brood.find(b=>b.id===j.brood),nurse=c.ants.some(v=>v!==a&&!v.queen&&homeEntrance(c,v)===to.p&&c.dist(v.p,a.p)<=1&&v.energy>.45&&v.injury<.35&&(b?.stage!=='larva'||c.profile.settings.fungus||v.protein>.12));
-   const fungus=!c.profile.settings.fungus||c.gardens.some(g=>to.cells.includes(g.p)&&c.dist(a.p,g.p)<=1&&g.health>.4&&g.biomass>=.5);
-   if(!b||c.pathogen[a.p]>.35||c.localBroodCount(a.p)>4||!fungus||b.stage!=='pupa'&&!nurse){j.phase='return';return true}
-   dropCarriedBrood(c,a,b);delete j.brood;c.stats.secondaryBroodDelivered++;if(b.stage==='egg')c.stats.secondaryEggsDelivered++;if(b.stage==='larva')c.stats.secondaryLarvaeDelivered++;j.phase='return';return true
+   const b=c.brood.find(b=>b.id===j.brood);
+   const suitable=q=>to.cells.includes(q)&&!c.soil[q]&&c.moisture[q]<.86&&c.pathogen[q]<.35&&c.alarm[q]<.65&&c.brood.filter(v=>v!==b&&v.p===q).length<4&&(!c.profile.settings.fungus||c.gardens.some(g=>to.cells.includes(g.p)&&c.dist(q,g.p)<=1&&g.health>.4&&g.biomass>=.5))&&(b?.stage==='pupa'||c.ants.some(v=>v!==a&&!v.queen&&homeEntrance(c,v)===to.p&&c.dist(v.p,q)<=1&&v.energy>.45&&v.injury<.35&&(b?.stage!=='larva'||c.profile.settings.fungus||v.protein>.12)));
+   if(!b||!suitable(a.p)){
+    const q=j.target==null&&b?c.neighbors(a.p).find(suitable):null;
+    if(q!=null){j.target=q;return true}j.phase='return';return true
+   }
+   dropCarriedBrood(c,a,b);delete j.brood;delete j.target;j.delivered=true;c.stats.secondaryBroodDelivered++;if(b.stage==='egg')c.stats.secondaryEggsDelivered++;if(b.stage==='larva')c.stats.secondaryLarvaeDelivered++;j.phase='return';return true
   }
   if(a.material?.type==='fungus'){const r=depositFungalFragment(c,a);if(!r)discardGardenMaterial(c,a);else{c.stats.satelliteFungusDelivered+=r.amount;if(r.created)c.stats.satelliteGardensFounded++}}
   delete a.nestJourney;
@@ -86,7 +90,7 @@ export function nestJourneyStep(c,a){
 export function validNestJourney(c,a){
  const j=a.nestJourney;if(j==null)return true;
  const from=nestById(c,j.from),to=nestById(c,j.to);
- return !!from&&!!to&&from!==to&&from.nestId===(a.homeId??0)&&to.completed!=null&&!a.satelliteDuty&&!a.nestTransfer&&!a.secondaryWork&&!a.cargo&&(j.brood==null?a.carryingBrood==null:Number.isSafeInteger(j.brood)&&j.brood===a.carryingBrood&&!a.queen&&!a.material)&&(!a.material||['fungus','leaves','seeds'].includes(a.material.type))&&['outbound','return'].includes(j.phase)&&Number.isSafeInteger(j.since)&&j.since>=0&&j.since<=c.tick&&Number.isSafeInteger(j.blocked)&&j.blocked>=0&&validSurfacePath(c,j.path,{from:from.p,to:to.p})
+ return !!from&&!!to&&from!==to&&from.nestId===(a.homeId??0)&&(to.completed!=null||j.phase==='return')&&!a.satelliteDuty&&!a.nestTransfer&&!a.secondaryWork&&!a.cargo&&(j.brood==null?a.carryingBrood==null:Number.isSafeInteger(j.brood)&&j.brood===a.carryingBrood&&!a.queen&&!a.material)&&(!a.material||['fungus','leaves','seeds'].includes(a.material.type))&&(j.target==null||Number.isSafeInteger(j.target)&&to.cells.includes(j.target)&&j.brood!=null)&&(j.delivered==null||j.delivered===true&&j.phase==='return'&&j.brood==null)&&['outbound','return'].includes(j.phase)&&Number.isSafeInteger(j.since)&&j.since>=0&&j.since<=c.tick&&Number.isSafeInteger(j.blocked)&&j.blocked>=0&&validSurfacePath(c,j.path,{from:from.p,to:to.p})
 }
 
 // A queen only starts from her own local stress and independent, recent
