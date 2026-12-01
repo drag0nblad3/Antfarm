@@ -43,3 +43,11 @@ test('blocked shaft and disconnected or excessive reserved cells are rejected sa
  assert.equal(startSatelliteMaintenance(c,a,s,a.satelliteDuty,[b],brood),false);assert.equal(a.cargo,null);
  const old=s.cells.slice();s.cells.push(c.queenCell);assert.equal(validSecondary(c),false);s.cells=old;assert.ok(validSecondary(c))
 });
+
+test('isolated excavated extensions do not count as usable brood capacity',()=>{
+ const {c,a,s}=fixture(),q=c.neighbors(a.p).find(q=>!s.cells.includes(q)&&!c.isSurface(q)&&c.soil[q]!==255);
+ assert.notEqual(q,undefined);s.cells.push(q);c.soil[q]=0;c.moisture[q]=.5;
+ assert.equal(secondaryBroodCapacity(c,s),6);
+ c.soil[q]=1;assert.equal(secondaryBroodCapacity(c,s),4);
+ c.soil[s.cells[0]]=1;assert.equal(secondaryBroodCapacity(c,s),0)
+});
