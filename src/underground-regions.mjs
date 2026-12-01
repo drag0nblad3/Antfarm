@@ -1,13 +1,13 @@
 // Experimental append-only underground address allocator. The live engine
 // still uses its dense core; this class allocates addresses, not soil or ants.
 // Core and surface IDs never change; exterior tiles are appended in recorded order.
-import {cellId,coordinates,validCell,adjacentCells} from './landscape.mjs';
+import {cellId,coordinates,validCell} from './landscape.mjs';
 const key=(x,z)=>x+':'+z;
 export class UndergroundRegions {
  constructor(layout,{tileSize=8,maxTiles=24,records=[]}={}){
   if(!Number.isSafeInteger(tileSize)||tileSize<2||tileSize>16||!Number.isSafeInteger(maxTiles)||maxTiles<1||maxTiles>128||!Array.isArray(records)||records.length>maxTiles)throw Error('Invalid region configuration');
   this.layout=layout;this.tileSize=tileSize;this.maxTiles=maxTiles;this.base=layout.n;this.n=this.base;this.tiles=[];this.byTile=new Map();this.columns=new Map();
-  for(const r of records){if(!r||!Number.isSafeInteger(r.x)||!Number.isSafeInteger(r.z)||r.x%tileSize||r.z%tileSize||!this.allocate(r.x,r.z)||this.tiles.at(-1).x!==r.x||this.tiles.at(-1).z!==r.z)throw Error('Invalid region record')}
+  for(const r of records){if(!r||!Number.isSafeInteger(r.x)||!Number.isSafeInteger(r.z)||r.x%tileSize||r.z%tileSize||this.byTile.has(key(r.x,r.z))||!this.allocate(r.x,r.z)||this.tiles.at(-1).x!==r.x||this.tiles.at(-1).z!==r.z)throw Error('Invalid region record')}
  }
  tileOrigin(x,z){return [Math.floor(x/this.tileSize)*this.tileSize,Math.floor(z/this.tileSize)*this.tileSize]}
  // Allocation is an explicit environment operation; sensing must not call it.
