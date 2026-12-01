@@ -1,3 +1,4 @@
+import {depositSeeds} from './resource-storage.mjs';
 // Local surface excursions anchored to a secondary entrance. These workers
 // do not use the primary nest's food trail, or query remote food locations.
 import {secondaryLocalStep} from './secondary-nests.mjs';
@@ -83,10 +84,7 @@ export function storeSatelliteSeeds(c,a,s){
  const choices=[a.p,...c.neighbors(a.p)].filter(p=>s.cells.includes(p)&&!c.soil[p]&&c.moisture[p]<.65&&c.pathogen[p]<.35);
  if(!choices.length)return false;
  choices.sort((p,q)=>Math.abs(c.moisture[p]-.32)-Math.abs(c.moisture[q]-.32)||p-q);
- const p=choices[0];let g=c.granaries.find(g=>g.p===p);
- if(!g){g={p,amount:0};c.granaries.push(g)}
- g.amount+=a.material.amount;c.stats.seedStored+=a.material.amount;c.stats.satelliteSeedsStored+=a.material.amount;
- a.material=null;c.observeInteraction?.('dump',a);return true
+ const amount=depositSeeds(c,a,choices[0]);if(!amount)return false;c.stats.satelliteSeedsStored+=amount;return true
 }
 export function validSatelliteForage(c,s,f){
  return !!s&&!!f&&Array.isArray(f.path)&&(!f.path.length||validSurfacePath(c,f.path,{min:1,max:40,from:s.p})&&f.path.every(p=>c.dist(p,s.p)<=12))&&Number.isSafeInteger(f.started)&&f.started>=0&&f.started<=c.tick&&typeof f.back==='boolean'&&Number.isSafeInteger(f.blocked)&&f.blocked>=0&&['sugar','protein','leaves'].includes(f.goal)
