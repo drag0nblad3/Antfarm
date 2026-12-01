@@ -103,3 +103,6 @@ Final migration guards clear an obsolete alternate delivery target when carried 
 
 ### Nest succession, first stage
 Completed homes track vacancy after all affiliated workers, local occupants, brood and active journeys are absent. Three simulated days of vacancy marks abandonment; actual return clears it. Damp vacant cavities receive bounded ordinary soil settling attempts, conserving soil. Records remain owned by their original colony in this stage; rival occupation and ownership release are not implemented. Thresholds are provisional. Tests cover vacancy and return; full integration pending.
+
+### Local vacant-nest reuse
+Scouts value an actually open shaft with adjacent cavity space. A firsthand local quorum can reclaim a vacant completed secondary nest, preserving soil and geometry and assigning a new colony-local ID for foreign acquisition. Conservative guards reject live occupants, brood, active jobs, blocked founding cells, flooding, stored biological resources and unresolved route references. Founding anchors cannot yet transfer. No distant vacancy knowledge is supplied to agents. Resource salvage and generalized founding ownership remain outstanding.

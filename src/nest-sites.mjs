@@ -28,6 +28,6 @@ export function assessNestSite(c,p){
  const water=clamp(floodAt(c,p)+Math.max(0,wet-.72)*3);
  const pressure=sitePressure(c,p),shelter=shelterAt(c,p);
  const room=c.neighbors(below).filter(q=>!c.isSurface(q)&&c.soil[q]===0).length;
- const quality=c.soil[below]===255?0:clamp(.35+.18*excavation+.10*shelter+.035*room-.5*water-.55*pressure);
+ const quality=c.soil[below]===255?0:clamp(.35+.18*excavation+.10*shelter+.035*room+(!c.soil[below]&&room>0?.08:0)-.5*water-.55*pressure);
  return {p,quality,pressure,water,excavation,room};
 }
