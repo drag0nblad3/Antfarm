@@ -21,7 +21,7 @@ export function knownNestRoutes(c,a){
 export function beginNestJourney(c,a,route){
  const from=nestById(c,route.from),to=nestById(c,route.to);
  if(!from||!to||from===to||from.nestId!==(a.homeId??0)||to.completed==null||!from.cells.includes(a.p)||a.replete||a.intrusion||a.cargo||a.carryingBrood!=null||a.secondaryWork||a.nestTransfer||a.satelliteDuty||a.tandemRole||a.nestJourney||a.material&&a.material.type!=='fungus'||!validSurfacePath(c,route.path,{from:from.p,to:to.p}))return false;
- a.nestJourney={from:from.nestId,to:to.nestId,path:[...route.path],phase:'outbound',since:c.tick,blocked:0};a.returning=false;a.task=a.queen?'queen':'forage';a.trailStrength=0;delete a.navPlan;return true
+ a.nestJourney={from:from.nestId,to:to.nestId,path:[...route.path],phase:'outbound',since:c.tick,blocked:0};a.returning=false;a.task=a.queen?'queen':'forage';a.trailStrength=0;delete a.navPlan;delete a.scout;delete a.delivery;a.tunnelTrace=[];return true
 }
 export function considerNestJourney(c,a,near){
  if(!c.landscape||a.queen||a.replete||a.intrusion||a.cargo||a.material||a.carryingBrood!=null||a.tandemRole||a.satelliteDuty||a.nestTransfer||a.secondaryWork||c.isSurface(a.p)||a.task!=='nurse'||a.energy<.65||a.water<.55||a.crop<.45||a.injury>.2||rememberedStress(c,a)<.5||(c.tick+a.id)%48!==0)return false;
@@ -73,7 +73,7 @@ export function nestJourneyStep(c,a){
   }
   if(a.material?.type==='fungus'){const r=depositFungalFragment(c,a);if(!r)discardGardenMaterial(c,a);else{c.stats.satelliteFungusDelivered+=r.amount;if(r.created)c.stats.satelliteGardensFounded++}}
   delete a.nestJourney;
-  if(adoptHome(c,a,to.p)){c.stats.satelliteSettled++;c.stats.satelliteResidents++;return true}
+  if(adoptHome(c,a,to.p)){if(a.queen)c.note('queen settled in another nest',a.p);else{c.stats.satelliteSettled++;c.stats.satelliteResidents++}return true}
   a.nestJourney=j;j.phase='return';return true
  }
  if(!c.isSurface(a.p)){const old=a.p;if(!insideStep(c,a,from,from.p))c.walk(a,from.p);if(a.p===old)j.blocked++;else j.blocked=0;return true}

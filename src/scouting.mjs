@@ -5,7 +5,7 @@ import {chooseNestRevisit} from './nest-scouting.mjs';
 const DIRECTIONS=Array.from({length:16},(_,i)=>[Math.cos(i*Math.PI/8),Math.sin(i*Math.PI/8)]);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export function scoutStart(c,a){
- if(!c.landscape||a.returning||a.cargo||a.material||a.tandemRole)return;
+ if(!c.landscape||a.returning||a.cargo||a.material||a.tandemRole||a.nestJourney)return;
  const failures=a.emptyTrips??0,known=a.memoryFood===a.foodGoal&&a.memory.length>2;
  const revisit=a.homeNest==null?chooseNestRevisit(c,a):null;
  const exploring=revisit!=null||failures>=2||!known&&c.rand()<.42||c.rand()<.07;
