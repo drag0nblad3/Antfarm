@@ -1,13 +1,15 @@
+import {nestHomes} from './nest-affiliation.mjs';
 import {foodOdor,surfaceWind} from './local-odor.mjs';
 // Observational metrics only. These measurements are never supplied to workers.
 export function forageDiagnostics(c){
  const inventory={},reachable={},sensed={},airborne={};const wind=surfaceWind(c);
+ const homes=nestHomes(c).map(h=>c.xyz(h.entrance));
  const surfaceWorkers=c.ants.filter(a=>!a.queen&&c.isSurface(a.p));
  const returning=c.ants.filter(a=>!a.queen&&a.returning);
  let farthest=0;
  for(const f of c.food){
   inventory[f.type]=(inventory[f.type]??0)+f.amount;
-  const [x,z]=c.xyz(f.p),[ex,ez]=c.xyz(c.entrance),dist=Math.hypot(x-ex,z-ez)*(c.surfaceScaleM??1);
+  const [x,z]=c.xyz(f.p),dist=Math.min(...homes.map(([ex,ez])=>Math.hypot(x-ex,z-ez)))*(c.surfaceScaleM??1);
   farthest=Math.max(farthest,dist);
   if(dist<=c.rangeM)reachable[f.type]=(reachable[f.type]??0)+f.amount;
   if(surfaceWorkers.some(a=>c.dist(a.p,f.p)<=4))sensed[f.type]=(sensed[f.type]??0)+f.amount;

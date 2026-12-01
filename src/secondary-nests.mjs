@@ -45,7 +45,7 @@ export function secondaryBroodCapacity(c,s){
  if(!secondaryReady(c,s))return 0;
  const allowed=new Set(s.cells),seen=new Set(),queue=[secondaryNurseryCell(s)];seen.add(queue[0]);
  for(let i=0;i<queue.length;i++)for(const q of c.neighbors(queue[i]))if(allowed.has(q)&&!seen.has(q)&&!c.soil[q]&&c.moisture[q]<.86&&c.pathogen[q]<.35){seen.add(q);queue.push(q)}
- return Math.min(24,4+2*s.cells.slice(5).filter(q=>seen.has(q)).length)
+ return Math.min(c.cap,4+2*s.cells.slice(5).filter(q=>seen.has(q)).length)
 }
 export function secondaryReady(c,s){
  return !c.soil[s.p]&&s.cells.slice(0,5).every(q=>!c.soil[q]&&(c.moisture[q]??0)<.86);

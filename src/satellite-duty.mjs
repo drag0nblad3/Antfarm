@@ -179,8 +179,8 @@ export function satelliteDutyStep(c,a,near=[],broodNear=[],existingOnly=false){
 // measures movement of food, never adds or consumes a second inventory.
 export function trackSatelliteFood(c,a,b,q,protein=false){
  if(!c.landscape||!c.secondaryNests.length||!(q>0))return;
- const j=a.satelliteDuty;if(!j||!['resident','deliver'].includes(j.phase))return;
- const s=siteAt(c,j.p);
+ const j=a.satelliteDuty,p=a.homeNest??(j&&['resident','deliver'].includes(j.phase)?j.p:null);if(p==null)return;
+ const s=siteAt(c,p);
  if(!s||!atSite(s,a)||!atSite(s,b))return;
  c.stats[protein?'satelliteProteinShared':'satelliteCropShared']+=q;
 }

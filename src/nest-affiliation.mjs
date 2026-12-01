@@ -16,7 +16,7 @@ export function validAffiliation(c,a){return a.homeNest==null||Number.isSafeInte
 // not its physiology, learned nest link, age, thresholds or colony identity.
 export function adoptHome(c,a,entrance){
  const h=nestAt(c,entrance);
- if(!h||a.queen||a.cargo||a.material||a.carryingBrood!=null||a.tandemRole||a.nestTransfer||a.secondaryWork)return false;
+ if(!h||a.queen||a.intrusion||a.cargo||a.material||a.carryingBrood!=null||a.tandemRole||a.nestTransfer||a.secondaryWork)return false;
  if(h.record&&(!h.cells.includes(a.p)||h.record.completed==null||c.soil[a.p]||c.moisture[a.p]>=.86))return false;
  if(!h.record&&a.p!==c.queenCell)return false;
  if(homeEntrance(c,a)===h.entrance)return false;
@@ -38,8 +38,9 @@ export function allowedHomeDig(c,a,q){
  const h=homeEntrance(c,a),s=a.homeNest!=null?nestAtCell(c,a.p):null;
  if(a.homeNest!=null&&(!s||s.p!==h||c.moisture[q]>.86))return false;
  const colonies=c.world?.colonies??[c];
- for(const o of colonies)for(const other of o.secondaryNests??[])if(other!==s&&(other.cells.includes(q)||other.cells.some(p=>c.dist(p,q)===1)))return false;
- if(s&&!s.cells.includes(q)&&c.neighbors(q).some(p=>!c.isSurface(p)&&!c.soil[p]&&!s.cells.includes(p)))return false;
+ const adjacent=c.neighbors(q);
+ for(const o of colonies)for(const other of o.secondaryNests??[])if(other!==s&&(other.cells.includes(q)||adjacent.some(p=>other.cells.includes(p))))return false;
+ if(s&&!s.cells.includes(q)&&adjacent.some(p=>!c.isSurface(p)&&!c.soil[p]&&!s.cells.includes(p)))return false;
  return true
 }
 export function excavateHome(c,a,q){

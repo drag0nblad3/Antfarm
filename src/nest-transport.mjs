@@ -104,7 +104,7 @@ export function secondaryTransportStep(c,a,broodNear=[],existingOnly=false){
   if(s?.cells.includes(a.p)){
    if(!j.back&&!secondaryReady(c,s))j.back=true;
    if(!j.back&&a.p===(j.target??secondaryNurseryCell(s))){
-    const nurse=c.ants.some(v=>v!==a&&(v.homeNest===s.p||(v.homeNest===s.p||v.satelliteDuty?.p===s.p&&v.satelliteDuty.phase==='resident'))&&c.dist(v.p,a.p)<=1&&v.energy>.45&&v.injury<.35&&(b.stage!=='larva'||c.profile.settings.fungus||v.protein>.12));
+    const nurse=c.ants.some(v=>v!==a&&(v.homeNest===s.p||v.satelliteDuty?.p===s.p&&v.satelliteDuty.phase==='resident')&&c.dist(v.p,a.p)<=1&&v.energy>.45&&v.injury<.35&&(b.stage!=='larva'||c.profile.settings.fungus||v.protein>.12));
     const viableFungus=!c.profile.settings.fungus||c.gardens.some(g=>s.cells.includes(g.p)&&c.dist(a.p,g.p)<=1&&g.health>.4&&g.biomass>=.5);
     if(c.moisture[a.p]>.86||c.pathogen[a.p]>.35||(j.target==null?c.localBroodCount(a.p)>4:c.brood.filter(v=>v!==b&&v.p===a.p).length>=2)||!viableFungus||b.stage!=='pupa'&&!nurse){
      // One local alternative, discovered at the actual nursery, can use
