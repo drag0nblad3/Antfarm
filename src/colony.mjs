@@ -1,3 +1,4 @@
+import {updateNestSuccession} from './nest-succession.mjs';
 import {migrateLegacyNestJob} from './legacy-nest-jobs.mjs';
 import {recordHomeRoute,shareHomeRoute,validHomeRoutes} from './nest-route-memory.mjs';
 import {considerNestJourney,considerBroodJourney,nestJourneyStep,validNestJourney,queenJourneyStep} from './nest-journey.mjs';
@@ -165,7 +166,7 @@ export class Colony {
     if(a.task==='rest'&&this.rand()<.8)return;
     this.walk(a,a.task==='nurse'?homeNursery(this,a):a.task==='forage'?homeEntrance(this,a):null,false,a.task==='nurse')
   }
-  step(){if(this.world)throw Error('Step the shared world, not an attached colony');applyScenario(this,this.tick);this.tick++;this.rain*=.999;this.environmentStep(true);this.agentStep();this.predatorStep(this.ants);flushExterior(this);}
+  step(){if(this.world)throw Error('Step the shared world, not an attached colony');applyScenario(this,this.tick);this.tick++;this.rain*=.999;this.environmentStep(true);this.agentStep();this.predatorStep(this.ants);updateNestSuccession(this);flushExterior(this);}
   effectiveTemperature(){const days=this.tick*this.bioMinutes/1440;return this.temperature+2*Math.sin(days*Math.PI*2)+(this.scenario==='seasonal'?10*Math.sin(2*Math.PI*(days-20)/365):0)}
   environmentStep(shared){const dt=this.bioMinutes/1440;
     decayTerritory(this);
