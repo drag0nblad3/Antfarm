@@ -1,3 +1,4 @@
+import {unloadSolidCargo} from './cargo-logistics.mjs';
 // Secondary nursery duty is an individual, revocable assignment. Food stays
 // in real workers' crops/protein stores; no satellite inventory is created.
 import {secondaryReady,secondaryLocalStep} from './secondary-nests.mjs';
@@ -96,9 +97,8 @@ export function satelliteDutyStep(c,a,near=[],broodNear=[],existingOnly=false){
   if(atSite(s,a)){if(!secondaryLocalStep(c,a,s,s.p))j.blocked++;return true}
   if(!ground(c,a)){finish(c,a,true);return false}
   if(c.dist(a.p,s.p)>=3&&c.dist(a.p,c.entrance)>2&&!c.protectedCell(a.p)){
-   const q=a.wasteLoad??1;c.waste[a.p]+=q;c.pathogen[a.p]=c.clamp(c.pathogen[a.p]+.1);
-   c.stats.wasteRemoved++;c.stats.satelliteWasteDumped+=q;
-   a.cargo=null;delete a.wasteLoad;c.observeInteraction?.('dump',a);
+   const q=a.wasteLoad??1;if(!unloadSolidCargo(c,a))return true;
+   c.stats.satelliteWasteDumped+=q;
    if(a.energy<.4||a.water<.25){delete j.cleaning;beginReturn(c,a,j,true)}else transition(c,j,'outbound');
    return true
   }

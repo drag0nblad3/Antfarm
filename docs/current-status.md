@@ -33,3 +33,6 @@ Current detailed underground grid is fixed. Exterior candidate observations are 
 ## Validation acceptance
 
 Each functional milestone needs mechanism tests, invariant/resource checks, save/load continuation, natural matched-seed runs and relevant browser/device checks. Separate implemented behavior from observed natural behavior; record revision, seed, treatment, horizon and limitations. No numerical coefficient is automatically biological truth.
+
+### Cargo consistency consolidation
+Primary and satellite refuse disposal now use a common physical unload operation, retaining the caller's destination policy. Ordinary nursery and secondary relocation pickup/drop use the same cargo helpers. Carried brood must have one carrier at its actual position; dead brood clears the assignment at the brood-phase boundary, and older checkpoints with this transient dangling reference are normalized on restore. A duplicate or position mismatch is rejected, not silently teleported. Added focused roundtrip, loss and conservation tests. Full simulation and browser checks remain pending.
