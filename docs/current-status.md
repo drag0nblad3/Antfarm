@@ -58,3 +58,6 @@ The 3D terrain mesh now enumerates allocated negative/exterior chunk coordinates
 
 ### Exterior admission
 Surface scouts can now record provisional exterior candidates from the local surface only. A species-specific quorum of recent firsthand observers can request one bounded exterior tile per simulation tick. The request is applied only after all agents have acted, so resizing cannot invalidate an active turn's spatial buckets; no excavation or resources are granted by allocation. On a subsequent action workers reassess actual soil and hazards and remove real granules. The 24-tile limit is a conservative engineering cap, not a measured phone budget. Natural exterior construction frequency and full validation remain unmeasured.
+
+### Expanded scientific and 3D observation
+Scientific slices and cut controls use allocated extent, with explicit unallocated regions rather than fabricated open space. Overlay, selection, tracing and interventions use the translated world coordinates. Full snapshot fields are forced when live topology changes; network view frames actual cavity bounds. Surface relief remains the visual ground reference for exterior soil, while the underground lattice remains flat. Exterior shaft-mouth transitions still need device visual verification. No phone timing or natural exterior relocation result is claimed.

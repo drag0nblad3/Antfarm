@@ -16,7 +16,7 @@ const meshCell=(c,x,z,y)=>y>=0&&y<c.h&&(coreColumn(c,x,z)||!!c.regions&&c.valid(
 export function visibleSoil(c,x,z,y,cut,mode){
  if(!meshCell(c,x,z,y))return false;
  if(y===0)return c.soil[c.id(x,z,y)]!==0;
- if(mode==='surface')return y===1&&c.soil[c.id(x,z,y)]!==0;
+ if(mode==='surface')return coreColumn(c,x,z)&&y===1&&c.soil[c.id(x,z,y)]!==0;
  if(mode==='network'||mode==='overview')return y>0&&c.soil[c.id(x,z,y)]!==0;
  return z>=cut&&c.soil[c.id(x,z,y)]!==0;
 }

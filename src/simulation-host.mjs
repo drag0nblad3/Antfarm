@@ -9,9 +9,11 @@ const pick=(obj,keys)=>Object.fromEntries(keys.map(k=>[k,obj[k]]));
 export class SimulationHost {
  constructor({depth=LEGACY_DEPTH,landscape=false}={}){this.depth=depth;this.landscape=landscape;this.sim=new Colony(42,{depth,landscape});this.world=null;this.fieldCache=new WeakMap()}
  snapshot(requestedFields=fields,{delta=false,track=false}={}){
-  const chosen=Array.isArray(requestedFields)?fields.filter(k=>requestedFields.includes(k)):fields;
+  const source=this.world?.colonies??[this.sim],layoutChanged=source.some(c=>this.layoutSizes?.get(c)!==c.n);this.layoutSizes??=new WeakMap();
+  const chosen=layoutChanged?fields:Array.isArray(requestedFields)?fields.filter(k=>requestedFields.includes(k)):fields;
+  if(track)for(const c of source)this.layoutSizes.set(c,c.n);
   const common=new Map(),transfer=[];
-  const copy=(source,key)=>{if(!common.has(source)){const cacheable=key==='soil'||key==='mound',prior=cacheable?this.fieldCache.get(source):null;if(delta&&prior&&prior.length===source.length&&source.every((v,i)=>v===prior[i])){common.set(source,undefined);return undefined}const value=source.slice();if(track&&cacheable)this.fieldCache.set(source,value.slice());common.set(source,value);transfer.push(value.buffer)}return common.get(source)};
+  const copy=(source,key)=>{if(!common.has(source)){const cacheable=key==='soil'||key==='mound',prior=cacheable?this.fieldCache.get(source):null;if(delta&&!layoutChanged&&prior&&prior.length===source.length&&source.every((v,i)=>v===prior[i])){common.set(source,undefined);return undefined}const value=source.slice();if(track&&cacheable)this.fieldCache.set(source,value.slice());common.set(source,value);transfer.push(value.buffer)}return common.get(source)};
   const colonies=(this.world?.colonies??[this.sim]).map(c=>({
    ...pick(c,['w','d','h','n','surfaceW','surfaceD','surfaceCount','minX','minZ','surfaceSide','landscape','rangeM','surfaceTravel','worldRadiusM','surfaceScaleM','terrainSeed','climateSeasonal','seed','tick','bioMinutes','temperature','rain','scenario','profile','genome','cap','entrance','queenCell','nestX','nestZ','idBase','foundingWorkers','foundingAid','foundingRemaining','food','predators','features','runoff','wildlife','territory','rivalRecords','secondaryNests','brood','gardens','granaries','events']),
    undergroundRegions:regionRecords(c),ants:c.ants.map(a=>pick(a,antKeys)),summary:c.metrics(),
