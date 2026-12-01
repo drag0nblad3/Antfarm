@@ -58,7 +58,7 @@ export function nestJourneyStep(c,a){
    if(a.p===to.p){const q=c.neighbors(a.p).find(q=>c.isSurface(q)&&!c.soil[q]&&!c.protectedCell(q)&&c.alarm[q]<.5);if(q!=null)c.move(a,q);return true}
    if(c.isSurface(a.p)&&unloadSolidCargo(c,a)){j.reopen='return';return true}return true
   }
-  if(a.p!==to.p){if(c.dist(a.p,to.p)===1&&!c.soil[to.p])c.move(a,to.p);else{delete j.reopen;j.phase='return'}return true}
+  if(a.p!==to.p){if(c.dist(a.p,to.p)===1&&!c.soil[to.p]&&c.move(a,to.p)){j.blocked=0;return true}if(++j.blocked>=12){delete j.reopen;j.phase='return';j.blocked=0}return true}
   delete j.reopen;return true
  }
  if(j.brood!=null&&!c.brood.some(b=>b.id===j.brood)){delete j.brood;delete j.target;a.carryingBrood=null;j.phase='return';c.stats.secondaryBroodAborted++}
@@ -74,7 +74,7 @@ export function nestJourneyStep(c,a){
  if(to.cells.includes(a.p)){
   if(c.soil[a.p]||c.moisture[a.p]>=.86||c.pathogen[a.p]>.5||c.alarm[a.p]>.65){j.phase='return';return true}
   const target=j.target??to.nursery;
-  if(a.p!==target){if(insideStep(c,a,to,target))j.blocked=0;else if(to.abandonedSince!=null&&!a.queen&&j.brood==null&&!a.material&&j.blocked>=3&&c.moisture[a.p]<.78&&c.pathogen[a.p]<.3){delete a.nestJourney;if(adoptHome(c,a,to.p)){a.task='dig';c.stats.satelliteSettled++;c.stats.satelliteResidents++;return true}a.nestJourney=j;j.phase='return'}else j.blocked++;return true}
+  if(a.p!==target){if(insideStep(c,a,to,target))j.blocked=0;else if(to.abandonedSince!=null&&!a.queen&&j.brood==null&&!a.material&&j.blocked>=3&&c.moisture[a.p]<.78&&c.pathogen[a.p]<.3){delete a.nestJourney;if(adoptHome(c,a,to.p)){a.task='dig';a.decision=c.tick+18;c.stats.satelliteSettled++;c.stats.satelliteResidents++;return true}a.nestJourney=j;j.phase='return'}else j.blocked++;return true}
   // A visiting carrier takes firsthand evidence back to the old home.
   if(!a.queen)observeNursery(c,a,to,c.ants.filter(v=>v!==a&&c.dist(v.p,a.p)<=1),c.localBrood(a.p));
   if(j.brood!=null){

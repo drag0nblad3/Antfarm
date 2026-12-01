@@ -34,7 +34,13 @@ export function deteriorateVacantNests(c){
   const i=(Math.imul(s.nestId+1,2654435761)^Math.imul(Math.floor(c.tick/cadence),1597334677)^c.terrainSeed)>>>0;
   for(let k=0;k<Math.min(8,s.cells.length);k++){
    const q=s.cells[(i+k)%s.cells.length];if(c.soil[q]||c.occ[q]||c.protectedCell(q))continue;
-   const [x,z,y]=c.xyz(q);if(y<=1)continue;
+   const [x,z,y]=c.xyz(q);
+   // Spoil can wash back into an unmaintained entrance. Move one existing
+   // surface mound granule into the empty shaft; never create soil.
+   if(y===1&&c.dist(q,s.p)===1&&c.mound[s.p]>0&&c.moisture[s.p]>.8){
+    c.mound[s.p]--;c.soil[q]++;c.clearSignals(q);c.stats.settled++;c.stats.nestDecaySettles++;break
+   }
+   if(y<=1)continue;
    const p=c.id(x,z,y-1);
    if(p==null||!c.soil[p]||c.soil[p]===255||c.moisture[p]<.65)continue;
    // A wetter ceiling has a greater chance of failure. No forced settling
