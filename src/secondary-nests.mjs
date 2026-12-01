@@ -23,7 +23,7 @@ export function foreignProjectAt(c,p){
  return !!c.world&&c.world.colonies.some(o=>o!==c&&o.secondaryNests.some(s=>s.p===p||s.cells.includes(p)));
 }
 export function registerSecondary(c,p){
- if(!c.landscape||!c.isSurface(p)||c.soil[p]||c.secondaryNests.length>=8||c.dist(p,c.entrance)<5)return null;
+ if(!c.landscape||!c.isSurface(p)||c.soil[p]||c.secondaryNests.length>=8||allNests(c).some(s=>c.dist(p,s.p)<5))return null;
  const existing=c.secondaryNests.find(s=>s.p===p);if(existing)return existing;
  if(entranceOwner(c,p))return null;
  // Layout is a short local construction template, not a search of the world.

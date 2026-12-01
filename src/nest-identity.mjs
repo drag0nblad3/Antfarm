@@ -1,3 +1,4 @@
+import {allNests} from './nest-registry.mjs';
 // Stable colony IDs and founding coordinates are not active home anchors.
 // The movement/retirement policy is deliberately not implemented here.
 export function homeRecord(c){return {entrance:c.entrance,nursery:c.queenCell}}
@@ -24,11 +25,10 @@ export function entranceOwner(c,p){
 export function uniqueHomes(colonies){
  const used=new Set();
  for(const c of colonies){
-  if(!validHome(c)||used.has(c.entrance))return false;used.add(c.entrance);
-  if(used.has(c.queenCell))return false;used.add(c.queenCell)
- }
- for(const c of colonies)for(const s of c.secondaryNests)for(const p of [s.p,...s.cells]){
-  if(used.has(p))return false;used.add(p)
+  if(!validHome(c))return false;
+  for(const s of allNests(c))for(const p of [s.p,...s.cells]){
+   if(used.has(p))return false;used.add(p)
+  }
  }
  return true
 }

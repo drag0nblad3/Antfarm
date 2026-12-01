@@ -18,15 +18,15 @@ export function validAffiliation(c,a){
 }
 // Adopt only where the worker physically is. Clear home-specific routes,
 // not its physiology, learned nest link, age, thresholds or colony identity.
-export function adoptHome(c,a,entrance){
+export function adoptHome(c,a,entrance,{allowMaterial=false}={}){
  const h=nestAt(c,entrance);
- if(!h||a.intrusion||a.cargo||a.material||a.carryingBrood!=null||a.tandemRole||a.nestTransfer||a.secondaryWork||a.nestJourney)return false;
+ if(!h||a.intrusion||a.cargo||a.material&&(!allowMaterial||!['seeds','leaves'].includes(a.material.type))||a.carryingBrood!=null||a.tandemRole||a.nestTransfer||a.secondaryWork||a.nestJourney)return false;
  if(!h.cells.includes(a.p)||h.record.completed==null||c.soil[a.p]||c.moisture[a.p]>=.86)return false;
  if(homeEntrance(c,a)===h.entrance)return false;
  a.homeId=h.id;if(h.id!==0)a.homeNest=h.entrance;else delete a.homeNest;
  delete a.satelliteDuty;delete a.navPlan;delete a.delivery;delete a.scout;delete a.nestLinkTrace;delete a.nestCommitment;delete a.nestPilot;
  delete a.returnRetry;delete a.nestRetry;
- a.route=[];a.memory=[];a.memoryIndex=0;a.tunnelMemory=[];a.tunnelTrace=[];a.trip=0;a.trailStrength=0;a.returning=false;a.task=a.queen?'queen':'nurse';a.decision=c.tick;
+ a.route=[];a.memory=[];a.memoryIndex=0;a.tunnelMemory=[];a.tunnelTrace=[];a.trip=0;a.trailStrength=0;a.returning=!!a.material;a.task=a.queen?'queen':a.returning?'forage':'nurse';a.decision=c.tick;
  return true
 }
 export function adoptResident(c,a){

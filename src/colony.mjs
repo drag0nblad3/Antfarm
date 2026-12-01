@@ -1,3 +1,4 @@
+import {migrateLegacyNestJob} from './legacy-nest-jobs.mjs';
 import {recordHomeRoute,shareHomeRoute,validHomeRoutes} from './nest-route-memory.mjs';
 import {considerNestJourney,considerBroodJourney,nestJourneyStep,validNestJourney,queenJourneyStep} from './nest-journey.mjs';
 import {initializePrimary,validRegistry,allNests} from './nest-registry.mjs';
@@ -109,14 +110,15 @@ export class Colony {
     // Local drinking never moves the worker or changes its route assignment.
     if((a.secondaryWork||a.nestTransfer||a.satelliteDuty||a.nestJourney)&&a.water<.65&&drinkPool(this,a))return;
     if(a.secondaryWork&&secondaryConstructionStep(this,a,true))return;
-    if(a.nestTransfer&&secondaryTransportStep(this,a,broodNear,true))return;
-    if(adoptResident(this,a))return;
+    if(a.nestTransfer||a.satelliteDuty){if(migrateLegacyNestJob(this,a))return;
+      // Malformed legacy state is not silently dropped; validator reports it.
+      return;
+    }
     if(a.nestJourney&&nestJourneyStep(this,a))return;
-    if(a.satelliteDuty&&satelliteDutyStep(this,a,near,broodNear,true))return;
     if(considerNestJourney(this,a,near))return;
     if(a.homeNest==null&&!this.isSurface(a.p)){const s=nestAtCell(this,a.p);if(s&&a.nestLink?.p===s.p&&adoptHome(this,a,s.p))return;}
     if(a.homeNest==null&&secondaryExitStep(this,a))return;
-    if(!this.isSurface(a.p)&&a.homeNest!=null){const s=allNests(this).find(s=>s.p===homeEntrance(this,a)&&s.cells.includes(a.p));if(s)observeNursery(this,a,s,near,broodNear)}
+    if(!this.isSurface(a.p)&&a.homeId!=null){const s=allNests(this).find(s=>s.p===homeEntrance(this,a)&&s.cells.includes(a.p));if(s)observeNursery(this,a,s,near,broodNear)}
     if(intrusionStep(this,a))return;
     if(a.delivery&&(a.cargo||a.material||!a.returning||this.isSurface(a.p)))finishDelivery(this,a);
     const traits=this.profile.settings;
@@ -125,8 +127,8 @@ export class Colony {
     if(parasiteExit(this,a))return;
     if(defenseStep(this,a,near))return;
     if(this.landscape&&!a.tandemRole&&a.water<.65&&drinkPool(this,a))return;
-    if(a.homeNest==null&&nestPreparationStep(this,a,near))return;
-    if(a.homeNest==null&&secondaryConstructionStep(this,a))return;
+    if(nestPreparationStep(this,a,near))return;
+    if(secondaryConstructionStep(this,a))return;
     if(considerBroodJourney(this,a,broodNear))return;
     if(traits.replete&&!a.replete&&!a.nanitic&&!this.isSurface(a.p)&&!a.returning&&!a.cargo&&!a.material&&a.carryingBrood==null&&a.crop>.78&&a.energy>.75&&this.dist(a.p,homeNursery(this,a))<=4&&near.some(b=>b.crop>.75)&&!near.some(b=>b.replete)&&this.rand()<this.bioMinutes/1440*.2){a.replete=true;this.stats.repleteTransitions++;this.observeInteraction?.('replete',a);this.note('living food store developed',a.p)}
     if(a.replete&&!this.isSurface(a.p)&&a.energy>.25&&!a.cargo&&!a.material&&a.carryingBrood==null){a.task='rest';a.returning=false;if(this.dist(a.p,homeNursery(this,a))>2)this.walk(a,homeNursery(this,a));return}
@@ -142,7 +144,7 @@ export class Colony {
       if(!this.isSurface(a.p)){if(a.returning){if(deliveryStep(this,a,near))return;const unloaded=a.crop<.25&&a.protein<.15;if((unloaded&&this.dist(a.p,homeEntrance(this,a))>2)||a.trip++>200){a.returning=false;a.trailStrength=0;a.task=a.protein>.01?'nurse':'idle';a.decision=this.tick+8;a.trip=0;if(unloaded)this.stats.unloadedTrips++;}else if(a.crop>.4&&(this.landscape?unloadingDemand(this,a,near):near.some(b=>b.crop/this.cropMax(b)<.35))&&this.rand()<.35)return;this.walk(a,homeNursery(this,a),false,true);return}
         if(a.p!==homeEntrance(this,a)){if(traits.arid&&a.water<.45&&a.crop>.12&&this.rand()>departureFactor(this,a)){a.task='rest';a.decision=this.tick+12;this.stats.departureDelays++;return}if(!followTunnel(this,a,homeEntrance(this,a)))this.walk(a,homeEntrance(this,a));return}}
       if(a.returning){if(a.p===homeEntrance(this,a)){const [x,z]=this.xyz(a.p);if(this.move(a,this.id(x,z,1))){delete a.navPlan;observeReturn(this,a);if(!a.material)beginDelivery(this,a);else a.trip=0}else if(!this.landscape||this.rand()<.2)this.walk(a,homeNursery(this,a));return}if(a.trailStrength>0&&traits.trail){const field=a.foodGoal==='protein'?this.proteinTrail:this.trail;field[a.p]=Math.min(10,field[a.p]+a.trailStrength/(1+this.occ[a.p]*.15))}this.returnStep(a);return}
-      if(a.homeNest==null&&nestInspectionStep(this,a))return;
+      if(nestInspectionStep(this,a))return;
       if(aphidInteraction(this,a)||huntWildlife(this,a)||preyAssist(this,a,near))return;
        a.trip++;const f=this.nearbyFood(a.p,1).filter(f=>f.amount>scoutHarvestThreshold(this,a)&&(f.elevated&&f.p===a.p||canEnterLayer(this,f.p))&&this.foodMatches(a,f)&&foodAccessible(this,a,f)).sort((f,g)=>this.foodPreference(a,g)-this.foodPreference(a,f))[0];
       if(f&&this.rand()<.8*localContest(this,a,f.p)){const q=harvestQuantity(this,a,f);if(q>scoutHarvestThreshold(this,a)&&applyHarvest(this,a,f,q)){a.memory=[...a.route,a.p];a.memoryFood=a.foodGoal;a.trailStrength=this.landscape?.025+.72*q:.2+.55*q;a.returning=true;this.note('food collected',a.p);this.observeInteraction?.('harvest',a,{p:f.p,type:f.type},q);return}}

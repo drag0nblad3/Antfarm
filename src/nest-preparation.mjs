@@ -1,3 +1,4 @@
+import {homeEntrance} from './nest-affiliation.mjs';
 import {unloadSolidCargo,removeSoilGranule} from './cargo-logistics.mjs';
 import {requestExterior} from './underground-fields.mjs';
 // A quorum is a physical local encounter, not a global vote. Only recent,
@@ -47,7 +48,7 @@ function finishPilot(c,a){
 }
 export function nestPreparationStep(c,a,near=[]){
  if(a.nestPilot)return finishPilot(c,a);
- if(!eligible(c,a)||c.dist(a.p,c.entrance)<5)return false;
+ if(!eligible(c,a)||c.dist(a.p,homeEntrance(c,a))<5)return false;
  const p=a.p,v=direct(c,a,p);
  if(!v)return false;
  const prev=a.nestCommitment;
@@ -77,7 +78,7 @@ return true;
 export function nestInspectionStep(c,a){
  const s=a.scout;
  if(!s?.nestVisit||!ground(c,a)||a.returning)return false;
- if(!eligible(c,a)||a.crop<.08||c.alarm[a.p]>.5||nestDistanceM(c,a.p)>c.rangeM||elapsed(c,s.started)>480||a.trip>220){
+ if(!eligible(c,a)||a.crop<.08||c.alarm[a.p]>.5||nestDistanceM(c,a.p,a)>c.rangeM||elapsed(c,s.started)>480||a.trip>220){
   delete s.nestVisit;return false;
  }
  if(a.p===s.goal){

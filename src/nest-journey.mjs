@@ -39,7 +39,7 @@ export function considerNestJourney(c,a,near){
 function clear(c,a,aborted){
  if(a.nestJourney?.brood!=null){dropCarriedBrood(c,a,c.brood.find(b=>b.id===a.carryingBrood));c.stats.secondaryBroodAborted++}
  if(a.material?.type==='fungus')discardGardenMaterial(c,a);
- delete a.nestJourney;delete a.navPlan;a.trailStrength=0;a.returning=c.isSurface(a.p);a.task=a.queen?'queen':a.returning?'forage':'nurse';a.decision=c.tick;
+ delete a.nestJourney;delete a.navPlan;a.trailStrength=0;a.returning=c.isSurface(a.p);a.task=a.queen?'queen':a.returning||a.material?'forage':'nurse';a.decision=c.tick;
  if(aborted)c.stats.satelliteDepartures++
 }
 function nextSurface(c,a,j,forward){
@@ -76,7 +76,7 @@ export function nestJourneyStep(c,a){
   }
   if(a.material?.type==='fungus'){const r=depositFungalFragment(c,a);if(!r)discardGardenMaterial(c,a);else{c.stats.satelliteFungusDelivered+=r.amount;if(r.created)c.stats.satelliteGardensFounded++}}
   delete a.nestJourney;
-  if(adoptHome(c,a,to.p)){if(a.queen)c.note('queen settled in another nest',a.p);else{c.stats.satelliteSettled++;c.stats.satelliteResidents++}return true}
+  if(adoptHome(c,a,to.p,{allowMaterial:true})){if(a.queen)c.note('queen settled in another nest',a.p);else{c.stats.satelliteSettled++;c.stats.satelliteResidents++}return true}
   a.nestJourney=j;j.phase='return';return true
  }
  if(!c.isSurface(a.p)){const old=a.p;if(!insideStep(c,a,from,from.p))c.walk(a,from.p);if(a.p===old)j.blocked++;else j.blocked=0;return true}
@@ -86,7 +86,7 @@ export function nestJourneyStep(c,a){
 export function validNestJourney(c,a){
  const j=a.nestJourney;if(j==null)return true;
  const from=nestById(c,j.from),to=nestById(c,j.to);
- return !!from&&!!to&&from!==to&&from.nestId===(a.homeId??0)&&to.completed!=null&&!a.satelliteDuty&&!a.nestTransfer&&!a.secondaryWork&&!a.cargo&&(j.brood==null?a.carryingBrood==null:Number.isSafeInteger(j.brood)&&j.brood===a.carryingBrood&&!a.queen&&!a.material)&&(!a.material||a.material.type==='fungus')&&['outbound','return'].includes(j.phase)&&Number.isSafeInteger(j.since)&&j.since>=0&&j.since<=c.tick&&Number.isSafeInteger(j.blocked)&&j.blocked>=0&&validSurfacePath(c,j.path,{from:from.p,to:to.p})
+ return !!from&&!!to&&from!==to&&from.nestId===(a.homeId??0)&&to.completed!=null&&!a.satelliteDuty&&!a.nestTransfer&&!a.secondaryWork&&!a.cargo&&(j.brood==null?a.carryingBrood==null:Number.isSafeInteger(j.brood)&&j.brood===a.carryingBrood&&!a.queen&&!a.material)&&(!a.material||['fungus','leaves','seeds'].includes(a.material.type))&&['outbound','return'].includes(j.phase)&&Number.isSafeInteger(j.since)&&j.since>=0&&j.since<=c.tick&&Number.isSafeInteger(j.blocked)&&j.blocked>=0&&validSurfacePath(c,j.path,{from:from.p,to:to.p})
 }
 
 // A queen only starts from her own local stress and independent, recent
