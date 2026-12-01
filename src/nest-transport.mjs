@@ -18,7 +18,7 @@ function remember(c,a,p,path,source=a.id){
 // Record only actual adjacent surface movement; construction and carrying
 // workers never fabricate a shortcut through terrain.
 export function recordNestLink(c,a,from,to){
- if(!c.landscape||a.queen||a.homeNest!=null||!c.secondaryNests.length||a.climbHeight>0)return;
+ if(!c.landscape||a.queen||a.nestJourney||a.homeNest!=null||!c.secondaryNests.length||a.climbHeight>0)return;
  if(!c.isSurface(from)||!c.isSurface(to)||c.dist(from,to)!==1){delete a.nestLinkTrace;return}
  let t=a.nestLinkTrace;
  if(!t||t.path.at(-1)!==from){

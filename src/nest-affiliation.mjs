@@ -19,7 +19,7 @@ export function validAffiliation(c,a){
 // not its physiology, learned nest link, age, thresholds or colony identity.
 export function adoptHome(c,a,entrance){
  const h=nestAt(c,entrance);
- if(!h||a.queen||a.intrusion||a.cargo||a.material||a.carryingBrood!=null||a.tandemRole||a.nestTransfer||a.secondaryWork)return false;
+ if(!h||a.queen||a.intrusion||a.cargo||a.material||a.carryingBrood!=null||a.tandemRole||a.nestTransfer||a.secondaryWork||a.nestJourney)return false;
  if(!h.cells.includes(a.p)||h.record.completed==null||c.soil[a.p]||c.moisture[a.p]>=.86)return false;
  if(homeEntrance(c,a)===h.entrance)return false;
  a.homeId=h.id;if(h.id!==0)a.homeNest=h.entrance;else delete a.homeNest;
