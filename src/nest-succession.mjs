@@ -27,5 +27,5 @@ export function updateNestSuccession(c){
 }
 export function validSuccession(c,s){
  const tick=t=>Number.isSafeInteger(t)&&t>=s.completed&&t<=c.tick;
- return (s.vacantSince==null||s.completed!=null&&tick(s.vacantSince))&&(s.abandonedAt==null||s.vacantSince!=null&&tick(s.abandonedAt)&&s.abandonedAt>=s.vacantSince)&&(s.reoccupations==null||Number.isSafeInteger(s.reoccupations)&&s.reoccupations>=0)&&(s.decayGranules==null||Number.isSafeInteger(s.decayGranules)&&s.decayGranules>=0)
+ return (s.vacantSince==null||s.completed!=null&&tick(s.vacantSince))&&(s.abandonedAt==null||s.vacantSince!=null&&tick(s.abandonedAt)&&s.abandonedAt>=s.vacantSince)&&(s.claimedAt==null||s.completed!=null&&tick(s.claimedAt))&&(s.previousOwner==null||Number.isSafeInteger(s.previousOwner)&&s.previousOwner>=0&&Number.isSafeInteger(s.previousNestId)&&s.previousNestId>0)&&(s.reoccupations==null||Number.isSafeInteger(s.reoccupations)&&s.reoccupations>=0)&&(s.decayGranules==null||Number.isSafeInteger(s.decayGranules)&&s.decayGranules>=0)
 }
