@@ -7,9 +7,9 @@ import {mkdirSync,writeFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
 const bins=[0,25,50,100,200,400,600,800,950];
 const percentile=(values,p)=>{const s=values.slice().sort((a,b)=>a-b);return s[Math.floor((s.length-1)*p)]??null};
-export function naturalPerformance({species='lasius',seed=42,scenario='productive',days=270,cap=999,save=()=>{}}={}){
+export function naturalPerformance({species='lasius',seed=42,scenario='productive',days=270,cap=999,landscape=false,save=()=>{}}={}){
  if(!Number.isInteger(days)||days<1||days>730)throw Error('Invalid duration');
- const c=new Colony(seed,{species,scenario,cap}),host=new SimulationHost();host.sim=c;
+ const c=new Colony(seed,{species,scenario,cap,landscape,depth:landscape?33:15}),host=new SimulationHost({landscape,depth:landscape?33:15});host.sim=c;
  let peakAdults=c.ants.length,peakTotal=c.ants.length+c.brood.length,queenLost=null,elapsed=0;
  const buckets=new Map(),milestones=[],samples=[];
  for(let i=0;i<days*360;i++){
@@ -33,12 +33,12 @@ export function naturalPerformance({species='lasius',seed=42,scenario='productiv
  }
  const performanceByPopulation=[...buckets.entries()].sort((a,b)=>a[0]-b[0]).map(([minPopulation,b])=>({minPopulation,minAdults:b.minAdults,maxAdults:b.maxAdults,tickSamples:b.ticks.length,p50ms:percentile(b.ticks,.5),p95ms:percentile(b.ticks,.95),p99ms:percentile(b.ticks,.99),snapshotSamples:b.snapshots.length,snapshotP95ms:percentile(b.snapshots,.95),transferBytesP95:percentile(b.transferBytes,.95)}));
  const final=samples.at(-1);if(final.queen)save('final',serializeColony(c));
- return {species,seed,scenario,peakAdults,peakTotal,queenLost,final,milestones,performanceByPopulation,samples,ticksPerSecond:c.tick*1000/elapsed};
+ return {species,seed,scenario,landscape,depth:c.d,peakAdults,peakTotal,queenLost,final,milestones,performanceByPopulation,samples,ticksPerSecond:c.tick*1000/elapsed};
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
- const [species='lasius',scenario='productive',d='270',n='2']=process.argv.slice(2),days=Number(d),seeds=Number(n);
- if(!Object.hasOwn(SPECIES,species)||species==='custom'||!['baseline','productive'].includes(scenario)||!Number.isInteger(seeds)||seeds<1||seeds>10)throw Error('Invalid arguments');
+ const [species='lasius',scenario='productive',d='270',n='2',mode='landscape']=process.argv.slice(2),days=Number(d),seeds=Number(n);
+ if(!['landscape','legacy'].includes(mode)||!Object.hasOwn(SPECIES,species)||species==='custom'||!['baseline','productive'].includes(scenario)||!Number.isInteger(seeds)||seeds<1||seeds>10)throw Error('Invalid arguments');
  mkdirSync('validation-artifacts',{recursive:true});const rows=[];
- for(let i=0;i<seeds;i++){const seed=42+i*49,prefix='validation-artifacts/'+species+'-'+scenario+'-'+seed;const r=naturalPerformance({species,scenario,days,seed,save:(name,data)=>writeFileSync(prefix+'-'+name+'.json',data)});rows.push(r);const {samples,...summary}=r;console.log(JSON.stringify(summary))}
+ for(let i=0;i<seeds;i++){const seed=42+i*49,prefix='validation-artifacts/'+species+'-'+scenario+'-'+seed;const r=naturalPerformance({species,scenario,days,seed,landscape:mode==='landscape',save:(name,data)=>writeFileSync(prefix+'-'+name+'.json',data)});rows.push(r);const {samples,...summary}=r;console.log(JSON.stringify(summary))}
  writeFileSync('validation-artifacts/natural-performance.json',JSON.stringify(rows,null,2));
 }
