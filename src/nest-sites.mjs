@@ -17,7 +17,12 @@ export function sitePressure(c,p){
 export function assessNestSite(c,p){
  if(!c.landscape||!c.isSurface(p)||c.soil[p])return null;
  const [x,z]=c.xyz(p);
- if(!c.valid(x,z,1))return null;
+ if(!c.valid(x,z,1)){
+  // Only surface observations are available before the local soil is resolved.
+  // Provisional suitability is deliberately lower than a confirmed site.
+  const pressure=sitePressure(c,p),shelter=shelterAt(c,p),water=clamp(floodAt(c,p)+Math.max(0,c.moisture[p]-.72)*3);
+  return {p,quality:clamp(.40+.10*shelter-.5*water-.55*pressure),pressure,water,excavation:0,room:0,provisional:true}
+ }
  const below=c.id(x,z,1),wet=c.moisture[below]??.3;
  const excavation=c.soil[below]===255?0:1-c.soil[below]/255;
  const water=clamp(floodAt(c,p)+Math.max(0,wet-.72)*3);

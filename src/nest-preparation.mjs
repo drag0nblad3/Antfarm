@@ -1,3 +1,5 @@
+import {unloadSolidCargo} from './cargo-logistics.mjs';
+import {requestExterior} from './underground-fields.mjs';
 // A quorum is a physical local encounter, not a global vote. Only recent,
 // personally assessed candidates count, and each worker counts once.
 import {assessNestSite} from './nest-sites.mjs';
@@ -40,8 +42,8 @@ function finishPilot(c,a){
   for(const q of ns){const old=a.p;if(c.move(a,q)){updateTrace(a,old);return true}}
   return true;
  }
- c.mound[a.p]++;c.stats.dumpedSoil++;c.observeInteraction?.('dump',a);
- a.cargo=null;delete a.nestPilot;return true;
+ unloadSolidCargo(c,a);
+ delete a.nestPilot;return true;
 }
 export function nestPreparationStep(c,a,near=[]){
  if(a.nestPilot)return finishPilot(c,a);
@@ -57,7 +59,9 @@ export function nestPreparationStep(c,a,near=[]){
  if(!activeNestCommitment(c,a,p))return false;
  const site=assessNestSite(c,p);
  if(!site||site.quality<.32||site.water>.35||site.pressure>.25||c.alarm[p]>.5)return false;
- const [x,z]=c.xyz(p),below=c.id(x,z,1);
+ const [x,z]=c.xyz(p);
+ if(site.provisional){if(localNestQuorum(c,a,near,p)<nestQuorumThreshold(c))return true;return requestExterior(c,p)}
+ const below=c.id(x,z,1);
  if(c.soil[below]===255||!c.soil[below]||c.protectedCell(below)||foreignProjectAt(c,p)||foreignProjectAt(c,below))return false;
  if(localNestQuorum(c,a,near,p)<nestQuorumThreshold(c))return true;
  // First excavation phase: only the first cell below the candidate entrance.

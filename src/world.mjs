@@ -1,4 +1,4 @@
-import {makeRegions,installRegions,regionRecords} from './underground-fields.mjs';
+import {makeRegions,installRegions,regionRecords,flushExterior} from './underground-fields.mjs';
 import {uniqueHomes} from './nest-identity.mjs';
 import {encounterDecision,rememberDanger,interactionProfile} from './contextual-interactions.mjs';
 import {rememberRival,rivalMemoryWeight} from './rival-learning.mjs';
@@ -107,6 +107,7 @@ export class World {
  for(let i=0;i<n;i++)this.colonies[(i+offset)%n].agentStep();
  a.predatorStep(this.ants);
  for(const c of this.colonies.slice(1))for(const k of SHARED_LISTS)c[k]=a[k];
+ flushExterior(this);
  }
 
  metrics(){return {tick:this.tick,scenario:this.scenario,colonies:this.colonies.map(c=>({species:c.profile.id,rivalRecords:c.rivalRecords,...c.metrics()})),food:this.colonies[0].food.reduce((s,f)=>s+f.amount,0)}}

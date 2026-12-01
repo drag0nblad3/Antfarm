@@ -33,3 +33,23 @@ export function installRegions(c,r,source=null){
  }
  Object.assign(c,values,{n:r.n,regions:r});return true
 }
+
+// A local quorum can ask the environment to resolve one previously
+// unsimulated patch. Requests are processed after all agent turns.
+export const MAX_EXTERIOR_TILES=24;
+export function requestExterior(c,p){
+ if(!c.landscape||!c.isSurface(p)||c.soil[p])return false;
+ const [x,z]=c.xyz(p);
+ if(c.valid(x,z,1)||(c.regions?.tiles.length??0)>=MAX_EXTERIOR_TILES)return false;
+ const owner=c.world??c;
+ if(owner.pendingExterior!=null)return owner.pendingExterior===p;
+ owner.pendingExterior=p;return true
+}
+export function flushExterior(owner){
+ const p=owner.pendingExterior;delete owner.pendingExterior;
+ if(p==null)return false;
+ const c=owner.colonies?.[0]??owner,[x,z]=c.xyz(p);
+ // Do not allocate for a site made physically inaccessible during this tick.
+ if(c.soil[p]||c.valid(x,z,1))return false;
+ return owner.allocateUnderground(x,z)
+}

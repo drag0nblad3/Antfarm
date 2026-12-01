@@ -31,3 +31,18 @@ test('exterior cavity produces real mesh and dirties its neighboring chunks',()=
  const chunk={x:-1,z:4,w:1,d:1};assert.ok(buildExteriorChunk(c,chunk).length>0);
  c.soil[c.id(-1,4,1)]=0;assert.equal(buildExteriorChunk(c,chunk).length,0);
 });
+
+import {assessNestSite} from '../src/nest-sites.mjs';
+import {nestPreparationStep} from '../src/nest-preparation.mjs';
+import {flushExterior} from '../src/underground-fields.mjs';
+test('exterior assessment is nonallocating and a local quorum requests solid soil at the phase boundary',()=>{
+ const c=new Colony(42,{species:'rock',depth:33,landscape:true}),p=c.id(-1,4,0),n=c.n;
+ c.soil[p]=0;c.moisture[p]=.3;c.alarm[p]=0;
+ const v=assessNestSite(c,p);assert.ok(v.provisional);assert.ok(v.quality>=.32);assert.equal(c.n,n);
+ const [a,b]=c.ants.slice(1,3);
+ for(const w of [a,b]){assert.ok(c.move(w,p));w.task='forage';w.returning=false;w.energy=.9;w.water=.9;w.crop=.5;w.scout={sector:0,goal:p,phase:0,started:c.tick};w.nestStress={level:.8,tick:c.tick};w.nestObservations=[{p,quality:v.quality,tick:c.tick,visits:1}]}
+ assert.ok(nestPreparationStep(c,a,[b]));assert.equal(c.pendingExterior,undefined);
+ assert.ok(nestPreparationStep(c,b,[a]));assert.equal(c.n,n);assert.equal(c.pendingExterior,p);assert.equal(c.stats.dug,0);
+ assert.ok(flushExterior(c));assert.ok(c.n>n);assert.equal(c.pendingExterior,undefined);assert.ok(c.soil[c.id(-1,4,1)]>0);
+ assert.ok(!assessNestSite(c,p).provisional);assert.ok(nestPreparationStep(c,a,[b]));assert.equal(c.stats.dug,1);assert.equal(a.cargo,'soil');
+});
