@@ -1,3 +1,4 @@
+import {makeRegions,installRegions} from './underground-fields.mjs';
 import {validHome} from './nest-identity.mjs';
 import {depositSeeds} from './resource-storage.mjs';
 import {unloadSolidCargo,pickupBrood,followCarriedBrood,dropCarriedBrood,clearLostBrood,validBroodCargo,syncBroodCargo} from './cargo-logistics.mjs';
@@ -20,7 +21,7 @@ import {harvestQuantity,applyHarvest} from './resource-harvest.mjs';
 // Research-inspired individual-based colony kernel. See docs/model.md.
 // Immutable topology shared across worlds. Transient work buffers stay outside snapshots.
 const topology=new Map(),scratch=new WeakMap(),topologyByView=new WeakMap();
-function buffer(c){let v=scratch.get(c);if(!v){v=new Float32Array(c.n);scratch.set(c,v)}else v.fill(0);return v}
+function buffer(c){let v=scratch.get(c);if(!v||v.length!==c.n){v=new Float32Array(c.n);scratch.set(c,v)}else v.fill(0);return v}
 import {reproductionFactor,reserveSharing,localForageDrive,renewableStep,validMaturity} from './mature-ecology.mjs';
 import {immuneStep,localSanitation} from './social-immunity.mjs';
 import {returnDetourStep,nestDetourStep,validNavigation,recipientNeed,unloadingDemand,adaptFoodGoal,rejoinMemory,trailConfidence,validExploration} from './foraging-navigation.mjs';
@@ -59,10 +60,16 @@ export class Colony {
     seedHabitat(this);seedFeatures(this);seedWildlife(this);if(this.profile.settings.fungus){this.gardens.push({p:this.id(this.nestX-4,nestZ,8),biomass:4,substrate:2,health:.9})}
   }
   rand(){let x=this.rng;x^=x<<13;x^=x>>>17;x^=x<<5;this.rng=x>>>0;return this.rng/4294967296}
-  id(x,z,y){return cellId(this,x,z,y)}
-  xyz(i){return coordinates(this,i)}
-  valid(x,z,y){return validCell(this,x,z,y)}
-  neighbors(i){let cache=topologyByView.get(this);if(!cache){const key=[this.w,this.d,this.h,this.surfaceW,this.surfaceD].join(':');cache=topology.get(key);if(!cache){cache=new Array(this.n);topology.set(key,cache)}topologyByView.set(this,cache)}if(cache[i])return cache[i];return cache[i]=Object.freeze(adjacentCells(this,i))}
+  // Explicit headless/environment operation, never called by scouting.
+  allocateUnderground(x,z){
+    if(!this.landscape||!this.valid(x,z,0)||this.valid(x,z,1))return false;
+    if(this.world)return this.world.allocateUnderground(x,z);
+    const r=makeRegions(this);if(!r.allocate(x,z))return false;return installRegions(this,r)
+  }
+  id(x,z,y){return this.regions?this.regions.id(x,z,y):cellId(this,x,z,y)}
+  xyz(i){return this.regions?this.regions.xyz(i):coordinates(this,i)}
+  valid(x,z,y){return this.regions?this.regions.valid(x,z,y):validCell(this,x,z,y)}
+  neighbors(i){if(this.regions)return this.regions.neighbors(i);let cache=topologyByView.get(this);if(!cache){const key=[this.w,this.d,this.h,this.surfaceW,this.surfaceD].join(':');cache=topology.get(key);if(!cache){cache=new Array(this.n);topology.set(key,cache)}topologyByView.set(this,cache)}if(cache[i])return cache[i];return cache[i]=Object.freeze(adjacentCells(this,i))}
   dist(a,b){if(!this.landscape){const w=this.w,d=this.d,layer=w*d;return Math.abs(a%w-b%w)+Math.abs(Math.floor(a/w)%d-Math.floor(b/w)%d)+Math.abs(Math.floor(a/layer)-Math.floor(b/layer))}const [x,z,y]=this.xyz(a),[xx,zz,yy]=this.xyz(b);return Math.abs(x-xx)+Math.abs(z-zz)+Math.abs(y-yy)}
   isSurface(p){return p>=0&&p<this.surfaceCount}
   spawn(p,queen=false,nanitic=false,nutrition=1){const pSettings=this.profile.settings;const size=queen?1.6:nanitic?0.8:pSettings.majorChance&&nutrition>=pSettings.majorNutrition&&this.rand()<pSettings.majorChance?1.6:pSettings.polymorphic?.7+this.rand()*.9*this.clamp(nutrition):1;const replete=false;const a={size,replete,returnSignal:0,material:null,id:this.nextId++,p,prev:p,queen,nanitic,age:0,energy:.8,crop:queen?.55:.45,protein:0,cargo:null,task:queen?'queen':'idle',thresholds:Array.from({length:5},(_,i)=>(.22+this.rand()*.7)*this.genome[i]),decision:0,route:[],memory:[],memoryIndex:0,returning:false,trip:0,contamination:0,infection:0,injury:0,trailStrength:0,foodGoal:'sugar',memoryFood:'sugar',carryingBrood:null,lastReason:'new worker'};if(size>1.4&&!queen){a.thresholds[0]*=1.25;a.thresholds[2]*=.75}initOdor(this,a);initTandem(a);initPhysiology(a);this.ants.push(a);this.occ[p]++;if(this.world)this.world.addAgent(a,this);return a}
@@ -79,7 +86,7 @@ export class Colony {
   settleGranule(p,forced=false){const [x,z,y]=this.xyz(p);if(y<1||y>=this.h-1||this.soil[p]<1||this.soil[p]===255)return false;const q=this.id(x,z,y+1);if(this.soil[q]!==0||this.occ[q]||this.protectedCell(q))return false;const support=this.neighbors(p).filter(j=>this.xyz(j)[2]===y&&this.soil[j]>0).length;if(!forced&&(support>=3||this.moisture[p]<.83+rootStrength(this,p,q=>featureAt(this,q))*.12))return false;this.soil[p]--;this.soil[q]++;this.clearSignals(q);this.stats.settled++;for(const j of this.neighbors(q))if(!this.soil[j])this.alarm[j]=Math.min(10,this.alarm[j]+.3);return true}
   // Moisture exchange between adjacent cells, separately from rain and drying. Pairwise flux preserves total moisture before external forcing.
   exchangeMoisture(){const w=this.w,d=this.d,sw=this.surfaceW,sd=this.surfaceD,sc=this.surfaceCount,layer=w*d,flux=buffer(this);
-    for(let i=0;i<this.n;i++){if(this.soil[i]===255)continue;let jx,jz,jy;if(i<sc){const ix=i%sw,iz=Math.floor(i/sw),x=ix+this.minX,z=iz+this.minZ;jx=ix+1<sw?i+1:-1;jz=iz+1<sd?i+sw:-1;jy=x>=0&&x<w&&z>=0&&z<d?sc+z*w+x:-1}else{const q=i-sc,x=q%w,z=Math.floor(q/w)%d,y=1+Math.floor(q/layer);jx=x+1<w?i+1:-1;jz=z+1<d?i+w:-1;jy=y+1<this.h?i+layer:-1}for(let k=0;k<3;k++){const j=k===0?jx:k===1?jz:jy;if(j<0||this.soil[j]===255)continue;const conductivity=(this.soil[i]||this.soil[j])?.024:.07;const q=(this.moisture[i]-this.moisture[j])*conductivity;flux[i]-=q;flux[j]+=q}}for(let i=0;i<this.n;i++)this.moisture[i]=this.clamp(this.moisture[i]+flux[i])}
+    for(let i=0;i<this.n;i++){if(this.soil[i]===255)continue;let jx,jz,jy;if(this.regions){const [x,z,y]=this.xyz(i);jx=this.regions.id(x+1,z,y)??-1;jz=this.regions.id(x,z+1,y)??-1;jy=this.regions.id(x,z,y+1)??-1}else if(i<sc){const ix=i%sw,iz=Math.floor(i/sw),x=ix+this.minX,z=iz+this.minZ;jx=ix+1<sw?i+1:-1;jz=iz+1<sd?i+sw:-1;jy=x>=0&&x<w&&z>=0&&z<d?sc+z*w+x:-1}else{const q=i-sc,x=q%w,z=Math.floor(q/w)%d,y=1+Math.floor(q/layer);jx=x+1<w?i+1:-1;jz=z+1<d?i+w:-1;jy=y+1<this.h?i+layer:-1}for(let k=0;k<3;k++){const j=k===0?jx:k===1?jz:jy;if(j<0||this.soil[j]===255)continue;const conductivity=(this.soil[i]||this.soil[j])?.024:.07;const q=(this.moisture[i]-this.moisture[j])*conductivity;flux[i]-=q;flux[j]+=q}}for(let i=0;i<this.n;i++)this.moisture[i]=this.clamp(this.moisture[i]+flux[i])}
   note(type,p){this.events.push({tick:this.tick,type,p});if(this.events.length>80)this.events.shift()}
   diffuse(field,decay,spread){if(isHybridSignal(field)){field.diffuse(this,decay,spread);return}const next=buffer(this);for(let i=0;i<this.n;i++){const v=field[i]*(1-decay);if(v<.0005||this.soil[i])continue;const ns=this.neighbors(i).filter(j=>!this.soil[j]&&this.isSurface(j)===this.isSurface(i));if(!ns.length){next[i]+=v;continue}next[i]+=v*(1-spread);for(const j of ns)next[j]+=v*spread/ns.length;}field.set(next)}
   local(a,agents,range=1){return agents.filter(b=>b!==a&&this.dist(a.p,b.p)<=range)}
@@ -146,7 +153,7 @@ export class Colony {
   effectiveTemperature(){const days=this.tick*this.bioMinutes/1440;return this.temperature+2*Math.sin(days*Math.PI*2)+(this.scenario==='seasonal'?10*Math.sin(2*Math.PI*(days-20)/365):0)}
   environmentStep(shared){const dt=this.bioMinutes/1440;
     decayTerritory(this);
-    if(this.tick%12===0){if(shared)this.exchangeMoisture();this.diffuse(this.trail,.035,.16);this.diffuse(this.proteinTrail,.05,.16);this.diffuse(this.alarm,.24,.22);for(let i=0;i<this.n;i++){this.digScent[i]*=.96;if(!shared)continue;this.pathogen[i]*=.997;this.pathogen[i]=this.clamp(this.pathogen[i]+this.waste[i]*.0002);const y=this.isSurface(i)?0:1+Math.floor((i-this.surfaceCount)/(this.w*this.d));this.moisture[i]=this.clamp(this.moisture[i]+(this.rain*.75-(this.moisture[i]-(y?.24+y*.012:this.surfaceClimate?.[i]??.18)))*.006/(1+y*.06))}}
+    if(this.tick%12===0){if(shared)this.exchangeMoisture();this.diffuse(this.trail,.035,.16);this.diffuse(this.proteinTrail,.05,.16);this.diffuse(this.alarm,.24,.22);for(let i=0;i<this.n;i++){this.digScent[i]*=.96;if(!shared)continue;this.pathogen[i]*=.997;this.pathogen[i]=this.clamp(this.pathogen[i]+this.waste[i]*.0002);const y=this.isSurface(i)?0:this.regions?this.xyz(i)[2]:1+Math.floor((i-this.surfaceCount)/(this.w*this.d));this.moisture[i]=this.clamp(this.moisture[i]+(this.rain*.75-(this.moisture[i]-(y?.24+y*.012:this.surfaceClimate?.[i]??.18)))*.006/(1+y*.06))}}
     if(shared&&this.tick%12===0){for(let k=0;k<24;k++)this.settleGranule(this.landscape?this.surfaceCount+Math.floor(this.rand()*(this.n-this.surfaceCount)):Math.floor(this.rand()*this.n));for(const d of this.disturbances){const [x,z,y]=this.xyz(d.p);for(let k=0;k<5&&d.remaining>0;k++){const a=x+Math.floor(this.rand()*5)-2,b=z+Math.floor(this.rand()*5)-2,c=y+Math.floor(this.rand()*5)-2;if(this.valid(a,b,c)){if(this.settleGranule(this.id(a,b,c),true)){d.remaining--;this.note('soil settled',this.id(a,b,c))}}}d.remaining-=.25}this.disturbances=this.disturbances.filter(d=>d.remaining>0)}
     if(shared){ecologyStep(this,dt);wildlifeStep(this,dt);if(this.tick%12===0){runoffStep(this,dt*12);for(const f of this.features){if(f.kind!=='plant')continue;const [x,z]=this.xyz(f.p);for(let y=1;y<=Math.ceil(f.size*2);y++)if(this.valid(x,z,y)){const p=this.id(x,z,y);this.moisture[p]=Math.max(0,this.moisture[p]-dt*12*.018*f.health)}}}}
     if(shared&&this.landscape){renewableStep(this,dt);for(let i=this.food.length-1;i>=0;i--){const f=this.food[i];if(!f.carrion)continue;const decay=Math.min(f.amount,dt*f.amount*(.08+.12*this.moisture[f.p]+.004*Math.max(0,this.temperature-20)));f.amount-=decay;this.stats.carrionDecay+=decay;if(f.amount<.001){this.stats.carrionDecay+=f.amount;this.food.splice(i,1)}}}

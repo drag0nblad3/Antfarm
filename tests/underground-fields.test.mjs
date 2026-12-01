@@ -1,0 +1,23 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {Colony} from '../src/colony.mjs';
+import {World} from '../src/world.mjs';
+import {serializeColony,restoreColony,serializeWorld,restoreWorld} from '../src/checkpoint.mjs';
+import {SimulationHost,renderView} from '../src/simulation-host.mjs';
+test('explicit exterior allocation preserves IDs, fields and agent RNG',()=>{
+ const c=new Colony(42,{depth:33,landscape:true}),n=c.n,rng=c.rng,old=c.soil.slice(),p=c.entrance;
+ c.trail[p]=.5;assert.ok(c.allocateUnderground(-1,4));assert.equal(c.rng,rng);assert.ok(c.n>n);assert.deepEqual(c.soil.slice(0,n),old);assert.equal(c.trail[p],.5);
+ const q=c.id(-1,4,1);assert.ok(q>=n);assert.deepEqual(c.xyz(q),[-1,4,1]);assert.ok(c.neighbors(q).includes(c.id(-1,4,0)));assert.ok(c.soil[q]>0);
+ assert.equal(c.allocateUnderground(-1,4),false);assert.equal(c.invariant(),true);
+ const saved=serializeColony(c);assert.equal(JSON.parse(saved).schema,23);const restored=restoreColony(saved);assert.equal(serializeColony(restored),saved);
+ for(let i=0;i<13;i++){c.step();restored.step()}assert.equal(serializeColony(restored),serializeColony(c));
+});
+test('shared world allocation resizes shared fields once and preserves local signals',()=>{
+ const w=new World(42,{depth:33,landscape:true}),[a,b]=w.colonies;
+ a.trail[a.entrance]=.5;b.trail[a.entrance]=.25;
+ assert.ok(b.allocateUnderground(-1,4));assert.equal(a.n,b.n);assert.equal(a.soil,b.soil);assert.equal(a.occ,b.occ);assert.notEqual(a.trail,b.trail);assert.equal(a.trail[a.entrance],.5);assert.equal(b.trail[a.entrance],.25);assert.equal(w.invariant(),true);
+ const save=serializeWorld(w),restored=restoreWorld(save).world;assert.equal(serializeWorld(restored),save);w.step();restored.step();assert.equal(serializeWorld(w),serializeWorld(restored));
+});
+test('snapshot reconstructs allocated coordinates without changing the world',()=>{
+ const h=new SimulationHost({depth:33,landscape:true}),c=h.sim;assert.ok(c.allocateUnderground(-1,4));const {sim}=renderView(h.snapshot().state);const p=c.id(-1,4,2);assert.equal(sim.id(-1,4,2),p);assert.deepEqual(sim.xyz(p),c.xyz(p));assert.deepEqual(sim.neighbors(p),c.neighbors(p));
+});
