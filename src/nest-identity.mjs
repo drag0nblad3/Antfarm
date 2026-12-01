@@ -11,7 +11,7 @@ export function validHome(c,h=homeRecord(c)){
 }
 export function restoreHome(c,h){
  if(!validHome(c,h))throw Error('Invalid primary home');
- c.entrance=h.entrance;c.queenCell=h.nursery
+ c.entrance=h.entrance;c.queenCell=h.nursery;if(c.primaryNest){c.primaryNest.p=h.entrance;c.primaryNest.nursery=h.nursery;if(!c.primaryNest.cells.includes(h.nursery))c.primaryNest.cells.push(h.nursery)}
 }
 // Exact local lookup: a reservation is not proof of a traversable entrance.
 export function entranceOwner(c,p){

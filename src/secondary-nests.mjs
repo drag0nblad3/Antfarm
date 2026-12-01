@@ -1,3 +1,4 @@
+import {allocateNestId} from './nest-registry.mjs';
 import {canEnterLayer} from './layer-occupancy.mjs';
 import {entranceOwner} from './nest-identity.mjs';
 import {unloadSolidCargo} from './cargo-logistics.mjs';
@@ -33,7 +34,7 @@ export function registerSecondary(c,p){
   if(cells.slice(1).some(q=>c.neighbors(q).some(n=>!c.isSurface(n)&&!cells.includes(n)&&!c.soil[n])))continue;
   const overlap=(c.world?.colonies??[c]).some(o=>o.secondaryNests.some(s=>s.p===p||s.cells.some(q=>cells.includes(q))));
   if(overlap)continue;
-  const s={p,cells,created:c.tick,lastWork:c.tick,completed:null};c.secondaryNests.push(s);c.stats.secondaryProjects++;return s;
+  const s={nestId:allocateNestId(c),p,nursery:cells[4],cells,created:c.tick,lastWork:c.tick,completed:null};c.secondaryNests.push(s);c.stats.secondaryProjects++;return s;
  }
  return null;
 }
