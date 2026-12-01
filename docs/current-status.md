@@ -36,3 +36,5 @@ Each functional milestone needs mechanism tests, invariant/resource checks, save
 
 ### Cargo consistency consolidation
 Primary and satellite refuse disposal now use a common physical unload operation, retaining the caller's destination policy. Ordinary nursery and secondary relocation pickup/drop use the same cargo helpers. Carried brood must have one carrier at its actual position; dead brood clears the assignment at the brood-phase boundary, and older checkpoints with this transient dangling reference are normalized on restore. A duplicate or position mismatch is rejected, not silently teleported. Added focused roundtrip, loss and conservation tests. Full simulation and browser checks remain pending.
+
+Central worker movement also synchronizes carried brood when a competing local policy (defense, drinking, etc.) moves the carrier before its normal nursery action. This closes a position inconsistency without selecting tasks centrally.

@@ -16,7 +16,14 @@ export function pickupBrood(c,a,b){
 }
 export function followCarriedBrood(c,a,b,previous){
  if(a.p===previous)return false;
- c.moveBrood(b,a.p);return true
+ if(b.p!==a.p)c.moveBrood(b,a.p);return true
+}
+// Movement can be preempted by defense, drinking or parasite behavior.
+// Keep the load attached even when a different worker policy moves it.
+export function syncBroodCargo(c,a){
+ if(a.carryingBrood==null)return;
+ const b=c.brood.find(b=>b.id===a.carryingBrood);
+ if(b&&b.p!==a.p)c.moveBrood(b,a.p)
 }
 export function dropCarriedBrood(c,a,b){
  if(b){c.moveBrood(b,a.p);c.observeInteraction?.('dropBrood',a,b)}

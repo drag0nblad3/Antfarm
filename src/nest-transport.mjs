@@ -113,11 +113,11 @@ export function secondaryTransportStep(c,a,broodNear=[],existingOnly=false){
  }
  if(a.p===j.p&&!j.back){
   if(!s||!clear(c,s)||c.brood.filter(v=>s.cells.includes(v.p)).length>=4)j.back=true;
-  else {const old=a.p;if(secondaryLocalStep(c,a,s,s.cells[0])&&a.p!==old){c.moveBrood(b,a.p);c.stats.secondaryBroodSteps++}else j.blocked++;return true}
+  else {const old=a.p;if(secondaryLocalStep(c,a,s,s.cells[0])&&followCarriedBrood(c,a,b,old)){c.stats.secondaryBroodSteps++}else j.blocked++;return true}
  }
  if(j.back&&a.p===c.entrance){
   const [x,z]=c.xyz(a.p);const q=c.id(x,z,1);
-  if(c.move(a,q)){c.moveBrood(b,a.p);c.stats.secondaryBroodSteps++;release(c,a,b,false)}
+  if(c.move(a,q)){c.stats.secondaryBroodSteps++;release(c,a,b,false)}
   return true;
  }
  return followSurface(c,a,b,j);

@@ -10,7 +10,7 @@ function fixture(){
 test('brood cargo has a unique carrier, moves with that worker, and roundtrips exactly',()=>{
  const {c,a,b}=fixture();assert.ok(pickupBrood(c,a,b));assert.equal(pickupBrood(c,a,b),false);
  assert.ok(validBroodCargo(c));const save=serializeColony(c);assert.equal(serializeColony(restoreColony(save)),save);
- const old=a.p,q=c.neighbors(old).find(p=>!c.soil[p]&&!c.isSurface(p)&&c.occ[p]<3);assert.notEqual(q,undefined);assert.ok(c.move(a,q));assert.ok(followCarriedBrood(c,a,b,old));assert.equal(b.p,a.p);
+ const old=a.p,q=c.neighbors(old).find(p=>!c.soil[p]&&!c.isSurface(p)&&c.occ[p]<3);assert.notEqual(q,undefined);assert.ok(c.move(a,q));assert.equal(b.p,a.p,'central movement preserves the cargo even outside nursing policy');assert.ok(followCarriedBrood(c,a,b,old));assert.equal(b.p,a.p);
  dropCarriedBrood(c,a,b);assert.equal(a.carryingBrood,null);assert.ok(validBroodCargo(c));
 });
 test('duplicate and mismatched carrier positions are rejected',()=>{
