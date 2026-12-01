@@ -1,3 +1,4 @@
+import {observeNursery} from './nursery-observation.mjs';
 import {pickupBrood,dropCarriedBrood} from './cargo-logistics.mjs';
 import {secondaryLocalStep} from './secondary-nests.mjs';
 import {routesFromHome} from './nest-route-memory.mjs';
@@ -65,6 +66,8 @@ export function nestJourneyStep(c,a){
  if(to.cells.includes(a.p)){
   if(c.soil[a.p]||c.moisture[a.p]>=.86||c.pathogen[a.p]>.5||c.alarm[a.p]>.65){j.phase='return';return true}
   if(a.p!==to.nursery){if(insideStep(c,a,to,to.nursery))j.blocked=0;else j.blocked++;return true}
+  // A visiting carrier takes firsthand evidence back to the old home.
+  if(!a.queen)observeNursery(c,a,to,c.ants.filter(v=>v!==a&&c.dist(v.p,a.p)<=1),c.localBrood(a.p));
   if(j.brood!=null){
    const b=c.brood.find(b=>b.id===j.brood),nurse=c.ants.some(v=>v!==a&&!v.queen&&homeEntrance(c,v)===to.p&&c.dist(v.p,a.p)<=1&&v.energy>.45&&v.injury<.35&&(b?.stage!=='larva'||c.profile.settings.fungus||v.protein>.12));
    const fungus=!c.profile.settings.fungus||c.gardens.some(g=>to.cells.includes(g.p)&&c.dist(a.p,g.p)<=1&&g.health>.4&&g.biomass>=.5);

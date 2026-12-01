@@ -1,6 +1,6 @@
 import {recordHomeRoute,shareHomeRoute,validHomeRoutes} from './nest-route-memory.mjs';
 import {considerNestJourney,considerBroodJourney,nestJourneyStep,validNestJourney,queenJourneyStep} from './nest-journey.mjs';
-import {initializePrimary,validRegistry} from './nest-registry.mjs';
+import {initializePrimary,validRegistry,allNests} from './nest-registry.mjs';
 import {homeEntrance,homeNursery,adoptHome,adoptResident,nestAtCell,allowedHomeDig,excavateHome,validAffiliation} from './nest-affiliation.mjs';
 import {observeNursery} from './nursery-observation.mjs';
 import {exchangeNurseryObservation,validNurseryObservation} from './nursery-observation.mjs';
@@ -116,7 +116,7 @@ export class Colony {
     if(considerNestJourney(this,a,near))return;
     if(a.homeNest==null&&!this.isSurface(a.p)){const s=nestAtCell(this,a.p);if(s&&a.nestLink?.p===s.p&&adoptHome(this,a,s.p))return;}
     if(a.homeNest==null&&secondaryExitStep(this,a))return;
-    if(a.homeNest!=null&&!this.isSurface(a.p)){const s=nestAtCell(this,a.p);if(s?.p===a.homeNest)observeNursery(this,a,s,near,broodNear)}
+    if(!this.isSurface(a.p)&&a.homeNest!=null){const s=allNests(this).find(s=>s.p===homeEntrance(this,a)&&s.cells.includes(a.p));if(s)observeNursery(this,a,s,near,broodNear)}
     if(intrusionStep(this,a))return;
     if(a.delivery&&(a.cargo||a.material||!a.returning||this.isSurface(a.p)))finishDelivery(this,a);
     const traits=this.profile.settings;
