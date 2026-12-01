@@ -1,4 +1,4 @@
-import {secondaryNurseryCell} from './secondary-nests.mjs';
+import {secondaryNurseryCell,secondaryBroodCapacity} from './secondary-nests.mjs';
 import {pickupBrood,followCarriedBrood,dropCarriedBrood} from './cargo-logistics.mjs';
 // Individual surface route memory and limited brood evacuation.
 // No global site choice, automatic transfers or change to the queen's home.
@@ -103,14 +103,19 @@ export function secondaryTransportStep(c,a,broodNear=[],existingOnly=false){
  if(!surface(c,a)){
   if(s?.cells.includes(a.p)){
    if(!j.back&&!secondaryReady(c,s))j.back=true;
-   if(!j.back&&a.p===secondaryNurseryCell(s)){
+   if(!j.back&&a.p===(j.target??secondaryNurseryCell(s))){
     const nurse=c.ants.some(v=>v!==a&&v.satelliteDuty?.p===s.p&&v.satelliteDuty.phase==='resident'&&c.dist(v.p,a.p)<=1&&v.energy>.45&&v.injury<.35&&(b.stage!=='larva'||c.profile.settings.fungus||v.protein>.12));
     const viableFungus=!c.profile.settings.fungus||c.gardens.some(g=>s.cells.includes(g.p)&&c.dist(a.p,g.p)<=1&&g.health>.4&&g.biomass>=.5);
-    if(c.moisture[a.p]>.86||c.pathogen[a.p]>.35||c.localBroodCount(a.p)>4||!viableFungus||b.stage!=='pupa'&&!nurse)j.back=true;
+    if(c.moisture[a.p]>.86||c.pathogen[a.p]>.35||c.localBroodCount(a.p)>4||!viableFungus||b.stage!=='pupa'&&!nurse){
+     // One local alternative, discovered at the actual nursery, can use
+     // an excavated extension. A blocked or unstaffed room is not capacity.
+     const q=j.target==null?c.neighbors(a.p).find(q=>s.cells.indexOf(q)>=5&&!c.soil[q]&&c.moisture[q]<.86&&c.pathogen[q]<.35&&c.brood.filter(v=>v!==b&&v.p===q).length<2&&(!c.profile.settings.fungus||c.gardens.some(g=>s.cells.includes(g.p)&&c.dist(q,g.p)<=1&&g.health>.4&&g.biomass>=.5))&&(b.stage==='pupa'||c.ants.some(v=>v!==a&&v.satelliteDuty?.p===s.p&&v.satelliteDuty.phase==='resident'&&c.dist(v.p,q)<=1&&v.energy>.45&&v.injury<.35&&(b.stage!=='larva'||c.profile.settings.fungus||v.protein>.12)))):null;
+     if(q!=null){j.target=q;return true}j.back=true
+    }
     else {release(c,a,b,true);return true}
    }
    const old=a.p;
-   if(!secondaryLocalStep(c,a,s,j.back?s.p:secondaryNurseryCell(s)))j.blocked++;
+   if(!secondaryLocalStep(c,a,s,j.back?s.p:(j.target??secondaryNurseryCell(s))))j.blocked++;
    if(followCarriedBrood(c,a,b,old)){c.stats.secondaryBroodSteps++;j.blocked=0}
    return true;
   }
@@ -118,7 +123,7 @@ export function secondaryTransportStep(c,a,broodNear=[],existingOnly=false){
   return advance(c,a,b,c.entrance);
  }
  if(a.p===j.p&&!j.back){
-  if(!s||!clear(c,s)||c.brood.filter(v=>s.cells.includes(v.p)).length>=4)j.back=true;
+  if(!s||!clear(c,s)||c.brood.filter(v=>s.cells.includes(v.p)&&v!==b).length>=secondaryBroodCapacity(c,s))j.back=true;
   else {const old=a.p;if(secondaryLocalStep(c,a,s,s.cells[0])&&followCarriedBrood(c,a,b,old)){c.stats.secondaryBroodSteps++}else j.blocked++;return true}
  }
  if(j.back&&a.p===c.entrance){
@@ -143,6 +148,6 @@ export function validNestTransport(c,a){
  const validLink=(p,path)=>siteAt(c,p)&&pathOk(c,path)&&path[0]===c.entrance&&path.at(-1)===p;
  if(l!=null&&(!c.landscape||a.queen||!validLink(l.p,l.path)||!tick(l.tick)||!Number.isSafeInteger(l.source)||l.source<c.idBase||l.source>=c.idBase+1000000))return false;
  if(t!=null&&(!Array.isArray(t.path)||t.path.length>220||!t.path.length||t.path.length>1&&!pathOk(c,t.path)||!validSurfaceCell(c,t.path[0])||t.path[0]!==c.entrance&&!siteAt(c,t.path[0])))return false;
- if(j!=null&&(!c.landscape||a.queen||!validLink(j.p,j.path)||!tick(j.started)||typeof j.back!=='boolean'||!Number.isSafeInteger(j.blocked)||j.blocked<0||a.carryingBrood==null||a.cargo||a.material))return false;
+ if(j!=null&&(!c.landscape||a.queen||!validLink(j.p,j.path)||!tick(j.started)||typeof j.back!=='boolean'||!Number.isSafeInteger(j.blocked)||j.blocked<0||a.carryingBrood==null||a.cargo||a.material||j.target!=null&&!siteAt(c,j.p)?.cells.slice(5).includes(j.target)))return false;
  return true;
 }

@@ -43,7 +43,7 @@ export function startSatelliteMaintenance(c,a,s,j,near,brood){
 }
 export function satelliteMaintenanceStep(c,a,s,j){
  const m=j.maintenance;if(!m)return false;
- const finish=()=>{delete j.maintenance;j.phase='deliver';j.since=c.tick;j.blocked=0;a.task='nurse';a.returning=false};
+ const finish=()=>{delete j.maintenance;j.localReturn=true;j.phase='deliver';j.since=c.tick;j.blocked=0;a.task='nurse';a.returning=false};
  if(m.stage==='haul'){
   if(!a.cargo){m.stage='return';return true}
   if(s.cells.includes(a.p)){if(!secondaryLocalStep(c,a,s,s.p))j.blocked++;return true}
@@ -66,7 +66,8 @@ export function satelliteMaintenanceStep(c,a,s,j){
  }
  if(!s.cells.includes(a.p))return true;
  const q=secondaryNurseryCell(s);
- if(a.p===q||!secondaryPath(c,a,s,q)){finish();return true}
+ if(a.p===q){finish();return true}
+ if(!secondaryPath(c,a,s,q)){delete j.maintenance;j.phase='home';j.retire=true;j.since=c.tick;j.blocked=0;return true}
  secondaryLocalStep(c,a,s,q);return true
 }
 export function validSatelliteMaintenance(c,s,j,a){

@@ -39,6 +39,9 @@ export function registerSecondary(c,p){
 }
 export const MAX_SECONDARY_CELLS=32;
 export const secondaryNurseryCell=s=>s.cells[4];
+// Capacity is provisional and based on actual usable extension volume, not
+// the number of planned or partially excavated cells.
+export function secondaryBroodCapacity(c,s){return Math.min(24,4+2*s.cells.slice(5).filter(q=>!c.soil[q]&&c.moisture[q]<.86&&c.pathogen[q]<.35).length)}
 export function secondaryReady(c,s){
  return !c.soil[s.p]&&s.cells.slice(0,5).every(q=>!c.soil[q]&&(c.moisture[q]??0)<.86);
 }
