@@ -1,3 +1,4 @@
+import {removeSoilGranule} from './cargo-logistics.mjs';
 import {allNests,nestById} from './nest-registry.mjs';
 // A nest is a local home within a colony, not a different type of worker.
 // Legacy primary anchors and secondary project records are storage adapters.
@@ -48,8 +49,8 @@ export function allowedHomeDig(c,a,q){
 export function excavateHome(c,a,q){
  if(!allowedHomeDig(c,a,q)||c.dist(a.p,q)!==1||a.cargo||a.material||a.carryingBrood!=null)return false;
  const s=allNests(c).find(v=>v.p===homeEntrance(c,a)),repair=s.cells.includes(q),secondary=s.nestId!==0;
+ if(!removeSoilGranule(c,a,q))return false;
  if(!repair)s.cells.push(q);s.lastWork=c.tick;
  if(secondary){if(!repair)c.stats.satelliteExtensions++;c.stats[repair?'satelliteRepairDigs':'satelliteExpansionDigs']++;c.stats.secondaryDigs++}
- c.soil[q]--;c.digScent[q]+=1;for(const k of c.neighbors(q))c.digScent[k]+=.25;c.stats.dug++;a.cargo='soil';if(secondary&&!c.soil[q])c.stats.satelliteCellsOpened++;
- c.observeInteraction?.('dig',a,{p:q});return true
+ if(secondary&&!c.soil[q])c.stats.satelliteCellsOpened++;return true
 }

@@ -38,6 +38,7 @@ export function clearLostBrood(c){
  const live=new Set(c.brood.map(b=>b.id));
  for(const a of carriers)if(!live.has(a.carryingBrood)){
   a.carryingBrood=null;
+  if(a.nestJourney?.brood!=null){delete a.nestJourney.brood;a.nestJourney.phase='return';c.stats.secondaryBroodAborted++}
   if(a.nestTransfer){delete a.nestTransfer;c.stats.secondaryBroodAborted++;a.returning=c.isSurface(a.p);a.trailStrength=0;a.task=a.returning?'forage':'nurse';a.decision=c.tick+8}
  }
 }
@@ -51,4 +52,12 @@ export function validBroodCargo(c){
   seen.add(b.id)
  }
  return true
+}
+
+// Same physical excavation operation for an ordinary home, a pilot shaft,
+// or a temporary construction assignment. Callers choose the site.
+export function removeSoilGranule(c,a,q){
+ if(!Number.isSafeInteger(q)||q<0||q>=c.n||c.isSurface(q)||c.dist(a.p,q)!==1||!c.soil[q]||c.soil[q]===255||a.cargo||a.material||a.carryingBrood!=null||c.protectedCell(q))return false;
+ c.soil[q]--;c.stats.dug++;a.cargo='soil';c.digScent[q]+=1;for(const p of c.neighbors(q))c.digScent[p]+=.25;
+ c.observeInteraction?.('dig',a,{p:q});return true
 }

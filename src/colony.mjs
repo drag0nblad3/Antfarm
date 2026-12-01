@@ -1,5 +1,5 @@
 import {recordHomeRoute,shareHomeRoute,validHomeRoutes} from './nest-route-memory.mjs';
-import {considerNestJourney,nestJourneyStep,validNestJourney,queenJourneyStep} from './nest-journey.mjs';
+import {considerNestJourney,considerBroodJourney,nestJourneyStep,validNestJourney,queenJourneyStep} from './nest-journey.mjs';
 import {initializePrimary,validRegistry} from './nest-registry.mjs';
 import {homeEntrance,homeNursery,adoptHome,adoptResident,nestAtCell,allowedHomeDig,excavateHome,validAffiliation} from './nest-affiliation.mjs';
 import {observeNursery} from './nursery-observation.mjs';
@@ -127,7 +127,7 @@ export class Colony {
     if(this.landscape&&!a.tandemRole&&a.water<.65&&drinkPool(this,a))return;
     if(a.homeNest==null&&nestPreparationStep(this,a,near))return;
     if(a.homeNest==null&&secondaryConstructionStep(this,a))return;
-    if(a.homeNest==null&&secondaryTransportStep(this,a,broodNear))return;
+    if(considerBroodJourney(this,a,broodNear))return;
     if(traits.replete&&!a.replete&&!a.nanitic&&!this.isSurface(a.p)&&!a.returning&&!a.cargo&&!a.material&&a.carryingBrood==null&&a.crop>.78&&a.energy>.75&&this.dist(a.p,homeNursery(this,a))<=4&&near.some(b=>b.crop>.75)&&!near.some(b=>b.replete)&&this.rand()<this.bioMinutes/1440*.2){a.replete=true;this.stats.repleteTransitions++;this.observeInteraction?.('replete',a);this.note('living food store developed',a.p)}
     if(a.replete&&!this.isSurface(a.p)&&a.energy>.25&&!a.cargo&&!a.material&&a.carryingBrood==null){a.task='rest';a.returning=false;if(this.dist(a.p,homeNursery(this,a))>2)this.walk(a,homeNursery(this,a));return}
     if(a.material?.type==='seeds'&&!this.isSurface(a.p)){const local=[a.p,...this.neighbors(a.p)].filter(p=>!this.soil[p]&&!this.isSurface(p)&&this.dist(p,homeEntrance(this,a))>=5);const score=p=>{const cached=this.granaries.find(g=>g.p===p);return .6+Math.max(0,1-this.dist(p,homeNursery(this,a))/9)*.18-Math.abs(this.moisture[p]-.32)*1.5+Math.min(.55,(cached?.amount??0)*.12)-.10*this.occ[p]-.12*this.waste[p]};const spot=local.sort((p,q)=>score(q)-score(p))[0];if(spot!=null&&(score(spot)>.2||this.dist(a.p,homeNursery(this,a))<=3)){if(!depositSeeds(this,a,spot))return;a.returning=false;a.task='idle';a.decision=this.tick+5;return}this.walk(a,homeNursery(this,a));return}

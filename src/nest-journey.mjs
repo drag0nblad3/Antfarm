@@ -1,3 +1,5 @@
+import {pickupBrood,dropCarriedBrood} from './cargo-logistics.mjs';
+import {secondaryLocalStep} from './secondary-nests.mjs';
 import {routesFromHome} from './nest-route-memory.mjs';
 import {drinkPool} from './surface-ecology.mjs';
 // Inter-nest movement is a temporary job, not an alternate worker engine.
@@ -34,6 +36,7 @@ export function considerNestJourney(c,a,near){
  c.stats.satelliteSettlementTrips++;return true
 }
 function clear(c,a,aborted){
+ if(a.nestJourney?.brood!=null){dropCarriedBrood(c,a,c.brood.find(b=>b.id===a.carryingBrood));c.stats.secondaryBroodAborted++}
  if(a.material?.type==='fungus')discardGardenMaterial(c,a);
  delete a.nestJourney;delete a.navPlan;a.trailStrength=0;a.returning=c.isSurface(a.p);a.task=a.queen?'queen':a.returning?'forage':'nurse';a.decision=c.tick;
  if(aborted)c.stats.satelliteDepartures++
@@ -45,18 +48,11 @@ function nextSurface(c,a,j,forward){
 }
 // A journey may traverse a known destination's underground cells before
 // adoption; use the same bounded local step rule at either home.
-function insideStep(c,a,s,target){
- if(a.p===target)return true;
- const allowed=new Set([s.p,...s.cells]),parents=new Map([[a.p,null]]),queue=[a.p];
- for(let i=0;i<queue.length&&i<160;i++){
-  const p=queue[i];if(p===target){let q=p;while(parents.get(q)!==a.p)q=parents.get(q);return c.move(a,q)}
-  for(const q of c.neighbors(p))if(allowed.has(q)&&!c.soil[q]&&!parents.has(q)&&(p!==a.p||c.occ[q]<3)){parents.set(q,p);queue.push(q)}
- }
- return false
-}
+const insideStep=secondaryLocalStep;
 export function nestJourneyStep(c,a){
  const j=a.nestJourney;if(!j)return false;
  const from=nestById(c,j.from),to=nestById(c,j.to);if(!from||!to){clear(c,a,true);return true}
+ if(j.brood!=null&&!c.brood.some(b=>b.id===j.brood)){delete j.brood;a.carryingBrood=null;j.phase='return';c.stats.secondaryBroodAborted++}
  if(a.material?.type==='fungus'&&c.tick>=a.material.until)discardGardenMaterial(c,a);
  if(j.phase==='outbound'&&(a.energy<.35||a.water<.25||a.injury>.35||age(c,j.since)>720||j.blocked>=12)){j.phase='return';j.blocked=0}
  if(j.phase==='return'){
@@ -69,19 +65,25 @@ export function nestJourneyStep(c,a){
  if(to.cells.includes(a.p)){
   if(c.soil[a.p]||c.moisture[a.p]>=.86||c.pathogen[a.p]>.5||c.alarm[a.p]>.65){j.phase='return';return true}
   if(a.p!==to.nursery){if(insideStep(c,a,to,to.nursery))j.blocked=0;else j.blocked++;return true}
+  if(j.brood!=null){
+   const b=c.brood.find(b=>b.id===j.brood),nurse=c.ants.some(v=>v!==a&&!v.queen&&homeEntrance(c,v)===to.p&&c.dist(v.p,a.p)<=1&&v.energy>.45&&v.injury<.35&&(b?.stage!=='larva'||c.profile.settings.fungus||v.protein>.12));
+   const fungus=!c.profile.settings.fungus||c.gardens.some(g=>to.cells.includes(g.p)&&c.dist(a.p,g.p)<=1&&g.health>.4&&g.biomass>=.5);
+   if(!b||c.pathogen[a.p]>.35||c.localBroodCount(a.p)>4||!fungus||b.stage!=='pupa'&&!nurse){j.phase='return';return true}
+   dropCarriedBrood(c,a,b);delete j.brood;c.stats.secondaryBroodDelivered++;if(b.stage==='egg')c.stats.secondaryEggsDelivered++;if(b.stage==='larva')c.stats.secondaryLarvaeDelivered++;j.phase='return';return true
+  }
   if(a.material?.type==='fungus'){const r=depositFungalFragment(c,a);if(!r)discardGardenMaterial(c,a);else{c.stats.satelliteFungusDelivered+=r.amount;if(r.created)c.stats.satelliteGardensFounded++}}
   delete a.nestJourney;
   if(adoptHome(c,a,to.p)){c.stats.satelliteSettled++;c.stats.satelliteResidents++;return true}
   a.nestJourney=j;j.phase='return';return true
  }
- if(!c.isSurface(a.p)){const old=a.p;c.walk(a,from.p);if(a.p===old)j.blocked++;else j.blocked=0;return true}
+ if(!c.isSurface(a.p)){const old=a.p;if(!insideStep(c,a,from,from.p))c.walk(a,from.p);if(a.p===old)j.blocked++;else j.blocked=0;return true}
  if(a.p===to.p){const [x,z]=c.xyz(to.p),q=c.id(x,z,1);if(q==null||c.soil[q]||c.moisture[q]>.86||c.alarm[q]>.5){j.phase='return';return true}if(c.move(a,q))j.blocked=0;else j.blocked++;return true}
  nextSurface(c,a,j,true);return true
 }
 export function validNestJourney(c,a){
  const j=a.nestJourney;if(j==null)return true;
  const from=nestById(c,j.from),to=nestById(c,j.to);
- return !!from&&!!to&&from!==to&&from.nestId===(a.homeId??0)&&to.completed!=null&&!a.satelliteDuty&&!a.nestTransfer&&!a.secondaryWork&&!a.cargo&&a.carryingBrood==null&&(!a.material||a.material.type==='fungus')&&['outbound','return'].includes(j.phase)&&Number.isSafeInteger(j.since)&&j.since>=0&&j.since<=c.tick&&Number.isSafeInteger(j.blocked)&&j.blocked>=0&&validSurfacePath(c,j.path,{from:from.p,to:to.p})
+ return !!from&&!!to&&from!==to&&from.nestId===(a.homeId??0)&&to.completed!=null&&!a.satelliteDuty&&!a.nestTransfer&&!a.secondaryWork&&!a.cargo&&(j.brood==null?a.carryingBrood==null:Number.isSafeInteger(j.brood)&&j.brood===a.carryingBrood&&!a.queen&&!a.material)&&(!a.material||a.material.type==='fungus')&&['outbound','return'].includes(j.phase)&&Number.isSafeInteger(j.since)&&j.since>=0&&j.since<=c.tick&&Number.isSafeInteger(j.blocked)&&j.blocked>=0&&validSurfacePath(c,j.path,{from:from.p,to:to.p})
 }
 
 // A queen only starts from her own local stress and independent, recent
@@ -99,4 +101,15 @@ export function queenJourneyStep(c,a,near){
   if(route&&beginNestJourney(c,a,route)){c.note('queen began nest journey',a.p);return true}
  }
  return false
+}
+
+export function considerBroodJourney(c,a,broodNear){
+ if(!c.landscape||a.queen||a.replete||a.task!=='nurse'||a.returning||c.isSurface(a.p)||a.cargo||a.material||a.carryingBrood!=null||a.nestJourney||a.satelliteDuty||a.nestTransfer||a.secondaryWork||a.tandemRole||a.energy<.65||a.water<.5||a.crop<.2||a.injury>.2||rememberedStress(c,a)<.5||c.brood.length<3)return false;
+ if(c.moisture[a.p]<.78&&c.pathogen[a.p]<.35&&c.alarm[a.p]<.65)return false;
+ const from=nestById(c,a.homeId??0),route=knownNestRoutes(c,a)[0];if(!from||!route)return false;
+ const local=broodNear.filter(b=>from.cells.includes(b.p)&&c.dist(a.p,b.p)<=1&&!c.ants.some(v=>v.carryingBrood===b.id));
+ const b=local.find(b=>b.stage==='pupa')??local.find(b=>b.stage==='egg'||b.stage==='larva'&&b.nutrition>=.55);
+ if(!b||!beginNestJourney(c,a,route))return false;
+ if(!pickupBrood(c,a,b)){delete a.nestJourney;return false}
+ a.nestJourney.brood=b.id;c.stats.secondaryBroodPicked++;return true
 }

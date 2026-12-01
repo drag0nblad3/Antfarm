@@ -1,4 +1,4 @@
-import {unloadSolidCargo} from './cargo-logistics.mjs';
+import {unloadSolidCargo,removeSoilGranule} from './cargo-logistics.mjs';
 import {requestExterior} from './underground-fields.mjs';
 // A quorum is a physical local encounter, not a global vote. Only recent,
 // personally assessed candidates count, and each worker counts once.
@@ -67,10 +67,10 @@ export function nestPreparationStep(c,a,near=[]){
  // First excavation phase: only the first cell below the candidate entrance.
  // Each successful action removes one real soil granule. The ordinary death
  // ledger still accounts for any worker lost while carrying that granule.
- c.soil[below]--;c.stats.dug++;c.stats.nestQuorumDigs++;a.cargo='soil';a.nestPilot={p};
+ if(!removeSoilGranule(c,a,below))return false;c.stats.nestQuorumDigs++;a.nestPilot={p};
  a.scout.goal=p;a.scout.nestVisit=true;
  if(!c.soil[below]){c.stats.nestPilotOpenings++;registerSecondary(c,p)}
- c.digScent[below]+=1;c.observeInteraction?.('dig',a,{p:below});return true;
+return true;
 }
 // Deliberate inspections use the existing ground movement and route trace.
 // They do not override drinking, defense, parasite avoidance or cargo work.

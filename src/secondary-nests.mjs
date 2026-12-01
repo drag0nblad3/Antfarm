@@ -1,7 +1,7 @@
 import {allocateNestId,allNests} from './nest-registry.mjs';
 import {canEnterLayer} from './layer-occupancy.mjs';
 import {entranceOwner} from './nest-identity.mjs';
-import {unloadSolidCargo} from './cargo-logistics.mjs';
+import {unloadSolidCargo,removeSoilGranule} from './cargo-logistics.mjs';
 // Small secondary chamber projects. A project is a local construction record,
 // not a colony-wide move order. The original entrance and queen remain intact.
 import {assessNestSite} from './nest-sites.mjs';
@@ -124,8 +124,7 @@ export function secondaryConstructionStep(c,a,existingOnly=false){
  if(c.soil[q]===255||c.protectedCell(q)||foreignProjectAt(c,q)||c.moisture[q]>.86){j.leaving=true;return exitJob(c,a,s)}
  if(a.p!==front){secondaryLocalStep(c,a,s,front);return true}
  if(c.dist(a.p,q)!==1)return true;
- c.soil[q]--;c.stats.dug++;c.stats.secondaryDigs++;s.lastWork=c.tick;a.cargo='soil';
- c.digScent[q]+=1;c.observeInteraction?.('dig',a,{p:q});markCompletion(c,s);return true;
+ if(removeSoilGranule(c,a,q)){c.stats.secondaryDigs++;s.lastWork=c.tick;markCompletion(c,s)}return true;
 }
 export function secondaryMetrics(c){
  return c.secondaryNests.map(s=>({p:s.p,open:s.cells.filter(q=>!c.soil[q]).length,total:s.cells.length,ready:secondaryReady(c,s),everCompleted:s.completed!=null,extensions:Math.max(0,s.cells.length-5),maintenance:c.ants.filter(a=>a.satelliteDuty?.p===s.p&&a.satelliteDuty.phase==='maintenance').length,workers:c.ants.filter(a=>a.secondaryWork?.p===s.p).length,brood:c.brood.filter(b=>s.cells.includes(b.p)).length,transfers:c.ants.filter(a=>a.nestTransfer?.p===s.p).length,residents:c.ants.filter(a=>(a.homeNest===s.p||a.satelliteDuty?.p===s.p&&a.satelliteDuty.phase==='resident')&&s.cells.includes(a.p)).length,affiliated:c.ants.filter(a=>a.homeNest===s.p).length,supply:c.ants.filter(a=>a.satelliteDuty?.p===s.p&&!['resident','localForage'].includes(a.satelliteDuty.phase)).length,foragers:c.ants.filter(a=>a.satelliteDuty?.p===s.p&&a.satelliteDuty.phase==='localForage').length,seeds:c.granaries.filter(g=>s.cells.includes(g.p)).reduce((n,g)=>n+g.amount,0),fungus:c.gardens.filter(g=>s.cells.includes(g.p)).reduce((n,g)=>n+g.biomass,0)}));
