@@ -1,3 +1,5 @@
+import {startSatelliteMaintenance,satelliteMaintenanceStep,validSatelliteMaintenance} from './satellite-maintenance.mjs';
+import {secondaryNurseryCell} from './secondary-nests.mjs';
 import {observeNursery} from './nursery-observation.mjs';
 import {rememberedStress} from './nest-scouting.mjs';
 import {unloadSolidCargo} from './cargo-logistics.mjs';
@@ -71,6 +73,7 @@ export function satelliteDutyStep(c,a,near=[],broodNear=[],existingOnly=false){
  }
  if(!s){finish(c,a,true);return false}
  if(a.material?.type==='fungus'&&c.tick>=a.material.until){discardSatelliteMaterial(c,a);beginReturn(c,a,j,true);return true}
+ if(j.phase==='maintenance')return satelliteMaintenanceStep(c,a,s,j);
  if(j.phase==='localForage')return satelliteForageStep(c,a,s,j);
  if(j.phase==='resident'){
   if(!atSite(s,a)){beginReturn(c,a,j,true);return true}
@@ -92,7 +95,7 @@ export function satelliteDutyStep(c,a,near=[],broodNear=[],existingOnly=false){
   }
   a.task='nurse';a.returning=false;
   if(!brood.length&&!garden){
-   const q=s.cells.at(-1);
+   const q=secondaryNurseryCell(s);
    if(a.p!==q&&safeCell(c,q)){secondaryLocalStep(c,a,s,q);return true}
    if(age(c,j.since)>180){beginReturn(c,a,j,true);return true}
   }else j.since=c.tick;
@@ -102,6 +105,7 @@ export function satelliteDutyStep(c,a,near=[],broodNear=[],existingOnly=false){
    if(a.cargo==='infectedWaste'){j.cleaning=true;transition(c,j,'refuse');c.stats.satelliteWasteTrips++}
    return true
   }
+  if(startSatelliteMaintenance(c,a,s,j,near,brood))return true;
   c.stats.satelliteNurseTicks++;return true
  }
  if(j.phase==='refuse'){
@@ -164,7 +168,7 @@ export function satelliteDutyStep(c,a,near=[],broodNear=[],existingOnly=false){
   if(!atSite(s,a)||!safeCell(c,a.p)||a.energy<.3||a.water<.2||age(c,j.since)>120){beginReturn(c,a,j,true);return true}
   if(a.material?.type==='seeds'&&storeSatelliteSeeds(c,a,s))return true;
   if((a.material?.type==='fungus'||a.material?.type==='leaves')&&depositSatelliteGarden(c,a,s))return true;
-  const q=s.cells.at(-1);
+  const q=secondaryNurseryCell(s);
   if(a.p!==q){secondaryLocalStep(c,a,s,q);return true}
   if(a.material){beginReturn(c,a,j,true);return true}
   arrived(c,a,j);return true
@@ -183,5 +187,5 @@ export function trackSatelliteFood(c,a,b,q,protein=false){
 export function validSatellite(c,a){
  const j=a.satelliteDuty;
  if(j==null)return true;
- return c.landscape&&!a.queen&&!!siteAt(c,j.p)&&pathValid(c,j.p,j.path)&&['resident','home','resupply','outbound','deliver','refuse','localForage'].includes(j.phase)&&Number.isSafeInteger(j.since)&&j.since>=0&&j.since<=c.tick&&Number.isSafeInteger(j.blocked)&&j.blocked>=0&&typeof j.retire==='boolean'&&!a.nestTransfer&&!a.secondaryWork&&(j.phase==='refuse'?a.cargo==='infectedWaste'&&j.cleaning===true:!a.cargo)&&(!a.material||['seeds','leaves','fungus'].includes(a.material.type)&&['localForage','outbound','deliver','home','resupply'].includes(j.phase))&&a.carryingBrood==null&&(j.phase==='localForage'?validSatelliteForage(c,siteAt(c,j.p),j.forage):j.forage==null)&&(j.localReturn==null||j.localReturn===true)&&(j.cleaning==null||j.cleaning===true)&&(j.needProtein==null||typeof j.needProtein==='boolean')&&(j.settler==null||j.settler===true)&&(j.inoculum==null||j.inoculum===true);
+ return c.landscape&&!a.queen&&!!siteAt(c,j.p)&&pathValid(c,j.p,j.path)&&['resident','home','resupply','outbound','deliver','refuse','localForage','maintenance'].includes(j.phase)&&Number.isSafeInteger(j.since)&&j.since>=0&&j.since<=c.tick&&Number.isSafeInteger(j.blocked)&&j.blocked>=0&&typeof j.retire==='boolean'&&!a.nestTransfer&&!a.secondaryWork&&(j.phase==='maintenance'?validSatelliteMaintenance(c,siteAt(c,j.p),j,a):j.phase==='refuse'?a.cargo==='infectedWaste'&&j.cleaning===true:!a.cargo)&&(!a.material||['seeds','leaves','fungus'].includes(a.material.type)&&['localForage','outbound','deliver','home','resupply'].includes(j.phase))&&a.carryingBrood==null&&(j.phase==='localForage'?validSatelliteForage(c,siteAt(c,j.p),j.forage):j.forage==null)&&(j.localReturn==null||j.localReturn===true)&&(j.cleaning==null||j.cleaning===true)&&(j.needProtein==null||typeof j.needProtein==='boolean')&&(j.settler==null||j.settler===true)&&(j.inoculum==null||j.inoculum===true)&&validSatelliteMaintenance(c,siteAt(c,j.p),j,a);
 }

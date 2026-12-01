@@ -1,3 +1,4 @@
+import {secondaryNurseryCell} from './secondary-nests.mjs';
 import {pickupBrood,followCarriedBrood,dropCarriedBrood} from './cargo-logistics.mjs';
 // Individual surface route memory and limited brood evacuation.
 // No global site choice, automatic transfers or change to the queen's home.
@@ -102,14 +103,14 @@ export function secondaryTransportStep(c,a,broodNear=[],existingOnly=false){
  if(!surface(c,a)){
   if(s?.cells.includes(a.p)){
    if(!j.back&&!secondaryReady(c,s))j.back=true;
-   if(!j.back&&a.p===s.cells.at(-1)){
+   if(!j.back&&a.p===secondaryNurseryCell(s)){
     const nurse=c.ants.some(v=>v!==a&&v.satelliteDuty?.p===s.p&&v.satelliteDuty.phase==='resident'&&c.dist(v.p,a.p)<=1&&v.energy>.45&&v.injury<.35&&(b.stage!=='larva'||c.profile.settings.fungus||v.protein>.12));
     const viableFungus=!c.profile.settings.fungus||c.gardens.some(g=>s.cells.includes(g.p)&&c.dist(a.p,g.p)<=1&&g.health>.4&&g.biomass>=.5);
     if(c.moisture[a.p]>.86||c.pathogen[a.p]>.35||c.localBroodCount(a.p)>4||!viableFungus||b.stage!=='pupa'&&!nurse)j.back=true;
     else {release(c,a,b,true);return true}
    }
    const old=a.p;
-   if(!secondaryLocalStep(c,a,s,j.back?s.p:s.cells.at(-1)))j.blocked++;
+   if(!secondaryLocalStep(c,a,s,j.back?s.p:secondaryNurseryCell(s)))j.blocked++;
    if(followCarriedBrood(c,a,b,old)){c.stats.secondaryBroodSteps++;j.blocked=0}
    return true;
   }

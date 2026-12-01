@@ -37,17 +37,19 @@ export function registerSecondary(c,p){
  }
  return null;
 }
+export const MAX_SECONDARY_CELLS=32;
+export const secondaryNurseryCell=s=>s.cells[4];
 export function secondaryReady(c,s){
- return !c.soil[s.p]&&s.cells.every(q=>!c.soil[q]&&(c.moisture[q]??0)<.86);
+ return !c.soil[s.p]&&s.cells.slice(0,5).every(q=>!c.soil[q]&&(c.moisture[q]??0)<.86);
 }
 function safeEntrance(c,s){
  const site=assessNestSite(c,s.p);
  return site&&site.quality>=.25&&site.water<=.35&&site.pressure<=.25&&c.alarm[s.p]<=.5;
 }
-// Search only this five-cell worksite. The worker already knows its entrance
+// Search only the known bounded worksite. The worker already knows its entrance
 // and the small contiguous construction layout; no remote path queries.
-export function secondaryLocalStep(c,a,s,target){
- if(a.p===target)return true;
+export function secondaryPath(c,a,s,target){
+ if(a.p===target)return [a.p];
  const allowed=new Set([s.p,...s.cells]),queue=[a.p],parent=new Map([[a.p,null]]);
  for(let i=0;i<queue.length;i++){
   const p=queue[i];if(p===target)break;
@@ -55,9 +57,11 @@ export function secondaryLocalStep(c,a,s,target){
    parent.set(q,p);queue.push(q);
   }
  }
- if(!parent.has(target))return false;
- let q=target;while(parent.get(q)!==a.p)q=parent.get(q);
- return c.move(a,q);
+ if(!parent.has(target))return null;
+ const path=[target];while(path.at(-1)!==a.p)path.push(parent.get(path.at(-1)));return path.reverse()
+}
+export function secondaryLocalStep(c,a,s,target){
+ const path=secondaryPath(c,a,s,target);return !!path&&(path.length===1||c.move(a,path[1]))
 }
 function markCompletion(c,s){
  if(s.completed==null&&secondaryReady(c,s)){s.completed=c.tick;c.stats.secondaryChambers++;c.note('secondary chamber excavated',s.p)}
@@ -105,7 +109,7 @@ export function secondaryConstructionStep(c,a,existingOnly=false){
   const old=a.p;if(c.move(a,s.p))trace(a,old);return true;
  }
  // Dig from the connected prefix only, so no disconnected cavity can appear.
- const i=s.cells.findIndex(q=>c.soil[q]!==0);
+ const i=s.cells.slice(0,5).findIndex(q=>c.soil[q]!==0);
  if(i<0){j.leaving=true;return exitJob(c,a,s)}
  const q=s.cells[i],front=i===0?s.p:s.cells[i-1];
  if(c.soil[q]===255||c.protectedCell(q)||foreignProjectAt(c,q)||c.moisture[q]>.86){j.leaving=true;return exitJob(c,a,s)}
@@ -115,16 +119,18 @@ export function secondaryConstructionStep(c,a,existingOnly=false){
  c.digScent[q]+=1;c.observeInteraction?.('dig',a,{p:q});markCompletion(c,s);return true;
 }
 export function secondaryMetrics(c){
- return c.secondaryNests.map(s=>({p:s.p,open:s.cells.filter(q=>!c.soil[q]).length,total:s.cells.length,ready:secondaryReady(c,s),everCompleted:s.completed!=null,workers:c.ants.filter(a=>a.secondaryWork?.p===s.p).length,brood:c.brood.filter(b=>s.cells.includes(b.p)).length,transfers:c.ants.filter(a=>a.nestTransfer?.p===s.p).length,residents:c.ants.filter(a=>a.satelliteDuty?.p===s.p&&a.satelliteDuty.phase==='resident'&&s.cells.includes(a.p)).length,supply:c.ants.filter(a=>a.satelliteDuty?.p===s.p&&!['resident','localForage'].includes(a.satelliteDuty.phase)).length,foragers:c.ants.filter(a=>a.satelliteDuty?.p===s.p&&a.satelliteDuty.phase==='localForage').length,seeds:c.granaries.filter(g=>s.cells.includes(g.p)).reduce((n,g)=>n+g.amount,0),fungus:c.gardens.filter(g=>s.cells.includes(g.p)).reduce((n,g)=>n+g.biomass,0)}));
+ return c.secondaryNests.map(s=>({p:s.p,open:s.cells.filter(q=>!c.soil[q]).length,total:s.cells.length,ready:secondaryReady(c,s),everCompleted:s.completed!=null,extensions:Math.max(0,s.cells.length-5),maintenance:c.ants.filter(a=>a.satelliteDuty?.p===s.p&&a.satelliteDuty.phase==='maintenance').length,workers:c.ants.filter(a=>a.secondaryWork?.p===s.p).length,brood:c.brood.filter(b=>s.cells.includes(b.p)).length,transfers:c.ants.filter(a=>a.nestTransfer?.p===s.p).length,residents:c.ants.filter(a=>a.satelliteDuty?.p===s.p&&a.satelliteDuty.phase==='resident'&&s.cells.includes(a.p)).length,supply:c.ants.filter(a=>a.satelliteDuty?.p===s.p&&!['resident','localForage'].includes(a.satelliteDuty.phase)).length,foragers:c.ants.filter(a=>a.satelliteDuty?.p===s.p&&a.satelliteDuty.phase==='localForage').length,seeds:c.granaries.filter(g=>s.cells.includes(g.p)).reduce((n,g)=>n+g.amount,0),fungus:c.gardens.filter(g=>s.cells.includes(g.p)).reduce((n,g)=>n+g.biomass,0)}));
 }
 export function validSecondary(c){
  const list=c.secondaryNests,seen=new Set(),used=new Set();
  const tick=t=>Number.isSafeInteger(t)&&t>=0&&t<=c.tick;
  if(!Array.isArray(list)||list.length>8||!c.landscape&&list.length)return false;
  for(const s of list){
-  if(!s||!Number.isInteger(s.p)||!c.isSurface(s.p)||seen.has(s.p)||s.p===c.entrance||!tick(s.created)||!tick(s.lastWork)||s.lastWork<s.created||s.completed!=null&&(!tick(s.completed)||s.completed<s.created)||!Array.isArray(s.cells)||s.cells.length!==5)return false;
+  if(!s||!Number.isInteger(s.p)||!c.isSurface(s.p)||seen.has(s.p)||s.p===c.entrance||!tick(s.created)||!tick(s.lastWork)||s.lastWork<s.created||s.completed!=null&&(!tick(s.completed)||s.completed<s.created)||!Array.isArray(s.cells)||s.cells.length<5||s.cells.length>MAX_SECONDARY_CELLS)return false;
   if(![[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dz])=>footprint(c,s.p,dx,dz)?.every((q,i)=>q===s.cells[i])))return false;
-  seen.add(s.p);for(const q of s.cells){if(used.has(q))return false;used.add(q)}
+  const prefix=new Set(s.cells.slice(0,5));if(prefix.size!==5)return false;
+ for(const q of s.cells.slice(5)){if(!Number.isSafeInteger(q)||q<c.surfaceCount||q>=c.n||prefix.has(q)||c.dist(q,s.p)>8||!c.neighbors(q).some(v=>prefix.has(v)))return false;prefix.add(q)}
+ seen.add(s.p);for(const q of s.cells){if(used.has(q))return false;used.add(q)}
  }
  for(const a of c.ants){const j=a.secondaryWork;if(j!=null&&(!c.landscape||a.queen||!seen.has(j.p)||!tick(j.started)||typeof j.leaving!=='boolean'||a.cargo!=null&&a.cargo!=='soil'||!ground(c,a)&&!list.find(s=>s.p===j.p).cells.includes(a.p)))return false}
  return true;
