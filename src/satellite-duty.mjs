@@ -1,3 +1,4 @@
+import {observeNursery} from './nursery-observation.mjs';
 import {rememberedStress} from './nest-scouting.mjs';
 import {unloadSolidCargo} from './cargo-logistics.mjs';
 // Secondary nursery duty is an individual, revocable assignment. Food stays
@@ -58,7 +59,7 @@ export function satelliteDutyStep(c,a,near=[],broodNear=[],existingOnly=false){
   // A stressed worker with a recently learned link can volunteer for a
   // prospective nursery shift before dependent brood is moved. No colony
   // population quota or remote count of residents drives this decision.
-  if(!s&&l&&a.task==='nurse'&&age(c,l.tick)<720&&rememberedStress(c,a)>=.5&&a.energy>.65&&a.water>.55&&a.crop>.45&&(c.tick+a.id)%48===0&&near.filter(b=>!b.queen&&b.energy>.45&&!b.satelliteDuty&&!b.nestTransfer).length>=2){
+  if(!s&&l&&a.task==='nurse'&&age(c,l.tick)<720&&rememberedStress(c,a)>=.5&&a.energy>.65&&a.water>.55&&a.crop>.45&&(c.tick+a.id)%48===0&&near.filter(b=>b!==a&&!b.queen&&b.energy>.45&&!b.satelliteDuty&&!b.nestTransfer&&c.dist(a.p,b.p)<=1).length>=2){
    const dest=siteAt(c,l.p);
    if(dest&&pathValid(c,dest.p,l.path)){a.satelliteDuty={p:dest.p,path:[...l.path],phase:'outbound',since:c.tick,blocked:0,retire:false,settler:true};a.task='forage';a.returning=false;a.trailStrength=0;c.stats.satelliteSettlementTrips++;return true}
   }
@@ -75,6 +76,7 @@ export function satelliteDutyStep(c,a,near=[],broodNear=[],existingOnly=false){
   if(!atSite(s,a)){beginReturn(c,a,j,true);return true}
   const brood=broodNear.filter(b=>s.cells.includes(b.p)),garden=localGarden(c,s,a);
   if(!safeCell(c,a.p)||a.injury>.35||a.energy<.3||a.water<.22){beginReturn(c,a,j,true);return true}
+  observeNursery(c,a,s,near,broodNear);
   if(garden){
    garden.health=Math.min(1,garden.health+.001);c.stats.gardenTends++;
    if(garden.substrate<Math.max(.5,garden.biomass*.4)&&(c.tick+a.id)%12===0&&startSatelliteForage(c,a,s,j,near,brood,'leaves'))return true
