@@ -1,3 +1,4 @@
+import {entranceOwner} from './nest-identity.mjs';
 // Small secondary chamber projects. A project is a local construction record,
 // not a colony-wide move order. The original entrance and queen remain intact.
 import {assessNestSite} from './nest-sites.mjs';
@@ -21,6 +22,7 @@ export function foreignProjectAt(c,p){
 export function registerSecondary(c,p){
  if(!c.landscape||!c.isSurface(p)||c.soil[p]||c.secondaryNests.length>=8||c.dist(p,c.entrance)<5)return null;
  const existing=c.secondaryNests.find(s=>s.p===p);if(existing)return existing;
+ if(entranceOwner(c,p))return null;
  // Layout is a short local construction template, not a search of the world.
  // Keep construction distinct from any existing nest or competing project.
  for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){
