@@ -1,3 +1,4 @@
+import {allNests} from './nest-registry.mjs';
 import {homeEntrance} from './nest-affiliation.mjs';
 import {unloadSolidCargo,removeSoilGranule} from './cargo-logistics.mjs';
 import {requestExterior} from './underground-fields.mjs';
@@ -50,6 +51,9 @@ export function nestPreparationStep(c,a,near=[]){
  if(a.nestPilot)return finishPilot(c,a);
  if(!eligible(c,a)||c.dist(a.p,homeEntrance(c,a))<5)return false;
  const p=a.p,v=direct(c,a,p);
+ // Existing entrances and their reserved shafts are handled by their own
+ // construction/repair workflow, not by a new-nest pilot quorum.
+ if((c.world?.colonies??[c]).some(o=>allNests(o).some(s=>s.p===p)))return false;
  if(!v)return false;
  const prev=a.nestCommitment;
  // A worker waits only once per personal assessment. A copied report or
@@ -63,7 +67,7 @@ export function nestPreparationStep(c,a,near=[]){
  const [x,z]=c.xyz(p);
  if(site.provisional){if(localNestQuorum(c,a,near,p)<nestQuorumThreshold(c))return true;return requestExterior(c,p)}
  const below=c.id(x,z,1);
- if(c.soil[below]===255||!c.soil[below]||c.protectedCell(below)||foreignProjectAt(c,p)||foreignProjectAt(c,below))return false;
+ if(c.soil[below]===255||!c.soil[below]||c.protectedCell(below)||foreignProjectAt(c,p)||foreignProjectAt(c,below)||(c.world?.colonies??[c]).some(o=>allNests(o).some(s=>s.cells.includes(below))))return false;
  if(localNestQuorum(c,a,near,p)<nestQuorumThreshold(c))return true;
  // First excavation phase: only the first cell below the candidate entrance.
  // Each successful action removes one real soil granule. The ordinary death

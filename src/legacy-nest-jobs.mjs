@@ -18,7 +18,7 @@ export function migrateLegacyNestJob(c,a){
   if(c.isSurface(a.p)&&i>=0)a.route=path.slice(0,i);
  }else{
   a.homeId=0;delete a.homeNest;
-  const back=to.completed==null||(transfer?old.back:phase==='home'||phase==='resupply'&&old.retire);
+  const back=to.completed==null||(transfer?(old.back||a.carryingBrood==null):phase==='home'||phase==='resupply'&&old.retire);
   if(!transfer&&phase==='resupply'&&!c.isSurface(a.p)){a.returning=!!a.material;a.task=a.returning?'forage':'nurse';return true}
   // An old solid load can be disposed of through ordinary home-relative
   // waste/soil handling. A nursery load follows the physical learned path.

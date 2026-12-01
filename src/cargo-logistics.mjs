@@ -38,7 +38,7 @@ export function clearLostBrood(c){
  const live=new Set(c.brood.map(b=>b.id));
  for(const a of carriers)if(!live.has(a.carryingBrood)){
   a.carryingBrood=null;
-  if(a.nestJourney?.brood!=null){delete a.nestJourney.brood;a.nestJourney.phase='return';c.stats.secondaryBroodAborted++}
+  if(a.nestJourney?.brood!=null){delete a.nestJourney.brood;delete a.nestJourney.target;a.nestJourney.phase='return';c.stats.secondaryBroodAborted++}
   if(a.nestTransfer){delete a.nestTransfer;c.stats.secondaryBroodAborted++;a.returning=c.isSurface(a.p);a.trailStrength=0;a.task=a.returning?'forage':'nurse';a.decision=c.tick+8}
  }
 }
