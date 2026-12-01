@@ -21,3 +21,13 @@ test('shared world allocation resizes shared fields once and preserves local sig
 test('snapshot reconstructs allocated coordinates without changing the world',()=>{
  const h=new SimulationHost({depth:33,landscape:true}),c=h.sim;assert.ok(c.allocateUnderground(-1,4));const {sim}=renderView(h.snapshot().state);const p=c.id(-1,4,2);assert.equal(sim.id(-1,4,2),p);assert.deepEqual(sim.xyz(p),c.xyz(p));assert.deepEqual(sim.neighbors(p),c.neighbors(p));
 });
+
+import {buildChunk,dirtyChunks,buildExteriorChunk} from '../src/terrain-mesh.mjs';
+test('exterior cavity produces real mesh and dirties its neighboring chunks',()=>{
+ const c=new Colony(42,{depth:33,landscape:true});assert.ok(c.allocateUnderground(-1,4));
+ const before=c.soil.slice(),p=c.id(-1,4,2);c.soil[p]=0;
+ const dirty=dirtyChunks(c,before);assert.ok(dirty.has('-1,0,0'));assert.ok(dirty.has('0,0,0'));
+ const mesh=buildChunk(c,-1,0,0,0,'overview');assert.ok(mesh.length>0);assert.equal(mesh.length%27,0);assert.ok(mesh.every(Number.isFinite));
+ const chunk={x:-1,z:4,w:1,d:1};assert.ok(buildExteriorChunk(c,chunk).length>0);
+ c.soil[c.id(-1,4,1)]=0;assert.equal(buildExteriorChunk(c,chunk).length,0);
+});

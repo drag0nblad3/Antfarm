@@ -11,8 +11,10 @@ const F=[
  [[0,0,1],[[-.5,-.5,.5],[.5,-.5,.5],[.5,.5,.5],[-.5,.5,.5]]]
 ];
 const corners=[0,1,2,0,2,3];
+const coreColumn=(c,x,z)=>x>=0&&x<c.w&&z>=0&&z<c.d;
+const meshCell=(c,x,z,y)=>y>=0&&y<c.h&&(coreColumn(c,x,z)||!!c.regions&&c.valid(x,z,1));
 export function visibleSoil(c,x,z,y,cut,mode){
- if(x<0||x>=c.w||z<0||z>=c.d||y<0||y>=c.h)return false;
+ if(!meshCell(c,x,z,y))return false;
  if(y===0)return c.soil[c.id(x,z,y)]!==0;
  if(mode==='surface')return y===1&&c.soil[c.id(x,z,y)]!==0;
  if(mode==='network'||mode==='overview')return y>0&&c.soil[c.id(x,z,y)]!==0;
@@ -20,10 +22,11 @@ export function visibleSoil(c,x,z,y,cut,mode){
 }
 export function buildChunk(c,cx,cz,cy,cut,mode,rounded=true){
  const verts=[],cache=new Map();const face=(x,z,y,normal,points,color)=>{for(const i of corners){const q=points[i],p=[x+q[0],-y+q[1],z+q[2]];const key=p.join(',');let v=cache.get(key);if(!v){v=terrainCorner(c,p,cut,mode,rounded);cache.set(key,v)}const blend=mode==='network'||!rounded||v.flat?0:.62;const n=unit(normal.map((n,j)=>n*(1-blend)+v.normal[j]*blend));verts.push(...v.pos,...n,...color.map(n=>n*v.ao))}};
- for(let y=cy*CHUNK;y<Math.min(c.h,(cy+1)*CHUNK);y++)for(let z=cz*CHUNK;z<Math.min(c.d,(cz+1)*CHUNK);z++)for(let x=cx*CHUNK;x<Math.min(c.w,(cx+1)*CHUNK);x++){
+ for(let y=cy*CHUNK;y<Math.min(c.h,(cy+1)*CHUNK);y++)for(let z=cz*CHUNK;z<(cz+1)*CHUNK;z++)for(let x=cx*CHUNK;x<(cx+1)*CHUNK;x++){
+  if(!meshCell(c,x,z,y))continue;
   const n=c.soil[c.id(x,z,y)];
   if(y===0){
-   if(mode==='network'||mode==='overview')continue;
+   if(mode==='network'||mode==='overview'||mode==='surface'&&!coreColumn(c,x,z))continue;
    if(!n&&c.soil[c.id(x,z,1)]){const v=hash(x,0,z),patch=hash(Math.floor(x/5),2,Math.floor(z/4)),arid=c.profile.settings.arid,color=arid?[.44+v*.07,.36+patch*.08,.19+v*.06]:[.17+v*.07,.27+patch*.16+v*.04,.105+v*.045];face(x,z,0,F[2][0],F[2][1].map(q=>[q[0],-.5,q[2]]),color)}
    // Surface obstacles are rendered as instanced rounded rocks, retaining their original collision cells.
    continue;
@@ -35,7 +38,7 @@ export function buildChunk(c,cx,cz,cy,cut,mode,rounded=true){
    const nx=x+normal[0],nz=z+normal[2],ny=y-normal[1];
    if(mode==='overview'){
     // Real excavated cavity boundaries, including vertical shafts and ceilings.
-    if(nx<0||nx>=c.w||nz<0||nz>=c.d||ny<1||ny>=c.h||c.soil[c.id(nx,nz,ny)])continue;
+    if(ny<1||!meshCell(c,nx,nz,ny)||c.soil[c.id(nx,nz,ny)])continue;
     const depth=ny/(c.h-1),floor=normal[1]===1;
     face(x,z,y,normal,points,floor?[.70-depth*.25,.48+depth*.12,.23+depth*.22]:[.56-depth*.21,.38+depth*.18,.20+depth*.24]);continue;
    }else if(mode==='network'){
@@ -48,8 +51,8 @@ export function buildChunk(c,cx,cz,cy,cut,mode,rounded=true){
  return new Float32Array(verts);
 }
 export function dirtyChunks(c,previous){
- const keys=new Set(),add=(x,z,y)=>{if(x>=0&&x<c.w&&z>=0&&z<c.d&&y>=0&&y<c.h)keys.add([Math.floor(x/CHUNK),Math.floor(z/CHUNK),Math.floor(y/CHUNK)].join(','))};
- if(!previous||previous.length!==c.soil.length){for(let y=0;y<c.h;y+=CHUNK)for(let z=0;z<c.d;z+=CHUNK)for(let x=0;x<c.w;x+=CHUNK)add(x,z,y);return keys}
+ const keys=new Set(),add=(x,z,y)=>{if(meshCell(c,x,z,y))keys.add([Math.floor(x/CHUNK),Math.floor(z/CHUNK),Math.floor(y/CHUNK)].join(','))};
+ if(!previous||previous.length!==c.soil.length){for(let y=0;y<c.h;y+=CHUNK)for(let z=0;z<c.d;z+=CHUNK)for(let x=0;x<c.w;x+=CHUNK)add(x,z,y);for(const t of c.regions?.tiles??[])for(let y=0;y<c.h;y+=CHUNK)for(const [x,z] of t.columns)add(x,z,y);return keys}
  for(let p=0;p<c.soil.length;p++)if(previous[p]!==c.soil[p]){const [x,z,y]=c.xyz(p);for(let dy=-1;dy<=1;dy++)for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++)add(x+dx,z+dz,y+dy)}
  return keys;
 }
@@ -73,7 +76,7 @@ export function terrainCorner(c,p,cut,mode,rounded=true){
 export function buildExteriorChunk(c,chunk){
  const out=[],arid=c.profile.settings.arid;
  for(let z=chunk.z;z<chunk.z+chunk.d;z++)for(let x=chunk.x;x<chunk.x+chunk.w;x++){
-  if(c.valid(x,z,1))continue; // detailed core mesh already covers this area
+  if(coreColumn(c,x,z)||c.valid(x,z,1)&&!c.soil[c.id(x,z,1)])continue; // core or genuine excavated shaft
   const v=hash(x,0,z),patch=hash(Math.floor(x/5),2,Math.floor(z/4)),color=arid?[.44+v*.07,.36+patch*.08,.19+v*.06]:[.17+v*.07,.27+patch*.16+v*.04,.105+v*.045];
   for(const i of corners){const q=F[2][1][i];const xx=x+q[0],zz=z+q[2];out.push(xx,-.5+groundElevation(c,xx,zz),zz,...groundNormal(c,xx,zz),...color)}
  }
