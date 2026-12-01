@@ -4,8 +4,8 @@ import {Colony} from '../src/colony.mjs';
 import {registerSecondary} from '../src/secondary-nests.mjs';
 import {recordNestLink,shareNestLink,secondaryTransportStep,secondaryExitStep,validNestTransport} from '../src/nest-transport.mjs';
 import {serializeColony,restoreColony} from '../src/checkpoint.mjs';
-function fixture(){
- const c=new Colony(42,{species:'rock',depth:33,landscape:true});
+function fixture(species='rock'){
+ const c=new Colony(42,{species,depth:33,landscape:true});
  const [ex,ez]=c.xyz(c.entrance),p=c.id(ex+8,ez,0),a=c.ants[1],b=c.ants[2];
  for(let x=ex+5;x<=ex+11;x++)for(let z=ez-3;z<=ez+3;z++)for(let y=1;y<=5;y++){let q=c.id(x,z,y);c.soil[q]=1;c.moisture[q]=.3}
  const path=Array.from({length:9},(_,i)=>c.id(ex+i,ez,0));
@@ -57,4 +57,13 @@ test('a healthy resident with protein accepts a carried larva',()=>{
  const b={id:c.nextId++,p,stage:'larva',progress:.2,nutrition:.8};c.brood.push(b);a.carryingBrood=b.id;
  a.nestTransfer={p:s.p,path,started:c.tick,back:false,blocked:0};a.energy=.9;a.water=.9;a.crop=.5;a.injury=0;
  assert.ok(secondaryTransportStep(c,a,[],true));assert.equal(a.carryingBrood,null);assert.equal(c.stats.secondaryLarvaeDelivered,1);assert.equal(b.p,p);
+});
+
+for(const viable of [false,true])test('fungus-dependent pupa delivery requires viable local fungus: '+viable,()=>{
+ const {c,a,s,path}=fixture('atta'),p=s.cells.at(-1);assert.ok(c.move(a,p));
+ if(viable)c.gardens.push({p,biomass:1,substrate:.5,health:.8});
+ const b={id:c.nextId++,p,stage:'pupa',progress:.2,nutrition:.8};c.brood.push(b);a.carryingBrood=b.id;
+ a.nestTransfer={p:s.p,path,started:c.tick,back:false,blocked:0};a.energy=.9;a.water=.9;a.crop=.5;a.injury=0;
+ assert.ok(secondaryTransportStep(c,a,[],true));assert.equal(c.stats.secondaryBroodDelivered,Number(viable));
+ if(viable){assert.equal(a.carryingBrood,null);assert.equal(b.p,p)}else assert.ok(a.nestTransfer.back)
 });

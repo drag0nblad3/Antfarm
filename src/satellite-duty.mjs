@@ -150,7 +150,7 @@ export function satelliteDutyStep(c,a,near=[],broodNear=[],existingOnly=false){
   if(a.energy<.4||a.water<.25||a.injury>.35||age(c,j.since)>480){
    beginReturn(c,a,j,true);return true
   }
-  if(atSite(s,a)){arrived(c,a,j);return true}
+  if(atSite(s,a)){transition(c,j,'deliver');a.task='nurse';return true}
   if(!ground(c,a)){c.walk(a,c.entrance);return true}
   if(a.p===s.p){
    if(!entranceSafe(c,s)){beginReturn(c,a,j,true);return true}
