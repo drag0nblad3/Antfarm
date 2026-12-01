@@ -1,3 +1,5 @@
+import {routesFromHome} from './nest-route-memory.mjs';
+import {drinkPool} from './surface-ecology.mjs';
 // Inter-nest movement is a temporary job, not an alternate worker engine.
 // Physical learned surface routes, normal walking, real cargo, and local adoption.
 import {nestById,allNests} from './nest-registry.mjs';
@@ -7,6 +9,7 @@ import {rememberedStress} from './nest-scouting.mjs';
 import {collectFungalFragment,depositFungalFragment,discardGardenMaterial} from './resource-storage.mjs';
 const age=(c,t)=>(c.tick-t)*c.bioMinutes;
 export function knownNestRoutes(c,a){
+ const routes=routesFromHome(c,a);if(routes.length)return routes;
  const l=a.nestLink;if(!l||age(c,l.tick)>720)return [];
  const origin=nestById(c,0),dest=allNests(c).find(s=>s.p===l.p);
  if(!origin||!dest||!validSurfacePath(c,l.path,{from:origin.p,to:dest.p}))return [];
@@ -15,8 +18,8 @@ export function knownNestRoutes(c,a){
 }
 export function beginNestJourney(c,a,route){
  const from=nestById(c,route.from),to=nestById(c,route.to);
- if(!from||!to||from===to||from.nestId!==(a.homeId??0)||to.completed==null||!from.cells.includes(a.p)||a.queen||a.replete||a.intrusion||a.cargo||a.carryingBrood!=null||a.secondaryWork||a.nestTransfer||a.satelliteDuty||a.tandemRole||a.nestJourney||a.material&&a.material.type!=='fungus'||!validSurfacePath(c,route.path,{from:from.p,to:to.p}))return false;
- a.nestJourney={from:from.nestId,to:to.nestId,path:[...route.path],phase:'outbound',since:c.tick,blocked:0};a.returning=false;a.task='forage';a.trailStrength=0;delete a.navPlan;return true
+ if(!from||!to||from===to||from.nestId!==(a.homeId??0)||to.completed==null||!from.cells.includes(a.p)||a.replete||a.intrusion||a.cargo||a.carryingBrood!=null||a.secondaryWork||a.nestTransfer||a.satelliteDuty||a.tandemRole||a.nestJourney||a.material&&a.material.type!=='fungus'||!validSurfacePath(c,route.path,{from:from.p,to:to.p}))return false;
+ a.nestJourney={from:from.nestId,to:to.nestId,path:[...route.path],phase:'outbound',since:c.tick,blocked:0};a.returning=false;a.task=a.queen?'queen':'forage';a.trailStrength=0;delete a.navPlan;return true
 }
 export function considerNestJourney(c,a,near){
  if(!c.landscape||a.queen||a.replete||a.intrusion||a.cargo||a.material||a.carryingBrood!=null||a.tandemRole||a.satelliteDuty||a.nestTransfer||a.secondaryWork||c.isSurface(a.p)||a.task!=='nurse'||a.energy<.65||a.water<.55||a.crop<.45||a.injury>.2||rememberedStress(c,a)<.5||(c.tick+a.id)%48!==0)return false;
@@ -32,7 +35,7 @@ export function considerNestJourney(c,a,near){
 }
 function clear(c,a,aborted){
  if(a.material?.type==='fungus')discardGardenMaterial(c,a);
- delete a.nestJourney;delete a.navPlan;a.trailStrength=0;a.returning=c.isSurface(a.p);a.task=a.returning?'forage':'nurse';a.decision=c.tick;
+ delete a.nestJourney;delete a.navPlan;a.trailStrength=0;a.returning=c.isSurface(a.p);a.task=a.queen?'queen':a.returning?'forage':'nurse';a.decision=c.tick;
  if(aborted)c.stats.satelliteDepartures++
 }
 function nextSurface(c,a,j,forward){
@@ -60,7 +63,7 @@ export function nestJourneyStep(c,a){
   if(to.cells.includes(a.p)){if(!insideStep(c,a,to,to.p))j.blocked++;return true}
   if(!c.isSurface(a.p)){clear(c,a,true);return true}
   if(a.p===from.p){const [x,z]=c.xyz(from.p);if(c.move(a,c.id(x,z,1)))clear(c,a,true);return true}
-  if(!nextSurface(c,a,j,false)&&j.blocked>=12){const i=j.path.indexOf(a.p);a.route=i>=0?j.path.slice(0,i):[];clear(c,a,true)}
+  if(!nextSurface(c,a,j,false)&&j.blocked>=12){const i=j.path.indexOf(a.p);a.route=i>=0?j.path.slice(0,i):[];if(a.queen){a.returning=true;c.returnStep(a)}else clear(c,a,true)}
   return true
  }
  if(to.cells.includes(a.p)){
@@ -78,5 +81,22 @@ export function nestJourneyStep(c,a){
 export function validNestJourney(c,a){
  const j=a.nestJourney;if(j==null)return true;
  const from=nestById(c,j.from),to=nestById(c,j.to);
- return !!from&&!!to&&from!==to&&from.nestId===(a.homeId??0)&&to.completed!=null&&!a.queen&&!a.satelliteDuty&&!a.nestTransfer&&!a.secondaryWork&&!a.cargo&&a.carryingBrood==null&&(!a.material||a.material.type==='fungus')&&['outbound','return'].includes(j.phase)&&Number.isSafeInteger(j.since)&&j.since>=0&&j.since<=c.tick&&Number.isSafeInteger(j.blocked)&&j.blocked>=0&&validSurfacePath(c,j.path,{from:from.p,to:to.p})
+ return !!from&&!!to&&from!==to&&from.nestId===(a.homeId??0)&&to.completed!=null&&!a.satelliteDuty&&!a.nestTransfer&&!a.secondaryWork&&!a.cargo&&a.carryingBrood==null&&(!a.material||a.material.type==='fungus')&&['outbound','return'].includes(j.phase)&&Number.isSafeInteger(j.since)&&j.since>=0&&j.since<=c.tick&&Number.isSafeInteger(j.blocked)&&j.blocked>=0&&validSurfacePath(c,j.path,{from:from.p,to:to.p})
+}
+
+// A queen only starts from her own local stress and independent, recent
+// reports from actual nearby visitors. No automatic change of primary nest.
+export function queenJourneyStep(c,a,near){
+ if(!a.queen||!c.landscape)return false;
+ if(a.nestJourney){if(a.water<.65&&drinkPool(c,a))return true;return nestJourneyStep(c,a)}
+ if(c.isSurface(a.p)||a.energy<.65||a.water<.55||a.crop<.4||a.injury>.15||(c.tick+a.id)%48!==0||Math.max(c.moisture[a.p]-.65,c.pathogen[a.p]*.5,c.alarm[a.p]*.2)<.2)return false;
+ const from=nestById(c,a.homeId??0);if(!from?.cells.includes(a.p))return false;
+ const reports=near.filter(b=>!b.queen&&c.dist(a.p,b.p)<=1&&b.nurseryObservation&&age(c,b.nurseryObservation.tick)<=360&&b.nurseryObservation.moisture<.78&&b.nurseryObservation.pathogen<.3&&b.nurseryObservation.residents>=2&&(!c.profile.settings.fungus||b.nurseryObservation.fungus>=1));
+ for(const b of reports){
+  const target=allNests(c).find(s=>s.p===b.nurseryObservation.p&&s!==from&&s.completed!=null);
+  if(!target||!reports.some(d=>d!==b&&d.nurseryObservation.p===target.p))continue;
+  const route=knownNestRoutes(c,b).find(r=>r.from===from.nestId&&r.to===target.nestId);
+  if(route&&beginNestJourney(c,a,route)){c.note('queen began nest journey',a.p);return true}
+ }
+ return false
 }

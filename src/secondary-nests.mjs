@@ -1,4 +1,4 @@
-import {allocateNestId} from './nest-registry.mjs';
+import {allocateNestId,allNests} from './nest-registry.mjs';
 import {canEnterLayer} from './layer-occupancy.mjs';
 import {entranceOwner} from './nest-identity.mjs';
 import {unloadSolidCargo} from './cargo-logistics.mjs';
@@ -30,7 +30,7 @@ export function registerSecondary(c,p){
  // Keep construction distinct from any existing nest or competing project.
  for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){
   const cells=footprint(c,p,dx,dz);if(!cells||c.soil[cells[0]]!==0||cells.slice(1).some(q=>!c.soil[q]||c.soil[q]===255))continue;
-  if(cells.some(q=>c.protectedCell(q)))continue;
+  if(cells.some(q=>c.protectedCell(q)||(c.world?.colonies??[c]).some(o=>allNests(o).some(s=>s.cells.includes(q)))))continue;
   if(cells.slice(1).some(q=>c.neighbors(q).some(n=>!c.isSurface(n)&&!cells.includes(n)&&!c.soil[n])))continue;
   const overlap=(c.world?.colonies??[c]).some(o=>o.secondaryNests.some(s=>s.p===p||s.cells.some(q=>cells.includes(q))));
   if(overlap)continue;
