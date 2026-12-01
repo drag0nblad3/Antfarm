@@ -5,7 +5,7 @@ import {allNests} from './nest-registry.mjs';
 import {canEnterLayer} from './layer-occupancy.mjs';
 function enterable(c,p){return !c.soil[p]&&canEnterLayer(c,p)}
 export function intrusionStep(c,a){
- if(!c.landscape||!c.world||a.queen||a.climbHeight>0||a.cargo||a.material||a.carryingBrood!=null||a.tandemRole)return false;
+ if(!c.landscape||!c.world||a.queen||a.climbHeight>0||a.cargo||a.material&&!(a.intrusion?.inspection&&a.intrusion.leaving&&a.material.type==='seeds')||a.carryingBrood!=null||a.tandemRole)return false;
  let r=a.intrusion;
  if(!r){
   if(!c.isSurface(a.p)||a.task!=='forage'||a.returning||a.energy<.55||a.injury>.15)return false;
@@ -29,6 +29,12 @@ export function intrusionStep(c,a){
  if(!r.leaving&&!c.isSurface(a.p)&&r.inspection){
   r.seen++;r.wet=Math.max(r.wet,c.moisture[a.p]);r.pathogen=Math.max(r.pathogen,c.pathogen[a.p]);r.contacts+=c.world.rivals(c,a.p).length;
   if(r.contacts||r.wet>.86||r.pathogen>.5||a.water<.3||r.seen>=8)r.leaving=true;
+  // Physically recover a small load from an encountered unattended store.
+  // Absence of defenders here does not imply that the whole nest is empty.
+  if(!r.leaving&&c.profile.settings.seed&&!a.material&&r.pathogen<.3){
+   const g=other.granaries.find(g=>g.p===a.p&&g.amount>.01);
+   if(g){const amount=Math.min(.4,g.amount);g.amount-=amount;a.material={type:'seeds',amount};c.stats.foreignSeedsRecovered+=amount;other.stats.foreignSeedsLost+=amount;r.leaving=true;c.observeInteraction?.('harvest',a,{p:a.p,type:'seeds'},amount)}
+  }
  }
  if(!r.leaving&&!r.inspection&&!c.isSurface(a.p)){
   const victim=other.localBrood(a.p).find(b=>!other.ants.some(v=>v.carryingBrood===b.id));
