@@ -13,12 +13,15 @@ export function updateNestSuccession(c){
   s.vacantSince??=c.tick;
   if(s.abandonedAt==null&&(c.tick-s.vacantSince)*c.bioMinutes>=3*1440){s.abandonedAt=c.tick;c.note('nest abandoned',s.p)}
   if(s.abandonedAt==null||c.tick%96!==0)continue;
+  // A foreign visitor or dependent brood is physical occupancy too. Do not
+  // accelerate collapse around inhabitants merely because they lack ownership.
+  if((c.world?.colonies??[c]).some(o=>o!==c&&(o.ants.some(a=>cells.has(a.p))||o.brood.some(b=>cells.has(b.p)))))continue;
   // Only transfer existing overhead soil into a real empty cavity.
   // Ordinary settling checks occupancy, protected resources and support.
   const start=Math.floor(c.tick/96)%s.cells.length;
   for(let i=0;i<s.cells.length;i++){
    const q=s.cells[(start+i)%s.cells.length];
-   if(c.soil[q]||c.occ[q]||c.moisture[q]<.72)continue;
+   if(c.soil[q]||c.occ[q]||!(c.moisture[q]>=.72))continue;
    const [x,z,y]=c.xyz(q);if(y<2)continue;
    const above=c.id(x,z,y-1);
    if(above!=null&&c.settleGranule(above)){s.decayGranules=(s.decayGranules??0)+1;break}
