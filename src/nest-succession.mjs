@@ -16,6 +16,8 @@ export function updateNestSuccession(c){
   // A foreign visitor or dependent brood is physical occupancy too. Do not
   // accelerate collapse around inhabitants merely because they lack ownership.
   if((c.world?.colonies??[c]).some(o=>o!==c&&(o.ants.some(a=>cells.has(a.p))||o.brood.some(b=>cells.has(b.p)))))continue;
+  // Rain can return real mound soil to a vacant shaft, preserving mass.
+  if(c.mound?.[s.p]>0&&c.moisture[s.p]>.8){const [x,z]=c.xyz(s.p),q=c.id(x,z,1);if(s.cells.includes(q)&&!c.soil[q]&&!c.occ[q]&&!c.protectedCell(q)){c.mound[s.p]--;c.soil[q]++;c.clearSignals(q);c.stats.settled++;s.decayGranules=(s.decayGranules??0)+1;continue}}
   // Only transfer existing overhead soil into a real empty cavity.
   // Ordinary settling checks occupancy, protected resources and support.
   const start=Math.floor(c.tick/96)%s.cells.length;
