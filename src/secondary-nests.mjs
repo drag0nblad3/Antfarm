@@ -1,6 +1,7 @@
+import {allocateNestId,allNests} from './nest-registry.mjs';
 import {canEnterLayer} from './layer-occupancy.mjs';
 import {entranceOwner} from './nest-identity.mjs';
-import {unloadSolidCargo} from './cargo-logistics.mjs';
+import {unloadSolidCargo,removeSoilGranule} from './cargo-logistics.mjs';
 // Small secondary chamber projects. A project is a local construction record,
 // not a colony-wide move order. The original entrance and queen remain intact.
 import {assessNestSite} from './nest-sites.mjs';
@@ -22,18 +23,18 @@ export function foreignProjectAt(c,p){
  return !!c.world&&c.world.colonies.some(o=>o!==c&&o.secondaryNests.some(s=>s.p===p||s.cells.includes(p)));
 }
 export function registerSecondary(c,p){
- if(!c.landscape||!c.isSurface(p)||c.soil[p]||c.secondaryNests.length>=8||c.dist(p,c.entrance)<5)return null;
+ if(!c.landscape||!c.isSurface(p)||c.soil[p]||c.secondaryNests.length>=8||allNests(c).some(s=>c.dist(p,s.p)<5))return null;
  const existing=c.secondaryNests.find(s=>s.p===p);if(existing)return existing;
  if(entranceOwner(c,p))return null;
  // Layout is a short local construction template, not a search of the world.
  // Keep construction distinct from any existing nest or competing project.
  for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){
   const cells=footprint(c,p,dx,dz);if(!cells||c.soil[cells[0]]!==0||cells.slice(1).some(q=>!c.soil[q]||c.soil[q]===255))continue;
-  if(cells.some(q=>c.protectedCell(q)))continue;
+  if(cells.some(q=>c.protectedCell(q)||(c.world?.colonies??[c]).some(o=>allNests(o).some(s=>s.cells.includes(q)))))continue;
   if(cells.slice(1).some(q=>c.neighbors(q).some(n=>!c.isSurface(n)&&!cells.includes(n)&&!c.soil[n])))continue;
   const overlap=(c.world?.colonies??[c]).some(o=>o.secondaryNests.some(s=>s.p===p||s.cells.some(q=>cells.includes(q))));
   if(overlap)continue;
-  const s={p,cells,created:c.tick,lastWork:c.tick,completed:null};c.secondaryNests.push(s);c.stats.secondaryProjects++;return s;
+  const s={nestId:allocateNestId(c),p,nursery:cells[4],cells,created:c.tick,lastWork:c.tick,completed:null};c.secondaryNests.push(s);c.stats.secondaryProjects++;return s;
  }
  return null;
 }
@@ -45,7 +46,7 @@ export function secondaryBroodCapacity(c,s){
  if(!secondaryReady(c,s))return 0;
  const allowed=new Set(s.cells),seen=new Set(),queue=[secondaryNurseryCell(s)];seen.add(queue[0]);
  for(let i=0;i<queue.length;i++)for(const q of c.neighbors(queue[i]))if(allowed.has(q)&&!seen.has(q)&&!c.soil[q]&&c.moisture[q]<.86&&c.pathogen[q]<.35){seen.add(q);queue.push(q)}
- return Math.min(24,4+2*s.cells.slice(5).filter(q=>seen.has(q)).length)
+ return Math.min(c.cap,4+2*s.cells.slice(5).filter(q=>seen.has(q)).length)
 }
 export function secondaryReady(c,s){
  return !c.soil[s.p]&&s.cells.slice(0,5).every(q=>!c.soil[q]&&(c.moisture[q]??0)<.86);
@@ -123,21 +124,20 @@ export function secondaryConstructionStep(c,a,existingOnly=false){
  if(c.soil[q]===255||c.protectedCell(q)||foreignProjectAt(c,q)||c.moisture[q]>.86){j.leaving=true;return exitJob(c,a,s)}
  if(a.p!==front){secondaryLocalStep(c,a,s,front);return true}
  if(c.dist(a.p,q)!==1)return true;
- c.soil[q]--;c.stats.dug++;c.stats.secondaryDigs++;s.lastWork=c.tick;a.cargo='soil';
- c.digScent[q]+=1;c.observeInteraction?.('dig',a,{p:q});markCompletion(c,s);return true;
+ if(removeSoilGranule(c,a,q)){c.stats.secondaryDigs++;s.lastWork=c.tick;markCompletion(c,s)}return true;
 }
 export function secondaryMetrics(c){
- return c.secondaryNests.map(s=>({p:s.p,open:s.cells.filter(q=>!c.soil[q]).length,total:s.cells.length,ready:secondaryReady(c,s),everCompleted:s.completed!=null,extensions:Math.max(0,s.cells.length-5),maintenance:c.ants.filter(a=>a.satelliteDuty?.p===s.p&&a.satelliteDuty.phase==='maintenance').length,workers:c.ants.filter(a=>a.secondaryWork?.p===s.p).length,brood:c.brood.filter(b=>s.cells.includes(b.p)).length,transfers:c.ants.filter(a=>a.nestTransfer?.p===s.p).length,residents:c.ants.filter(a=>a.satelliteDuty?.p===s.p&&a.satelliteDuty.phase==='resident'&&s.cells.includes(a.p)).length,supply:c.ants.filter(a=>a.satelliteDuty?.p===s.p&&!['resident','localForage'].includes(a.satelliteDuty.phase)).length,foragers:c.ants.filter(a=>a.satelliteDuty?.p===s.p&&a.satelliteDuty.phase==='localForage').length,seeds:c.granaries.filter(g=>s.cells.includes(g.p)).reduce((n,g)=>n+g.amount,0),fungus:c.gardens.filter(g=>s.cells.includes(g.p)).reduce((n,g)=>n+g.biomass,0)}));
+ return c.secondaryNests.map(s=>({p:s.p,nestId:s.nestId,abandonedAt:s.abandonedAt??null,claimedAt:s.claimedAt??null,reoccupations:s.reoccupations??0,decayGranules:s.decayGranules??0,previousOwner:s.previousOwner??null,open:s.cells.filter(q=>!c.soil[q]).length,total:s.cells.length,ready:secondaryReady(c,s),everCompleted:s.completed!=null,extensions:Math.max(0,s.cells.length-5),maintenance:c.ants.filter(a=>a.satelliteDuty?.p===s.p&&a.satelliteDuty.phase==='maintenance').length,workers:c.ants.filter(a=>a.secondaryWork?.p===s.p).length,brood:c.brood.filter(b=>s.cells.includes(b.p)).length,transfers:c.ants.filter(a=>a.nestTransfer?.p===s.p).length,residents:c.ants.filter(a=>(a.homeNest===s.p||a.satelliteDuty?.p===s.p&&a.satelliteDuty.phase==='resident')&&s.cells.includes(a.p)).length,affiliated:c.ants.filter(a=>a.homeNest===s.p).length,supply:c.ants.filter(a=>a.satelliteDuty?.p===s.p&&!['resident','localForage'].includes(a.satelliteDuty.phase)).length,foragers:c.ants.filter(a=>a.satelliteDuty?.p===s.p&&a.satelliteDuty.phase==='localForage').length,seeds:c.granaries.filter(g=>s.cells.includes(g.p)).reduce((n,g)=>n+g.amount,0),fungus:c.gardens.filter(g=>s.cells.includes(g.p)).reduce((n,g)=>n+g.biomass,0)}));
 }
 export function validSecondary(c){
  const list=c.secondaryNests,seen=new Set(),used=new Set();
  const tick=t=>Number.isSafeInteger(t)&&t>=0&&t<=c.tick;
  if(!Array.isArray(list)||list.length>8||!c.landscape&&list.length)return false;
  for(const s of list){
-  if(!s||!Number.isInteger(s.p)||!c.isSurface(s.p)||seen.has(s.p)||s.p===c.entrance||!tick(s.created)||!tick(s.lastWork)||s.lastWork<s.created||s.completed!=null&&(!tick(s.completed)||s.completed<s.created)||!Array.isArray(s.cells)||s.cells.length<5||s.cells.length>MAX_SECONDARY_CELLS)return false;
+  if(!s||!Number.isInteger(s.p)||!c.isSurface(s.p)||seen.has(s.p)||s.p===c.entrance||!tick(s.created)||!tick(s.lastWork)||s.lastWork<s.created||s.completed!=null&&(!tick(s.completed)||s.completed<s.created)||!Array.isArray(s.cells)||s.cells.length<5||s.cells.length>c.n-c.surfaceCount)return false;
   if(![[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dz])=>footprint(c,s.p,dx,dz)?.every((q,i)=>q===s.cells[i])))return false;
   const prefix=new Set(s.cells.slice(0,5));if(prefix.size!==5)return false;
- for(const q of s.cells.slice(5)){if(!Number.isSafeInteger(q)||q<c.surfaceCount||q>=c.n||prefix.has(q)||c.dist(q,s.p)>8||!c.neighbors(q).some(v=>prefix.has(v)))return false;prefix.add(q)}
+ for(const q of s.cells.slice(5)){if(!Number.isSafeInteger(q)||q<c.surfaceCount||q>=c.n||prefix.has(q)||!c.neighbors(q).some(v=>prefix.has(v)))return false;prefix.add(q)}
  seen.add(s.p);for(const q of s.cells){if(used.has(q))return false;used.add(q)}
  }
  for(const a of c.ants){const j=a.secondaryWork;if(j!=null&&(!c.landscape||a.queen||!seen.has(j.p)||!tick(j.started)||typeof j.leaving!=='boolean'||a.cargo!=null&&a.cargo!=='soil'||!ground(c,a)&&!list.find(s=>s.p===j.p).cells.includes(a.p)))return false}

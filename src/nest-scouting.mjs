@@ -1,3 +1,4 @@
+import {homeEntrance,homeNursery} from './nest-affiliation.mjs';
 // Local nest assessment and communication. A report is not a visit.
 // No colony-level choice, remote hazard queries or teleportation.
 import {assessNestSite,sitePressure} from './nest-sites.mjs';
@@ -6,7 +7,7 @@ const clamp=x=>Math.max(0,Math.min(1,x));
 const minutes=(c,t)=>(c.tick-t)*c.bioMinutes;
 const recent=(c,t)=>minutes(c,t)<=7*1440;
 const surface=(c,a)=>c.isSurface(a.p)&&!(a.climbHeight>0);
-const home=(c,a)=>surface(c,a)?c.dist(a.p,c.entrance)<=3:!c.isSurface(a.p)&&c.dist(a.p,c.queenCell)<=6;
+const home=(c,a)=>surface(c,a)?c.dist(a.p,homeEntrance(c,a))<=3:!c.isSurface(a.p)&&c.dist(a.p,homeNursery(c,a))<=6;
 export function rememberedStress(c,a){
  const h=a.nestStress;
  return h?clamp(h.level*Math.exp(-minutes(c,h.tick)/2880)):0;
@@ -28,7 +29,7 @@ export function observeHomeStress(c,a){
  return true;
 }
 export function observeNestCandidate(c,a,force=false){
- if(!c.landscape||a.queen||a.returning||a.cargo||a.material||a.carryingBrood!=null||!a.scout||!surface(c,a)||c.dist(a.p,c.entrance)<5)return false;
+ if(!c.landscape||a.queen||a.returning||a.cargo||a.material||a.carryingBrood!=null||!a.scout||!surface(c,a)||c.dist(a.p,homeEntrance(c,a))<5)return false;
  if(!force&&(c.tick+a.id)%12!==0)return false;
  const old=(a.nestObservations??[]).filter(v=>recent(c,v.tick));
  const prior=old.find(v=>v.p===a.p);

@@ -24,7 +24,7 @@ test('shared checkpoints reject conflicting active entrances and divergent curre
  const w=new World(42,{depth:33,landscape:true}),[a,b]=w.colonies,save=serializeWorld(w);
  assert.equal(serializeWorld(restoreWorld(save).world),save);
  const bad=JSON.parse(save);bad.records[1].home.entrance=a.entrance;
- assert.throws(()=>restoreWorld(JSON.stringify(bad)),/overlapping or invalid homes/);
+ assert.throws(()=>restoreWorld(JSON.stringify(bad)),/overlapping or invalid homes|nest registry/);
  const climate=JSON.parse(save);climate.records[1].temperature+=1;
  assert.throws(()=>restoreWorld(JSON.stringify(climate)),/Inconsistent shared world metadata/);
  for(let i=0;i<12;i++)w.step();const continued=restoreWorld(serializeWorld(w)).world;

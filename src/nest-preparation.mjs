@@ -1,4 +1,7 @@
-import {unloadSolidCargo} from './cargo-logistics.mjs';
+import {vacantEntrance,reclaimNest} from './nest-reoccupation.mjs';
+import {allNests} from './nest-registry.mjs';
+import {homeEntrance} from './nest-affiliation.mjs';
+import {unloadSolidCargo,removeSoilGranule} from './cargo-logistics.mjs';
 import {requestExterior} from './underground-fields.mjs';
 // A quorum is a physical local encounter, not a global vote. Only recent,
 // personally assessed candidates count, and each worker counts once.
@@ -47,8 +50,12 @@ function finishPilot(c,a){
 }
 export function nestPreparationStep(c,a,near=[]){
  if(a.nestPilot)return finishPilot(c,a);
- if(!eligible(c,a)||c.dist(a.p,c.entrance)<5)return false;
+ if(!eligible(c,a)||c.dist(a.p,homeEntrance(c,a))<5)return false;
  const p=a.p,v=direct(c,a,p);
+ // Existing entrances and their reserved shafts are handled by their own
+ // construction/repair workflow, not by a new-nest pilot quorum.
+ const vacant=vacantEntrance(c,p);
+ if(!vacant&&(c.world?.colonies??[c]).some(o=>allNests(o).some(s=>s.p===p)))return false;
  if(!v)return false;
  const prev=a.nestCommitment;
  // A worker waits only once per personal assessment. A copied report or
@@ -59,25 +66,26 @@ export function nestPreparationStep(c,a,near=[]){
  if(!activeNestCommitment(c,a,p))return false;
  const site=assessNestSite(c,p);
  if(!site||site.quality<.32||site.water>.35||site.pressure>.25||c.alarm[p]>.5)return false;
+ if(vacant){if(localNestQuorum(c,a,near,p)<nestQuorumThreshold(c))return true;return reclaimNest(c,a,p)}
  const [x,z]=c.xyz(p);
  if(site.provisional){if(localNestQuorum(c,a,near,p)<nestQuorumThreshold(c))return true;return requestExterior(c,p)}
  const below=c.id(x,z,1);
- if(c.soil[below]===255||!c.soil[below]||c.protectedCell(below)||foreignProjectAt(c,p)||foreignProjectAt(c,below))return false;
+ if(c.soil[below]===255||!c.soil[below]||c.protectedCell(below)||foreignProjectAt(c,p)||foreignProjectAt(c,below)||(c.world?.colonies??[c]).some(o=>allNests(o).some(s=>s.cells.includes(below))))return false;
  if(localNestQuorum(c,a,near,p)<nestQuorumThreshold(c))return true;
  // First excavation phase: only the first cell below the candidate entrance.
  // Each successful action removes one real soil granule. The ordinary death
  // ledger still accounts for any worker lost while carrying that granule.
- c.soil[below]--;c.stats.dug++;c.stats.nestQuorumDigs++;a.cargo='soil';a.nestPilot={p};
+ if(!removeSoilGranule(c,a,below))return false;c.stats.nestQuorumDigs++;a.nestPilot={p};
  a.scout.goal=p;a.scout.nestVisit=true;
  if(!c.soil[below]){c.stats.nestPilotOpenings++;registerSecondary(c,p)}
- c.digScent[below]+=1;c.observeInteraction?.('dig',a,{p:below});return true;
+return true;
 }
 // Deliberate inspections use the existing ground movement and route trace.
 // They do not override drinking, defense, parasite avoidance or cargo work.
 export function nestInspectionStep(c,a){
  const s=a.scout;
  if(!s?.nestVisit||!ground(c,a)||a.returning)return false;
- if(!eligible(c,a)||a.crop<.08||c.alarm[a.p]>.5||nestDistanceM(c,a.p)>c.rangeM||elapsed(c,s.started)>480||a.trip>220){
+ if(!eligible(c,a)||a.crop<.08||c.alarm[a.p]>.5||nestDistanceM(c,a.p,a)>c.rangeM||elapsed(c,s.started)>480||a.trip>220){
   delete s.nestVisit;return false;
  }
  if(a.p===s.goal){

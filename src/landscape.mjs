@@ -1,3 +1,4 @@
+import {homeEntrance} from './nest-affiliation.mjs';
 // Hybrid lattice: dense near-nest soil and a separately sized surface, using
 // contiguous stable cell IDs. The surface adds no underground layers.
 export const LANDSCAPE_PROFILES=Object.freeze({
@@ -57,4 +58,4 @@ export function travelBudget(c,a){
  const steps=Math.floor(credit+1e-9);a.surfaceCredit=Math.max(0,credit-steps);
  return steps;
 }
-export function nestDistanceM(c,p){const [x,z]=c.xyz(p),[ex,ez]=c.xyz(c.entrance);return Math.hypot(x-ex,z-ez)*c.surfaceScaleM}
+export function nestDistanceM(c,p,a){const [x,z]=c.xyz(p),[ex,ez]=c.xyz(homeEntrance(c,a));return Math.hypot(x-ex,z-ez)*c.surfaceScaleM}

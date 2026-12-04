@@ -1,3 +1,4 @@
+import {homeEntrance,homeNursery,sameHome} from './nest-affiliation.mjs';
 import {suitableGardenCell as suitable,collectFungalFragment,depositFungalFragment,depositLeaves,discardGardenMaterial} from './resource-storage.mjs';
 // Local garden transport. No creation of fungus from nothing, no pre-carved chambers.
 // Distances are lattice units; thresholds are experimental rather than measured Atta rates.
@@ -13,8 +14,8 @@ export function deliverLeaves(c,a){
  candidates.sort((g,h)=>(g.substrate/Math.max(1,g.biomass)+c.dist(a.p,g.p)*.35)-(h.substrate/Math.max(1,h.biomass)+c.dist(a.p,h.p)*.35)||g.p-h.p);
  const g=candidates[0];
  if(g&&depositLeaves(c,a,g)){a.returning=false;a.task='idle';a.decision=c.tick+5;return true}
- if(!g&&c.dist(a.p,c.queenCell)<=2){discardGardenMaterial(c,a);a.returning=false;a.task='idle';return true}
- c.walk(a,g?.p??c.queenCell);return true;
+ if(!g&&c.dist(a.p,homeNursery(c,a))<=2){discardGardenMaterial(c,a);a.returning=false;a.task='idle';return true}
+ c.walk(a,g?.p??homeNursery(c,a));return true;
 }
 export function gardenWork(c,a,near,broodNear){
  if(a.material?.type==='fungus'){

@@ -1,5 +1,6 @@
 // Opportunistic nest probing, not organized army-ant raids. The ant must
 // encounter an entrance and walk every underground step itself.
+import {allNests} from './nest-registry.mjs';
 import {canEnterLayer} from './layer-occupancy.mjs';
 function enterable(c,p){return !c.soil[p]&&canEnterLayer(c,p)}
 export function intrusionStep(c,a){
@@ -7,10 +8,11 @@ export function intrusionStep(c,a){
  let r=a.intrusion;
  if(!r){
   if(!c.isSurface(a.p)||a.task!=='forage'||a.returning||a.foodGoal!=='protein'||a.protein>.45||a.energy<.55||a.injury>.15||c.profile.settings.aggression<=1)return false;
-  const rival=c.world.colonies.find(other=>other!==c&&c.dist(a.p,other.entrance)<=1);
+  const rival=c.world.colonies.filter(other=>other!==c).map(other=>({other,home:allNests(other).find(s=>c.dist(a.p,s.p)<=1)})).find(v=>v.home);
   if(!rival||c.rand()>.045)return false;
-  if(a.p!==rival.entrance){const from=a.p;if(!c.move(a,rival.entrance))return false;a.route.push(from);if(a.route.length>220)a.route.shift()}
-  r=a.intrusion={entrance:rival.entrance,other:rival.idBase,trace:[a.p],started:c.tick,leaving:false};
+  const entrance=rival.home.p;
+  if(a.p!==entrance){const from=a.p;if(!c.move(a,entrance))return false;a.route.push(from);if(a.route.length>220)a.route.shift()}
+  r=a.intrusion={entrance,other:rival.other.idBase,trace:[a.p],started:c.tick,leaving:false};
   c.stats.nestProbes++;c.observeInteraction?.('intrusion',a);return true;
  }
  const other=c.world.colonies.find(v=>v.idBase===r.other);

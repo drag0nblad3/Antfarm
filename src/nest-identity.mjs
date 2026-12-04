@@ -1,3 +1,4 @@
+import {allNests} from './nest-registry.mjs';
 // Stable colony IDs and founding coordinates are not active home anchors.
 // The movement/retirement policy is deliberately not implemented here.
 export function homeRecord(c){return {entrance:c.entrance,nursery:c.queenCell}}
@@ -11,7 +12,7 @@ export function validHome(c,h=homeRecord(c)){
 }
 export function restoreHome(c,h){
  if(!validHome(c,h))throw Error('Invalid primary home');
- c.entrance=h.entrance;c.queenCell=h.nursery
+ c.entrance=h.entrance;c.queenCell=h.nursery;if(c.primaryNest){c.primaryNest.p=h.entrance;c.primaryNest.nursery=h.nursery;if(!c.primaryNest.cells.includes(h.nursery))c.primaryNest.cells.push(h.nursery)}
 }
 // Exact local lookup: a reservation is not proof of a traversable entrance.
 export function entranceOwner(c,p){
@@ -24,11 +25,10 @@ export function entranceOwner(c,p){
 export function uniqueHomes(colonies){
  const used=new Set();
  for(const c of colonies){
-  if(!validHome(c)||used.has(c.entrance))return false;used.add(c.entrance);
-  if(used.has(c.queenCell))return false;used.add(c.queenCell)
- }
- for(const c of colonies)for(const s of c.secondaryNests)for(const p of [s.p,...s.cells]){
-  if(used.has(p))return false;used.add(p)
+  if(!validHome(c))return false;
+  for(const s of allNests(c))for(const p of [s.p,...s.cells]){
+   if(used.has(p))return false;used.add(p)
+  }
  }
  return true
 }
