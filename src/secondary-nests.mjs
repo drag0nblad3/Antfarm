@@ -1,3 +1,4 @@
+import {canEnterLayer} from './layer-occupancy.mjs';
 import {entranceOwner} from './nest-identity.mjs';
 import {unloadSolidCargo} from './cargo-logistics.mjs';
 // Small secondary chamber projects. A project is a local construction record,
@@ -50,7 +51,7 @@ export function secondaryLocalStep(c,a,s,target){
  const allowed=new Set([s.p,...s.cells]),queue=[a.p],parent=new Map([[a.p,null]]);
  for(let i=0;i<queue.length;i++){
   const p=queue[i];if(p===target)break;
-  for(const q of c.neighbors(p))if(allowed.has(q)&&!c.soil[q]&&!parent.has(q)){
+  for(const q of c.neighbors(p))if(allowed.has(q)&&!c.soil[q]&&!parent.has(q)&&(p!==a.p||canEnterLayer(c,q))){
    parent.set(q,p);queue.push(q);
   }
  }

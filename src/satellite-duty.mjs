@@ -1,3 +1,5 @@
+import {observeNursery} from './nursery-observation.mjs';
+import {rememberedStress} from './nest-scouting.mjs';
 import {unloadSolidCargo} from './cargo-logistics.mjs';
 // Secondary nursery duty is an individual, revocable assignment. Food stays
 // in real workers' crops/protein stores; no satellite inventory is created.
@@ -32,7 +34,7 @@ function finish(c,a,aborted=false){
 }
 function arrived(c,a,j){
  transition(c,j,'resident');a.task='nurse';a.returning=false;
- if(j.cleaning){delete j.cleaning;c.stats.satelliteCleanReturns++}else if(j.localReturn){delete j.localReturn}else if(j.inoculum){delete j.inoculum;c.stats.satelliteResidents++}else c.stats.satelliteSupplyArrivals++;
+ if(j.cleaning){delete j.cleaning;c.stats.satelliteCleanReturns++}else if(j.localReturn){delete j.localReturn}else if(j.inoculum){delete j.inoculum;c.stats.satelliteResidents++}else if(j.settler){delete j.settler;c.stats.satelliteResidents++;c.stats.satelliteSettled++}else c.stats.satelliteSupplyArrivals++;
 }
 function abandonSurface(c,a){
  // Resume ordinary learned/home return if the duty path is unusable.
@@ -54,6 +56,13 @@ export function satelliteDutyStep(c,a,near=[],broodNear=[],existingOnly=false){
     a.satelliteDuty={p:dest.p,path:[...l.path],phase:'outbound',since:c.tick,blocked:0,retire:false,inoculum:true};a.task='forage';a.returning=false;a.trailStrength=0;return true
    }
   }
+  // A stressed worker with a recently learned link can volunteer for a
+  // prospective nursery shift before dependent brood is moved. No colony
+  // population quota or remote count of residents drives this decision.
+  if(!s&&l&&a.task==='nurse'&&age(c,l.tick)<720&&rememberedStress(c,a)>=.5&&a.energy>.65&&a.water>.55&&a.crop>.45&&(c.tick+a.id)%48===0&&near.filter(b=>b!==a&&!b.queen&&b.energy>.45&&!b.satelliteDuty&&!b.nestTransfer&&c.dist(a.p,b.p)<=1).length>=2){
+   const dest=siteAt(c,l.p);
+   if(dest&&pathValid(c,dest.p,l.path)){a.satelliteDuty={p:dest.p,path:[...l.path],phase:'outbound',since:c.tick,blocked:0,retire:false,settler:true};a.task='forage';a.returning=false;a.trailStrength=0;c.stats.satelliteSettlementTrips++;return true}
+  }
   if(!s||!l||l.p!==s.p||!pathValid(c,s.p,l.path)||!safeCell(c,a.p)||!broodNear.some(b=>s.cells.includes(b.p))&&!localGarden(c,s,a))return false;
   // A local nurse can stay; seeing another two nurses is enough to leave.
   if(near.filter(b=>b.satelliteDuty?.p===s.p&&b.satelliteDuty.phase==='resident'&&b.injury<1).length>=2)return false;
@@ -67,6 +76,7 @@ export function satelliteDutyStep(c,a,near=[],broodNear=[],existingOnly=false){
   if(!atSite(s,a)){beginReturn(c,a,j,true);return true}
   const brood=broodNear.filter(b=>s.cells.includes(b.p)),garden=localGarden(c,s,a);
   if(!safeCell(c,a.p)||a.injury>.35||a.energy<.3||a.water<.22){beginReturn(c,a,j,true);return true}
+  observeNursery(c,a,s,near,broodNear);
   if(garden){
    garden.health=Math.min(1,garden.health+.001);c.stats.gardenTends++;
    if(garden.substrate<Math.max(.5,garden.biomass*.4)&&(c.tick+a.id)%12===0&&startSatelliteForage(c,a,s,j,near,brood,'leaves'))return true
@@ -75,6 +85,9 @@ export function satelliteDutyStep(c,a,near=[],broodNear=[],existingOnly=false){
   if(a.crop<.18||a.energy<.5||a.water<.4||brood.some(b=>b.stage==='larva'&&b.nutrition<.7)&&a.protein<.12){
    if(startSatelliteForage(c,a,s,j,near,brood))return true;
    j.needProtein=brood.some(b=>b.stage==='larva'&&b.nutrition<.7)&&a.protein<.12;
+   // Do not strand dependent brood for routine replenishment. Critical
+   // dehydration/energy thresholds above still permit self-preserving retreat.
+   if(brood.some(b=>b.stage==='egg'||b.stage==='larva')&&!near.some(b=>b.satelliteDuty?.p===s.p&&b.satelliteDuty.phase==='resident'&&b.energy>.35&&b.water>.25&&b.injury<.5)){a.task='nurse';a.returning=false;c.stats.satelliteCareDelays++;return true}
    beginReturn(c,a,j);c.stats.satelliteSupplyTrips++;return true
   }
   a.task='nurse';a.returning=false;
@@ -137,7 +150,7 @@ export function satelliteDutyStep(c,a,near=[],broodNear=[],existingOnly=false){
   if(a.energy<.4||a.water<.25||a.injury>.35||age(c,j.since)>480){
    beginReturn(c,a,j,true);return true
   }
-  if(atSite(s,a)){arrived(c,a,j);return true}
+  if(atSite(s,a)){transition(c,j,'deliver');a.task='nurse';return true}
   if(!ground(c,a)){c.walk(a,c.entrance);return true}
   if(a.p===s.p){
    if(!entranceSafe(c,s)){beginReturn(c,a,j,true);return true}
@@ -170,5 +183,5 @@ export function trackSatelliteFood(c,a,b,q,protein=false){
 export function validSatellite(c,a){
  const j=a.satelliteDuty;
  if(j==null)return true;
- return c.landscape&&!a.queen&&!!siteAt(c,j.p)&&pathValid(c,j.p,j.path)&&['resident','home','resupply','outbound','deliver','refuse','localForage'].includes(j.phase)&&Number.isSafeInteger(j.since)&&j.since>=0&&j.since<=c.tick&&Number.isSafeInteger(j.blocked)&&j.blocked>=0&&typeof j.retire==='boolean'&&!a.nestTransfer&&!a.secondaryWork&&(j.phase==='refuse'?a.cargo==='infectedWaste'&&j.cleaning===true:!a.cargo)&&(!a.material||['seeds','leaves','fungus'].includes(a.material.type)&&['localForage','outbound','deliver','home','resupply'].includes(j.phase))&&a.carryingBrood==null&&(j.phase==='localForage'?validSatelliteForage(c,siteAt(c,j.p),j.forage):j.forage==null)&&(j.localReturn==null||j.localReturn===true)&&(j.cleaning==null||j.cleaning===true)&&(j.needProtein==null||typeof j.needProtein==='boolean');
+ return c.landscape&&!a.queen&&!!siteAt(c,j.p)&&pathValid(c,j.p,j.path)&&['resident','home','resupply','outbound','deliver','refuse','localForage'].includes(j.phase)&&Number.isSafeInteger(j.since)&&j.since>=0&&j.since<=c.tick&&Number.isSafeInteger(j.blocked)&&j.blocked>=0&&typeof j.retire==='boolean'&&!a.nestTransfer&&!a.secondaryWork&&(j.phase==='refuse'?a.cargo==='infectedWaste'&&j.cleaning===true:!a.cargo)&&(!a.material||['seeds','leaves','fungus'].includes(a.material.type)&&['localForage','outbound','deliver','home','resupply'].includes(j.phase))&&a.carryingBrood==null&&(j.phase==='localForage'?validSatelliteForage(c,siteAt(c,j.p),j.forage):j.forage==null)&&(j.localReturn==null||j.localReturn===true)&&(j.cleaning==null||j.cleaning===true)&&(j.needProtein==null||typeof j.needProtein==='boolean')&&(j.settler==null||j.settler===true)&&(j.inoculum==null||j.inoculum===true);
 }
