@@ -1,3 +1,4 @@
+import {secondaryNurseryCell} from './secondary-nests.mjs';
 import {collectFungalFragment,depositFungalFragment,depositLeaves,discardGardenMaterial,suitableGardenCell} from './resource-storage.mjs';
 // A satellite garden begins with real donor biomass; no automatic inoculation.
 import {rememberedStress} from './nest-scouting.mjs';
@@ -8,7 +9,7 @@ export function collectSatelliteInoculum(c,a,s){
  // Demand is based on the donor the worker can touch, not colony-wide stock.
  const g=c.gardens.find(g=>!s.cells.includes(g.p)&&c.dist(a.p,g.p)<=1&&g.biomass>=4&&g.health>=.4);
  if(!g||(g.health>.65&&g.biomass<12))return false;
- const amount=collectFungalFragment(c,a,g,s.cells.at(-1),c.tick+Math.ceil(720/c.bioMinutes));
+ const amount=collectFungalFragment(c,a,g,secondaryNurseryCell(s),c.tick+Math.ceil(720/c.bioMinutes));
  if(!amount)return false;c.stats.satelliteFungusPicked+=amount;return true
 }
 export function depositSatelliteGarden(c,a,s){
