@@ -1,3 +1,4 @@
+import {vacantEntrance,reclaimNest} from './nest-reoccupation.mjs';
 import {allNests} from './nest-registry.mjs';
 import {homeEntrance} from './nest-affiliation.mjs';
 import {unloadSolidCargo,removeSoilGranule} from './cargo-logistics.mjs';
@@ -53,7 +54,8 @@ export function nestPreparationStep(c,a,near=[]){
  const p=a.p,v=direct(c,a,p);
  // Existing entrances and their reserved shafts are handled by their own
  // construction/repair workflow, not by a new-nest pilot quorum.
- if((c.world?.colonies??[c]).some(o=>allNests(o).some(s=>s.p===p)))return false;
+ const vacant=vacantEntrance(c,p);
+ if(!vacant&&(c.world?.colonies??[c]).some(o=>allNests(o).some(s=>s.p===p)))return false;
  if(!v)return false;
  const prev=a.nestCommitment;
  // A worker waits only once per personal assessment. A copied report or
@@ -64,6 +66,7 @@ export function nestPreparationStep(c,a,near=[]){
  if(!activeNestCommitment(c,a,p))return false;
  const site=assessNestSite(c,p);
  if(!site||site.quality<.32||site.water>.35||site.pressure>.25||c.alarm[p]>.5)return false;
+ if(vacant){if(localNestQuorum(c,a,near,p)<nestQuorumThreshold(c))return true;return reclaimNest(c,a,p)}
  const [x,z]=c.xyz(p);
  if(site.provisional){if(localNestQuorum(c,a,near,p)<nestQuorumThreshold(c))return true;return requestExterior(c,p)}
  const below=c.id(x,z,1);

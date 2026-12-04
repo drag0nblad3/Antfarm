@@ -23,10 +23,10 @@ test('routes are learned by adjacent movement, not an unobserved destination',()
 test('copying a firsthand route preserves attribution and cannot multiply into hearsay',()=>{
  const {c,a,b,s,path}=fixture();
  a.nestLink={p:s.p,path,tick:c.tick,source:a.id};
- assert.ok(c.move(a,c.queenCell));const q=c.neighbors(a.p).find(q=>!c.soil[q]&&!c.isSurface(q)&&c.occ[q]<3);assert.notEqual(q,undefined);assert.ok(c.move(b,q));
+ assert.ok(c.move(a,c.queenCell));const q=c.neighbors(a.p).find(q=>!c.soil[q]&&!c.isSurface(q)&&c.occ[q]<3);assert.ok(c.move(b,q));
  b.nestStress={level:.8,tick:c.tick};c.tick+=(24-(c.tick+b.id)%24)%24;
  assert.ok(shareNestLink(c,b,[a]));assert.equal(b.nestLink.source,a.id);
- const d=c.ants[3];d.nestStress={level:.8,tick:c.tick};c.tick+=(24-(c.tick+d.id)%24)%24;
+ const d=c.ants[3],near=c.neighbors(b.p).find(q=>!c.soil[q]&&!c.isSurface(q)&&c.occ[q]<3&&q!==a.p);assert.ok(c.move(d,near));d.nestStress={level:.8,tick:c.tick};c.tick+=(24-(c.tick+d.id)%24)%24;
  assert.equal(shareNestLink(c,d,[b]),false);
 });
 test('a carried pupa follows each physical step to the secondary chamber',()=>{

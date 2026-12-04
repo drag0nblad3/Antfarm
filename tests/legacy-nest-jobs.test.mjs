@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {removeSoilGranule} from '../src/cargo-logistics.mjs';
 import {Colony} from '../src/colony.mjs';
 import {registerSecondary} from '../src/secondary-nests.mjs';
 import {migrateLegacyNestJob} from '../src/legacy-nest-jobs.mjs';
@@ -15,7 +16,7 @@ function fixture(){
  return {c,a,s,path}
 }
 test('old resident maintenance load becomes ordinary home-affiliated cargo',()=>{
- const {c,a,s,path}=fixture();assert.ok(c.move(a,s.nursery));a.cargo='soil';c.stats.dug++;
+ const {c,a,s,path}=fixture();assert.ok(c.move(a,s.nursery));const soil=c.neighbors(a.p).find(q=>!c.isSurface(q)&&c.soil[q]>0&&c.soil[q]<255&&!c.protectedCell(q));assert.ok(removeSoilGranule(c,a,soil));
  a.satelliteDuty={p:s.p,path,phase:'maintenance',since:c.tick,blocked:0,retire:false,maintenance:{target:s.cells[3],origin:s.nursery,started:c.tick,stage:'haul',repair:true}};
  const pos=a.p,crop=a.crop;assert.ok(migrateLegacyNestJob(c,a));assert.equal(a.p,pos);assert.equal(a.crop,crop);assert.equal(a.cargo,'soil');assert.equal(a.homeId,s.nestId);assert.equal(a.satelliteDuty,undefined);assert.ok(validAffiliation(c,a));
  const save=serializeColony(c);assert.equal(serializeColony(restoreColony(save)),save)

@@ -1,4 +1,4 @@
-import {validNestLifecycle} from './nest-lifecycle.mjs';
+import {validSuccession} from './nest-succession.mjs';
 // One record shape for every home. IDs are local to a colony and never
 // inferred from the current entrance; the colony's idBase is the namespace.
 // Compatibility fields remain until old relocation jobs are retired.
@@ -30,8 +30,8 @@ export function validRegistry(c){
  const records=allNests(c),ids=new Set(),cells=new Set(),p=c.primaryNest;
  if(!p||p.nestId!==0||p.p!==c.entrance||p.nursery!==c.queenCell||!Number.isSafeInteger(c.nextNestId)||c.nextNestId<1)return false;
  for(const s of records){
-  if(!validNestLifecycle(c,s))return false;
   if(!Number.isSafeInteger(s.p)||!c.isSurface(s.p)||!Number.isSafeInteger(s.nestId)||s.nestId<0||s.nestId>=c.nextNestId||ids.has(s.nestId)||!Array.isArray(s.cells)||s.cells.length>c.n-c.surfaceCount||!s.cells.includes(s.nursery))return false;
+  if(!validSuccession(c,s))return false;
   ids.add(s.nestId);
   if(!Number.isSafeInteger(s.created)||s.created<0||s.created>c.tick||!Number.isSafeInteger(s.lastWork)||s.lastWork<s.created||s.lastWork>c.tick||s.completed!=null&&(!Number.isSafeInteger(s.completed)||s.completed<s.created||s.completed>c.tick))return false;
   for(const q of s.cells){if(!Number.isSafeInteger(q)||q<c.surfaceCount||q>=c.n||cells.has(q))return false;cells.add(q)}

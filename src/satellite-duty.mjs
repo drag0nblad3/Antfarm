@@ -1,3 +1,4 @@
+import {allNests} from './nest-registry.mjs';
 import {startSatelliteMaintenance,satelliteMaintenanceStep,validSatelliteMaintenance} from './satellite-maintenance.mjs';
 import {secondaryNurseryCell} from './secondary-nests.mjs';
 import {observeNursery} from './nursery-observation.mjs';
@@ -155,7 +156,7 @@ export function satelliteDutyStep(c,a,near=[],broodNear=[],existingOnly=false){
    beginReturn(c,a,j,true);return true
   }
   if(atSite(s,a)){transition(c,j,'deliver');a.task='nurse';return true}
-  if(!ground(c,a)){c.walk(a,c.entrance);return true}
+  if(!ground(c,a)){const origin=allNests(c).find(s=>s.p===c.entrance);if(!origin||!secondaryLocalStep(c,a,origin,c.entrance))c.walk(a,c.entrance);return true}
   if(a.p===s.p){
    if(!entranceSafe(c,s)){beginReturn(c,a,j,true);return true}
    if(c.move(a,s.cells[0])){transition(c,j,'deliver');a.task='nurse'}
