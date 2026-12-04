@@ -1,13 +1,15 @@
+import {pickupBrood,followCarriedBrood,dropCarriedBrood} from './cargo-logistics.mjs';
 // Individual surface route memory and limited brood evacuation.
 // No global site choice, automatic transfers or change to the queen's home.
 import {secondaryReady,secondaryLocalStep} from './secondary-nests.mjs';
 import {assessNestSite} from './nest-sites.mjs';
 import {rememberedStress} from './nest-scouting.mjs';
+import {validSurfacePath,validSurfaceCell,appendRouteCell} from './nest-routes.mjs';
 const age=(c,t)=>(c.tick-t)*c.bioMinutes;
 const surface=(c,a)=>c.isSurface(a.p)&&!(a.climbHeight>0);
 const siteAt=(c,p)=>c.secondaryNests.find(s=>s.p===p);
 const clear=(c,s)=>{const v=assessNestSite(c,s.p);return v&&v.water<=.35&&v.pressure<=.25&&c.alarm[s.p]<=.5&&secondaryReady(c,s)};
-const pathOk=(c,path)=>Array.isArray(path)&&path.length>=2&&path.length<=220&&new Set(path).size===path.length&&path.every((p,i)=>Number.isInteger(p)&&c.isSurface(p)&&(!i||c.dist(p,path[i-1])===1));
+const pathOk=(c,path)=>validSurfacePath(c,path);
 function remember(c,a,p,path,source=a.id){
  a.nestLink={p,path:[...path],tick:c.tick,source};
  c.stats.secondaryRouteLearns++;
@@ -23,8 +25,7 @@ export function recordNestLink(c,a,from,to){
   if(from!==c.entrance&&!(s&&clear(c,s))){delete a.nestLinkTrace;return}
   t=a.nestLinkTrace={path:[from]};
  }
- const k=t.path.indexOf(to);
- if(k>=0)t.path.length=k+1;else t.path.push(to);
+ appendRouteCell(t.path,to);
  if(t.path.length>220){delete a.nestLinkTrace;return}
  const start=t.path[0],s=siteAt(c,to);
  if(start===c.entrance&&s&&clear(c,s)){
@@ -50,9 +51,9 @@ function suitableBrood(c,a,broodNear){
  return local.find(b=>b.stage==='pupa')??local.find(b=>b.stage==='egg'||b.stage==='larva'&&b.nutrition>=.55);
 }
 function release(c,a,b,delivered){
- if(b){c.moveBrood(b,a.p);c.observeInteraction?.('dropBrood',a,b)}
+ dropCarriedBrood(c,a,b);
  if(delivered&&a.nestTransfer){const j=a.nestTransfer;remember(c,a,j.p,j.path)}
- a.carryingBrood=null;delete a.nestTransfer;
+ delete a.nestTransfer;
  a.returning=c.isSurface(a.p);a.trailStrength=0;a.task=a.returning?'forage':'nurse';a.decision=c.tick+8;
  c.stats[delivered?'secondaryBroodDelivered':'secondaryBroodAborted']++;
  if(delivered&&b?.stage==='egg')c.stats.secondaryEggsDelivered++;
@@ -62,7 +63,7 @@ function advance(c,a,b,target){
  const old=a.p;
  if(c.dist(old,target)===1&&!c.soil[target])c.move(a,target);
  else c.walk(a,target,false);
- if(a.p!==old){c.moveBrood(b,a.p);c.stats.secondaryBroodSteps++}
+ if(followCarriedBrood(c,a,b,old)){c.stats.secondaryBroodSteps++}
  return true;
 }
 function followSurface(c,a,b,j){
@@ -77,7 +78,7 @@ function followSurface(c,a,b,j){
  if(target==null)return false;
  if(c.soil[target]||c.alarm[target]>.8){j.back=true;j.blocked++;return true}
  const old=a.p;c.move(a,target);
- if(a.p!==old){c.moveBrood(b,a.p);c.stats.secondaryBroodSteps++;j.blocked=0}else j.blocked++;
+ if(followCarriedBrood(c,a,b,old)){c.stats.secondaryBroodSteps++;j.blocked=0}else j.blocked++;
  return true;
 }
 export function secondaryTransportStep(c,a,broodNear=[],existingOnly=false){
@@ -87,8 +88,8 @@ export function secondaryTransportStep(c,a,broodNear=[],existingOnly=false){
   const l=a.nestLink;if(!l||age(c,l.tick)>1440||!pathOk(c,l.path))return false;
   b=suitableBrood(c,a,broodNear);if(!b)return false;
   j=a.nestTransfer={p:l.p,path:[...l.path],started:c.tick,back:false,blocked:0};
-  a.carryingBrood=b.id;a.broodCarrySteps=0;a.task='nurse';a.trailStrength=0;
-  c.moveBrood(b,a.p);c.stats.secondaryBroodPicked++;c.observeInteraction?.('carryBrood',a,b);
+  if(!pickupBrood(c,a,b)){delete a.nestTransfer;return false}
+  a.task='nurse';a.trailStrength=0;c.stats.secondaryBroodPicked++;
   return true;
  }
  if(!b){release(c,a,null,false);return true}
@@ -104,7 +105,7 @@ export function secondaryTransportStep(c,a,broodNear=[],existingOnly=false){
    }
    const old=a.p;
    if(!secondaryLocalStep(c,a,s,j.back?s.p:s.cells.at(-1)))j.blocked++;
-   if(a.p!==old){c.moveBrood(b,a.p);c.stats.secondaryBroodSteps++;j.blocked=0}
+   if(followCarriedBrood(c,a,b,old)){c.stats.secondaryBroodSteps++;j.blocked=0}
    return true;
   }
   if(j.back){release(c,a,b,false);return true}
@@ -112,11 +113,11 @@ export function secondaryTransportStep(c,a,broodNear=[],existingOnly=false){
  }
  if(a.p===j.p&&!j.back){
   if(!s||!clear(c,s)||c.brood.filter(v=>s.cells.includes(v.p)).length>=4)j.back=true;
-  else {const old=a.p;if(secondaryLocalStep(c,a,s,s.cells[0])&&a.p!==old){c.moveBrood(b,a.p);c.stats.secondaryBroodSteps++}else j.blocked++;return true}
+  else {const old=a.p;if(secondaryLocalStep(c,a,s,s.cells[0])&&followCarriedBrood(c,a,b,old)){c.stats.secondaryBroodSteps++}else j.blocked++;return true}
  }
  if(j.back&&a.p===c.entrance){
   const [x,z]=c.xyz(a.p);const q=c.id(x,z,1);
-  if(c.move(a,q)){c.moveBrood(b,a.p);c.stats.secondaryBroodSteps++;release(c,a,b,false)}
+  if(c.move(a,q)){c.stats.secondaryBroodSteps++;release(c,a,b,false)}
   return true;
  }
  return followSurface(c,a,b,j);
@@ -135,7 +136,7 @@ export function validNestTransport(c,a){
  const tick=t=>Number.isSafeInteger(t)&&t>=0&&t<=c.tick;
  const validLink=(p,path)=>siteAt(c,p)&&pathOk(c,path)&&path[0]===c.entrance&&path.at(-1)===p;
  if(l!=null&&(!c.landscape||a.queen||!validLink(l.p,l.path)||!tick(l.tick)||!Number.isSafeInteger(l.source)||l.source<c.idBase||l.source>=c.idBase+1000000))return false;
- if(t!=null&&(!Array.isArray(t.path)||t.path.length>220||!t.path.length||t.path.length>1&&!pathOk(c,t.path)||!c.isSurface(t.path[0])||t.path[0]!==c.entrance&&!siteAt(c,t.path[0])))return false;
+ if(t!=null&&(!Array.isArray(t.path)||t.path.length>220||!t.path.length||t.path.length>1&&!pathOk(c,t.path)||!validSurfaceCell(c,t.path[0])||t.path[0]!==c.entrance&&!siteAt(c,t.path[0])))return false;
  if(j!=null&&(!c.landscape||a.queen||!validLink(j.p,j.path)||!tick(j.started)||typeof j.back!=='boolean'||!Number.isSafeInteger(j.blocked)||j.blocked<0||a.carryingBrood==null||a.cargo||a.material))return false;
  return true;
 }

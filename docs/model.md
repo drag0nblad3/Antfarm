@@ -1,5 +1,8 @@
 # Biological model and evidence ledger
 
+> **Historical evidence and implementation ledger.** Sections below were written at different revisions; old descriptions of available species, population limits, rendering, and missing features are not current status. Consult [current status](current-status.md) and [README](../README.md) for present capabilities. The numerical coefficients remain provisional.
+
+
 ## Design contract
 
 Antfarm is an individual-based observation laboratory, not a strategy game. The initial profile is inspired by *Lasius niger* (black garden ant); parameters are provisional, not a validated species forecast. No global labor allocation, global food visibility, optimal trail finder or scripted tunnel/chamber generator beyond the initial nest. The queen lays eggs, not orders. Workers make stochastic decisions from their own state, a small neighborhood and individual route memory. Fixed seeds and explicit time steps permit experiments.

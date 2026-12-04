@@ -1,10 +1,5 @@
 name: Ecosystem growth and scaling
 on:
-  pull_request:
-    paths:
-      - 'src/**'
-      - 'experiments/ecosystem.mjs'
-      - '.github/workflows/ecosystem.yml'
   workflow_dispatch:
     inputs:
       days:

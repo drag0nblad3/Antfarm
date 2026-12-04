@@ -1,3 +1,5 @@
+import {entranceOwner} from './nest-identity.mjs';
+import {unloadSolidCargo} from './cargo-logistics.mjs';
 // Small secondary chamber projects. A project is a local construction record,
 // not a colony-wide move order. The original entrance and queen remain intact.
 import {assessNestSite} from './nest-sites.mjs';
@@ -21,6 +23,7 @@ export function foreignProjectAt(c,p){
 export function registerSecondary(c,p){
  if(!c.landscape||!c.isSurface(p)||c.soil[p]||c.secondaryNests.length>=8||c.dist(p,c.entrance)<5)return null;
  const existing=c.secondaryNests.find(s=>s.p===p);if(existing)return existing;
+ if(entranceOwner(c,p))return null;
  // Layout is a short local construction template, not a search of the world.
  // Keep construction distinct from any existing nest or competing project.
  for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){
@@ -69,7 +72,7 @@ function exitJob(c,a,s){
    for(const q of ns){const old=a.p;if(c.move(a,q)){trace(a,old);return true}}
    return true;
   }
-  c.mound[a.p]++;c.stats.dumpedSoil++;a.cargo=null;c.observeInteraction?.('dump',a);
+  unloadSolidCargo(c,a);
  }
  const j=a.secondaryWork;
  if(!j.leaving&&age(c,j.started)<120&&a.energy>.45&&a.water>.3&&a.crop>.08){

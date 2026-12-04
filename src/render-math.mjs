@@ -26,7 +26,7 @@ export function planeCell(c,camera,px,py,mode,cut){
  if(s){const x=Math.round(s.p[0]),z=Math.round(s.p[2]);if(c.valid(x,z,0)&&(mode!=='cutaway'||c.valid(x,z,1)))hits.push({t:s.t,cell:c.id(x,z,0)})}
  if(mode==='cutaway'){
   const q=intersect(2,cut-.5);
-  if(q){const x=Math.round(q.p[0]),y=Math.round(-q.p[1]);if(x>=0&&x<c.w&&y>=1&&y<c.h&&cut>=0&&cut<c.d)hits.push({t:q.t,cell:c.id(x,cut,y)})}
+  if(q){const x=Math.round(q.p[0]),y=Math.round(-q.p[1]);if(y>=1&&c.valid(x,cut,y))hits.push({t:q.t,cell:c.id(x,cut,y)})}
  }
  hits.sort((a,b)=>a.t-b.t);return hits[0]?.cell??null;
 }

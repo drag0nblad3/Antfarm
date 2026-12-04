@@ -1,3 +1,5 @@
+import {makeRegions,installRegions,regionRecords,flushExterior} from './underground-fields.mjs';
+import {uniqueHomes} from './nest-identity.mjs';
 import {encounterDecision,rememberDanger,interactionProfile} from './contextual-interactions.mjs';
 import {rememberRival,rivalMemoryWeight} from './rival-learning.mjs';
 import {layersValid} from './layer-occupancy.mjs';
@@ -43,7 +45,7 @@ export class World {
  const a=colonies[0],sites=nestSites(colonies.length,a.d);
  if(colonies.length>2&&(!a.landscape||a.d!==33))throw Error('Invalid multi-colony habitat');
  for(const [i,c] of colonies.entries()){
-  if(c.d!==a.d||c.surfaceW!==a.surfaceW||c.surfaceD!==a.surfaceD||c.tick!==a.tick||c.bioMinutes!==a.bioMinutes||c.scenario!==a.scenario||c.landscape!==a.landscape||c.nestX!==sites[i][0]||c.nestZ!==sites[i][1]||c.idBase!==i*1000000)throw Error('Invalid world identity');
+  if(c.n!==a.n||JSON.stringify(regionRecords(c))!==JSON.stringify(regionRecords(a))||c.d!==a.d||c.surfaceW!==a.surfaceW||c.surfaceD!==a.surfaceD||c.tick!==a.tick||c.bioMinutes!==a.bioMinutes||c.scenario!==a.scenario||c.landscape!==a.landscape||c.nestX!==sites[i][0]||c.nestZ!==sites[i][1]||c.idBase!==i*1000000)throw Error('Invalid world identity');
  }
  if(a.landscape){const radius=Math.max(...colonies.flatMap(c=>[c.worldRadiusM,c.rangeM]));for(const c of colonies){c.worldRadiusM=radius;c.surfaceScaleM=2*radius/c.surfaceW;c.terrainSeed=a.terrainSeed}}
  w.attach();const ok=w.invariant();if(ok!==true)throw Error(ok);return w
@@ -53,6 +55,12 @@ export class World {
  this.reindex()
  }
 
+ allocateUnderground(x,z){
+  const a=this.colonies[0];if(!a.landscape||!a.valid(x,z,0)||a.valid(x,z,1))return false;
+  const r=makeRegions(a);if(!r.allocate(x,z))return false;
+  installRegions(a,r);for(const c of this.colonies.slice(1))installRegions(c,r,a);
+  this.reindex();return true
+ }
  get tick(){return this.colonies[0].tick}
  get scenario(){return this.colonies[0].scenario}
  get ants(){return this.colonies.flatMap(c=>c.ants)}
@@ -99,8 +107,9 @@ export class World {
  for(let i=0;i<n;i++)this.colonies[(i+offset)%n].agentStep();
  a.predatorStep(this.ants);
  for(const c of this.colonies.slice(1))for(const k of SHARED_LISTS)c[k]=a[k];
+ flushExterior(this);
  }
 
  metrics(){return {tick:this.tick,scenario:this.scenario,colonies:this.colonies.map(c=>({species:c.profile.id,rivalRecords:c.rivalRecords,...c.metrics()})),food:this.colonies[0].food.reduce((s,f)=>s+f.amount,0)}}
- invariant(){const a=this.colonies[0];for(const b of this.colonies.slice(1)){if(a.tick!==b.tick||a.temperature!==b.temperature||a.rain!==b.rain)return 'world clock/climate';for(const k of SHARED_FIELDS.concat(SHARED_LISTS,['occ']))if(a[k]!==b[k])return 'unshared '+k;}const occ=new Uint16Array(a.n);const ids=new Set(),projectCells=new Set();for(const c of this.colonies){for(const s of c.secondaryNests){for(const q of [s.p,...s.cells]){if(projectCells.has(q))return 'overlapping secondary projects';projectCells.add(q)}}if(c.rivalRecords.some(r=>!this.colonies.some(other=>other.idBase===r.other)))return 'unknown rival record';const ok=c.invariant(true);if(ok!==true)return ok;for(const x of c.ants.concat(c.brood)){if(ids.has(x.id))return 'duplicate world id';ids.add(x.id)}for(const ant of c.ants){occ[ant.p]++;if(this.ownerOf(ant)!==c||!this.cells.get(ant.p)?.has(ant))return 'world spatial index'}}for(let p=0;p<a.n;p++){let count=0;for(const v of this.counts)count+=v[p];if(occ[p]!==a.occ[p]||occ[p]>(a.landscape&&a.isSurface(p)?6:3)||count!==occ[p])return 'shared occupancy'}return layersValid(a,this.ants)?true:'shared layer occupancy'}
+ invariant(){const first=this.colonies[0];if(this.colonies.some(c=>c.n!==first.n||JSON.stringify(regionRecords(c))!==JSON.stringify(regionRecords(first))))return 'underground region mismatch';if(!uniqueHomes(this.colonies))return 'overlapping or invalid homes';const a=this.colonies[0];for(const b of this.colonies.slice(1)){if(a.tick!==b.tick||a.temperature!==b.temperature||a.rain!==b.rain)return 'world clock/climate';for(const k of SHARED_FIELDS.concat(SHARED_LISTS,['occ']))if(a[k]!==b[k])return 'unshared '+k;}const occ=new Uint16Array(a.n);const ids=new Set(),projectCells=new Set();for(const c of this.colonies){for(const s of c.secondaryNests){for(const q of [s.p,...s.cells]){if(projectCells.has(q))return 'overlapping secondary projects';projectCells.add(q)}}if(c.rivalRecords.some(r=>!this.colonies.some(other=>other.idBase===r.other)))return 'unknown rival record';const ok=c.invariant(true);if(ok!==true)return ok;for(const x of c.ants.concat(c.brood)){if(ids.has(x.id))return 'duplicate world id';ids.add(x.id)}for(const ant of c.ants){occ[ant.p]++;if(this.ownerOf(ant)!==c||!this.cells.get(ant.p)?.has(ant))return 'world spatial index'}}for(let p=0;p<a.n;p++){let count=0;for(const v of this.counts)count+=v[p];if(occ[p]!==a.occ[p]||occ[p]>(a.landscape&&a.isSurface(p)?6:3)||count!==occ[p])return 'shared occupancy'}return layersValid(a,this.ants)?true:'shared layer occupancy'}
 }

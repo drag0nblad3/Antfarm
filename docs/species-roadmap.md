@@ -1,5 +1,8 @@
 # Species architecture proposal
 
+> **Historical evidence and implementation ledger.** Sections below were written at different revisions; old descriptions of available species, population limits, rendering, and missing features are not current status. Consult [current status](current-status.md) and [README](../README.md) for present capabilities. The numerical coefficients remain provisional.
+
+
 Keep one validated reference profile at a time. Species should be selectable per colony, not merely visual skins. Use shared engine components with profile-specific behavior, parameters and evidence. Custom combinations must be explicitly marked experimental; no claim that such combinations exist in nature. Current implementation is a provisional Lasius niger-inspired profile only.
 
 Candidate sequence:

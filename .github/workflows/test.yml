@@ -1,11 +1,50 @@
 name: simulation checks
-on: [push, pull_request]
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: simulation-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 jobs:
   tests:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - run: node --test
+  replay-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node experiments/replay-audit.mjs 180 60 > replay-audit.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: replay-audit
+          path: replay-audit.json
+  natural-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Short matched natural run (no forced emergence)
+        run: node scripts/nest-relocation-benchmark.mjs rock 7 42 2 > natural-smoke.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: natural-smoke
+          path: natural-smoke.json
